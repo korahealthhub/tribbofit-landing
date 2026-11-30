@@ -92,3 +92,21 @@
 @keyframes alvo-entra { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes alvo-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .alvo-anim { animation: none; } }
+/* Montando o plano (v3): celular com as telas reais do app, a barra com a porcentagem e a etapa. */
+.mont { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.app-celular { position: relative; height: clamp(230px, calc(100vh - 350px), 400px); aspect-ratio: 300 / 650; padding: 7px; border-radius: 30px; background: #0E1116;
+  box-shadow: 0 18px 40px rgba(14,26,29,.22), inset 0 0 0 1.5px #2A2F36; animation: mont-flutua 3.2s ease-in-out infinite; }
+.app-tela-wrap { position: relative; width: 100%; height: 100%; border-radius: 24px; overflow: hidden; background: #121417; }
+.app-tela { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transform: translateY(16px) scale(.97);
+  transition: opacity 420ms ease, transform 560ms cubic-bezier(.2,.8,.2,1); }
+.app-tela.on { opacity: 1; transform: none; }
+.mont-ok { position: absolute; right: -16px; top: -16px; width: 54px; height: 54px; border-radius: 50%; background: var(--teal); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 16px rgba(14,26,29,.25); animation: okPop 420ms cubic-bezier(.2,1.4,.4,1) both; }
+.mont-prog { width: min(280px, 84%); display: flex; align-items: center; gap: 10px; }
+.mont-barra { flex: 1; height: 10px; border-radius: 10px; background: rgba(14,26,29,.08); overflow: hidden; }
+.mont-barra span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F5FCB8, var(--teal)); }
+.mont-pct { min-width: 42px; text-align: right; font-weight: 700; font-size: 15px; color: var(--t1); }
+.mont .build-msg { min-height: 48px; }
+.mont-pronto { max-width: 330px; font-size: 24px; line-height: 30px; min-height: 48px; }
+@keyframes mont-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .app-celular { animation: none; } .app-tela { transition: none; } }

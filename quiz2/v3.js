@@ -61,7 +61,7 @@ window.TF = window.TF || {};
       // Igual ao rodape da tela 1 nova (TF.TELA1B.selo): App Store 4,87 e Google Play 5,00 (store_stats, 29/11/2026), as duas a partir de 4,9.
       nota: '4,9', notaTxt: 'App Store e Google Play', notaAlt: 'Nota 4,9 de 5 na App Store e no Google Play',
       // 6.298 contas no Supabase em 29/11/2026.
-      title: 'Mais de 6 mil pessoas já criaram conta no Tribbo Fit',
+      title: 'Mais de 6 mil pessoas já criaram conta', // 30/11/2026: sem "no Tribbo Fit" (3 linhas em 360)
       button: 'Quero começar também',
     },
     pausaMedidas: 'Anotado, {nome}. Agora suas medidas, sem julgamento.',
@@ -79,6 +79,22 @@ window.TF = window.TF || {};
         maintain_weight: 'Fontes: Organização Mundial da Saúde, 2020; Volpi e colegas, 2004; Morton e colegas, 2018; Lamon e colegas, 2021; ACSM, 2026.',
         improve_health: 'Fontes: Organização Mundial da Saúde, 2020; Volpi e colegas, 2004; Morton e colegas, 2018; Lamon e colegas, 2021; ACSM, 2026.',
       },
+    },
+    // Montando o plano (30/11/2026): um celular com telas reais do app (quiz2/assets/app/, copias leves de /plano/ e /guia/),
+    // uma por etapa da barra; no fim, a tela de treino do app e a frase de que o plano vai para o app.
+    montando: {
+      treino: 'Montando seu treino...', treinoProprio: 'Preparando seu treino no app...', adapta: 'Adaptando ao cuidado com {x}...',
+      cardapio: 'Montando seu cardápio...', metas: 'Calculando suas metas de alimentação...',
+      data: 'Calculando sua data prevista...', dia: 'Organizando o seu dia...',
+      pronto: 'Seu plano vai direto pro app no seu celular',
+      imgs: { treino: 'assets/app/treino.webp', cardapio: 'assets/app/cardapio.webp', nutricao: 'assets/app/nutricao.webp', progresso: 'assets/app/progresso.webp', inicio: 'assets/app/inicio.webp' },
+    },
+    // Titulo da tela de preco, pelo objetivo ("{nome}, s..." vira "S..." sem nome).
+    tituloPreco: {
+      lose_weight: '{nome}, seu plano pra emagrecer está pronto no app',
+      gain_muscle: '{nome}, seu plano pra ganhar massa está pronto no app',
+      maintain_weight: '{nome}, seu plano pra definir o corpo está pronto no app',
+      improve_health: '{nome}, seu plano pra cuidar da saúde está pronto no app',
     },
     // Emoji por opcao em cada tela do v3 (30/11/2026), pelo rotulo, sem repetir na mesma tela (o app.js usa em optionCard).
     // Sem emoji: lesao (pain), doencas (health, so o "Nenhuma"), partes do corpo (focus), numeros (meals, days, duration),
@@ -236,7 +252,7 @@ window.TF = window.TF || {};
     const metas = (sec) => [s('energy', '41', sec), s('energy_reveal', '41B', sec)];
     const plano = [
       s('rota', '43R', 'plano'), s('commitment', '46', 'plano'), s('building', '47', 'plano'),
-      s('lead_form', '48L', 'plano', () => !TF.PAGAMENTO_ATIVO), s('plan_summary', '48', 'plano'), s('o_que_muda', '48M', 'plano'),
+      s('lead_form', '48L', 'plano', () => !TF.PAGAMENTO_ATIVO), s('plan_summary', '48', 'plano'),
       s('value', '49', 'plano', () => !TF.MOSTRAR_JOGO_PRECO), s('price_reveal', '49B', 'plano'),
       s('download', '50B', 'plano', () => !!TF.PAGAMENTO_ATIVO),
     ];
@@ -430,6 +446,56 @@ window.TF = window.TF || {};
     });
   }
 
+  // Montando o plano (v3): a mesma duracao de antes (7 s de barra + 2,6 s do "pronto"), cada etapa com a tela do app
+  // que corresponde a ela. As imagens ja vieram antes (app.js, imagesFor); se alguma faltar, a barra segue igual.
+  function Montando() {
+    const a = ui.a(); const M = TF.V3.montando; const I = M.imgs;
+    const lesao = TF.injuryPhrase(a);
+    const treinoAuto = !a.planSetupChoice || a.planSetupChoice === 'ai';
+    const comidaAuto = ((TF.mealSetupOf && TF.mealSetupOf(a)) ?? 'auto') === 'auto';
+    const temData = TF.hasWeightChange(a) && a.targetWeightKg != null && !!a.targetDate;
+    const etapas = [
+      [treinoAuto ? M.treino : M.treinoProprio, I.treino],
+      ...(lesao ? [[M.adapta.replace('{x}', lesao), I.treino]] : []),
+      [comidaAuto ? M.cardapio : M.metas, comidaAuto ? I.cardapio : I.nutricao],
+      [temData ? M.data : M.dia, I.progresso],
+    ];
+    const TOTAL = 7000;
+    const fontes = [...new Set([...etapas.map((e) => e[1]), I.inicio])];
+    const telas = {}; fontes.forEach((src) => { telas[src] = h('img', { class: 'app-tela', src, alt: '', decoding: 'async' }); });
+    const mostra = (src) => fontes.forEach((s) => telas[s].classList.toggle('on', s === src));
+    const tela = h('div', { class: 'app-tela-wrap' }, fontes.map((s) => telas[s]));
+    const celular = h('div', { class: 'app-celular', 'aria-hidden': 'true' }, tela);
+    const fill = h('span');
+    const barra = h('div', { class: 'mont-barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0 }, fill);
+    const pct = h('b', { class: 'mont-pct' }, '0%');
+    let msg = h('p', { class: 'build-msg', 'aria-live': 'polite' }, etapas[0][0]);
+    const caixa = h('div', { class: 'mont' }, celular, h('div', { class: 'mont-prog' }, barra, pct), msg);
+    paint({ fill: true, body: [caixa] });
+    mostra(etapas[0][1]);
+    let mostrada = 0, raf = 0;
+    const inicio = performance.now();
+    const tick = (t) => {
+      const e = t - inicio;
+      const p = Math.min(1, e / TOTAL) * 100;
+      fill.style.width = `${p}%`; pct.textContent = `${Math.round(p)}%`; barra.setAttribute('aria-valuenow', Math.round(p));
+      const cur = Math.min(etapas.length - 1, Math.floor((e / TOTAL) * etapas.length));
+      if (cur !== mostrada) { mostrada = cur; mostra(etapas[cur][1]); const m = h('p', { class: 'build-msg', 'aria-live': 'polite' }, etapas[cur][0]); msg.replaceWith(m); msg = m; }
+      if (e >= TOTAL) {
+        mostra(I.inicio);
+        celular.append(h('div', { class: 'mont-ok' }, icon('checkmark', 30, ui.C.onAccent)));
+        const fim = h('h1', { class: 'ready mont-pronto', tabindex: '-1' }, M.pronto);
+        msg.replaceWith(fim); barra.parentNode.classList.add('feito');
+        ui.confetti(70, 0);
+        later(() => next(), 2600);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    ui.limpa(() => cancelAnimationFrame(raf));
+  }
+
   // Meta de shape: grade 2x2 com a foto de corpo inteiro, o nome e a descricao. Um toque e avanca.
   function MetaShape() {
     const a = ui.a();
@@ -581,7 +647,7 @@ window.TF = window.TF || {};
       legend([{ label: T.score.with, color: C.teal, line: 'solid' }, { label: T.score.without, color: C.t2, opacity: 0.6, line: 'dashed' }]),
       caption(T.score.caption, 'gap8'));
     return {
-      tentativa: Tentativa, scoreNaPrevisao, meta_shape: MetaShape, o_que_muda: OQueMuda,
+      tentativa: Tentativa, scoreNaPrevisao, meta_shape: MetaShape, o_que_muda: OQueMuda, montandoV3: Montando,
       main_difficulty: MainDifficulty, espelho_dificuldade: EspelhoDificuldade, espelho_obstaculo: EspelhoObstaculo, espelho_tentativa: EspelhoTentativa,
       prova_social: ProvaSocial, espelho_saude: EspelhoSaude, ponte_alimentacao: PonteAlimentacao, rota: Rota, combinado: CombinadoV3, comNomeV3,
     };

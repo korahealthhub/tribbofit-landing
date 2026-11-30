@@ -226,6 +226,11 @@
     let i = 0, acabou = false;
     const letras = Array.from(texto, (c) => { const s = document.createElement('span'); s.className = 'lt'; s.textContent = c; return s; });
     el.replaceChildren(...letras);
+    // 30/11/2026: o texto invisivel que da o tamanho ao balao tambem letra a letra. Inteiro, ele sai um pouco mais estreito
+    // (o espaco entre as letras e ajustado so dentro de um mesmo trecho), e o texto visivel quebrava uma linha a mais e
+    // saia do balao (mais no iPhone).
+    const fantasma = el.parentNode && el.parentNode.querySelector('.balao-fantasma');
+    if (fantasma) fantasma.replaceChildren(...Array.from(texto, (c) => { const s = document.createElement('span'); s.textContent = c; return s; }));
     const toque = () => termina();
     const termina = () => {
       if (acabou) return;
@@ -576,6 +581,7 @@
       case 'reviews': return T.reviewList.map((r) => r.photo);
       case 'prova_social': { const p = (TF.pessoaProva && TF.pessoaProva(a)) || beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`, ...T.reviewList.map((r) => r.photo)]; }
       case 'meta_shape': return TF.opcoesShape ? TF.opcoesShape(a).map((o) => o.img) : [];
+      case 'building': return V3() && TF.V3.montando ? Object.values(TF.V3.montando.imgs) : [];
       case 'rota': { const sx = TF.sexoEfetivo ? TF.sexoEfetivo(a) : null; const n = sx === 'f' ? 'mulher' : sx === 'm' ? 'homem' : null; return n ? [`assets/plano/sem_plano_${n}.webp`, `assets/plano/com_plano_${n}.webp`] : []; }
       case 'before_after': { const p = beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`]; }
       case 'did_you_know_training': return [eduTraining().image];
@@ -959,7 +965,8 @@
     if (ENTRADA_URL && !entradaVista) { entradaVista = true; medir('web_quiz_entry_viewed'); }
     // Objetivo do v3 (depois da capa): emojis, "Emagrecer" e "Definir o corpo" (mesmos valores) e, a direita, a foto do sexo
     // escolhido na capa, da cintura para cima. Com "Prefiro nao informar", so os emojis.
-    if (TELA1 === 'b' && !a.displayName) {
+    // 30/11/2026: no v3 vale sempre, inclusive voltando depois do nome (antes, com o nome, abria o objetivo do control).
+    if (TELA1 === 'b' && (!a.displayName || V3())) {
       const B = TF.TELA1B;
       const fotos = B.fotos[a.gender];
       const drawB = () => paint({
@@ -2189,6 +2196,7 @@
     return el;
   }
   function Building() {
+    if (V3() && VIEWS.montandoV3) { VIEWS.montandoV3(); return; } // v3: o celular com as telas do app (v3.js)
     const B = T.building;
     const injury = TF.injuryPhrase(a);
     const items = [B.calc, TF.hasSerious(a) ? B.workoutSerious : B.workout, ...(injury ? [`${B.adapt} ${injury}`] : []), B.meals, B.day];
@@ -2833,7 +2841,7 @@
     paint({
       body: [
         h('div', { class: 'fx-topo-preco' },
-          h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, V3() ? comNome(tituloMeta(m, titulosFim()), m.nome) : X2.titulo),
+          h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
           previsaoLinha),
         escolhaTopo,
         // Prova social: 3 depoimentos da tela de avaliacoes (V2.preco.depoimentos), cada um no seu cartao.
@@ -3378,7 +3386,8 @@
     svg('circle', { cx: 8, cy: 8, r: 8, fill: '#2FA36B' }), svg('path', { d: 'M4.5 8.2l2.2 2.2 4.8-4.8', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   function Capa() {
     const K = TF.TELA1B.capa;
-    const escolhe = (v) => { a.gender = v; draw(); if (v === K.prefiro.value) later(() => next(), 1500); else autoNext(); };
+    // Trocou o sexo voltando: a meta de shape de antes (fotos do outro sexo) deixa de valer e e perguntada de novo.
+    const escolhe = (v) => { if (a.gender !== v) a.metaShape = null; a.gender = v; draw(); if (v === K.prefiro.value) later(() => next(), 1500); else autoNext(); };
     const draw = () => paint({
       body: [h('div', { class: 'capa' },
         h('h1', { class: 'q-title capa-tit', tabindex: '-1' }, K.title),
@@ -3412,7 +3421,7 @@
   const ui = {
     a: () => a, h, svg, icon, paint, header, opts, optionCard, autoNext, primary, pausa, caption, legend, yoYoChart, seloNota, stars,
     beforeAfterPerson, metaFim, later, next, update, limpa: (f) => cleanups.push(f), REDUCED, C, T, singleChoice, lineChart,
-    emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom,
+    emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom, confetti,
   };
 
   // Com ?retomar= valido, abre direto na revelacao do preco; senao, o quiz do comeco.
