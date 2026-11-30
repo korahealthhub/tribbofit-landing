@@ -2548,10 +2548,21 @@
   // Enquanto vale: faixa preta no topo com o contador e o Anual marcado. Depois do prazo, volta tudo ao normal sozinho
   // (link normal do anual). Nao vale junto do cupom do suporte.
   const OFERTA_BLACK_URL = 'https://pay.cakto.com.br/37fuap8';
-  const BLACK = { ativa: true, fim: Date.parse('2026-11-30T23:59:59-03:00'), preco: 99.90, url: OFERTA_BLACK_URL };
-  // Fim da Black em ms, ou 0 se ela nao vale agora.
+  const BLACK = { ativa: true, fim: Date.parse('2026-12-01T00:00:00-03:00'), preco: 99.90, url: OFERTA_BLACK_URL };
+  // Anual novo (01/12/2026 00:00, Brasilia, sozinho pela hora): R$ 129,90 por ano na oferta 3apmxus da Cakto (R$ 129,90 no
+  // total, conferido pelo Roberto), com o R$ 229,90 riscado e o selo "Economize R$ 100" no lugar do selo da Black (mesmo
+  // estilo), sem faixa nem contador. R$ 0,36 por dia. ?preco=novo mostra o anual novo antes da hora (teste).
+  // Mensal (6fxjnt9) e trimestral (358bsew) nao mudam. Nao vale junto do cupom do suporte (como a Black).
+  const ANUAL_NOVO = { inicio: Date.parse('2026-12-01T00:00:00-03:00'), preco: 129.90, url: 'https://pay.cakto.com.br/3apmxus' };
+  const PRECO_NOVO_TESTE = URL_PARAMS.get('preco') === 'novo';
+  delete TF.utm.preco; // nao e UTM
+  function anualNovo() {
+    if (!TF.PAGAMENTO_ATIVO || (lead && lead.cupom)) return false;
+    return PRECO_NOVO_TESTE || Date.now() >= ANUAL_NOVO.inicio;
+  }
+  // Fim da Black em ms, ou 0 se ela nao vale agora (nem com o anual novo, inclusive no teste ?preco=novo).
   function fimOfertaAnual() {
-    if (!BLACK.ativa || !TF.PAGAMENTO_ATIVO || (lead && lead.cupom)) return 0;
+    if (!BLACK.ativa || !TF.PAGAMENTO_ATIVO || (lead && lead.cupom) || anualNovo()) return 0;
     return BLACK.fim > Date.now() ? BLACK.fim : 0;
   }
 
@@ -2643,11 +2654,13 @@
     // /quiz2/: o Anual vem marcado, na Black e depois dela; so com o cupom do suporte vem o Mensal.
     const fimAnual = oferta ? 0 : fimOfertaAnual();
     planoWeb = oferta ? 'mensal' : 'anual';
-    const precoAnual = fimAnual ? BLACK.preco : P.anual;
+    const novoAnual = oferta ? false : anualNovo();
+    const precoAnual = fimAnual ? BLACK.preco : novoAnual ? ANUAL_NOVO.preco : P.anual;
     // "Menos de R$ 0,65 por dia" (Feito pro que voce contou): o anual / 365, arredondado para cima nos 5 centavos.
     // Durante a Black Friday, o anual da Black / 365, arredondado para cima no centavo: "menos de R$ 0,28 por dia"
     // (99,90 / 365 = 0,2737; o card mostra R$ 0,27, arredondado no centavo).
-    const porDia = brl(fimAnual ? Math.ceil((precoAnual / 365) * 100) / 100 : Math.ceil((P.anual / 365) * 20) / 20);
+    // Anual novo: 129,90 / 365 = 0,3559, "menos de R$ 0,36 por dia" (o mesmo R$ 0,36 do card).
+    const porDia = brl(fimAnual || novoAnual ? Math.ceil((precoAnual / 365) * 100) / 100 : Math.ceil((P.anual / 365) * 20) / 20);
     const BF = TF.V2.preco.black;
     const X2 = TF.V2.preco;
     const inteiro = (n) => `R$\u00a0${Math.floor(n + 1e-6)}`; // economia sem centavos, arredondada para baixo
@@ -2722,12 +2735,13 @@
       // Anual: na Black, selo preto com a economia sobre o anual normal, e o normal riscado antes do total.
       // Depois dela, o selo com a economia contra 12 meses no Mensal (R$ 478,80 - R$ 229,90 = R$ 248,90), sem riscado.
       const totalAnual = X2.anualTotal.replace('{valor}', brl(precoAnual));
-      const cartaoAnual = fimAnual
-        ? plano('anual', h('span', { class: 'fx-selo-black' }, BF.etiqueta.replace('{valor}', inteiro(P.anual - precoAnual))),
+      // Anual novo (01/12): o mesmo cartao da Black (selo no mesmo lugar e estilo, normal riscado), com "Economize R$ 100".
+      const cartaoAnual = fimAnual || novoAnual
+        ? plano('anual', h('span', { class: 'fx-selo-black' }, (fimAnual ? BF.etiqueta : X2.economizeAnual).replace('{valor}', inteiro(P.anual - precoAnual))),
           X.annual, porDiaDe(precoAnual, 365), [h('s', null, brl(P.anual)), ' ', totalAnual])
         : plano('anual', oferta ? null : h('span', { class: 'fx-selo-eco' }, X2.recomendado.replace('{valor}', inteiro(P.mensal * 12 - precoAnual))),
           X.annual, porDiaDe(precoAnual, 365), totalAnual);
-      if (fimAnual) cartaoAnual.classList.add('fx-black');
+      if (fimAnual || novoAnual) cartaoAnual.classList.add('fx-black');
       const cartoes = (oferta ? [cartaoMensal, cartaoTrimestral, cartaoAnual] : [cartaoAnual, cartaoTrimestral, cartaoMensal]).filter(Boolean);
       const btn = primary(F.buttonPay, comprar);
       const hoje = h('p', { class: 'fx-hoje' });
@@ -3010,7 +3024,8 @@
     const plano = F.cakto[planoWeb] ? planoWeb : 'anual';
     const cupom = plano === 'mensal' && lead.cupom ? lead.cupom.codigo : null;
     // Black Friday: o anual vai para a oferta propria da Cakto (sem cupom), com os mesmos parametros.
-    const destino = plano === 'anual' && fimOfertaAnual() ? BLACK.url : F.cakto[plano];
+    // Anual novo (01/12 ou ?preco=novo): a oferta 3apmxus (R$ 129,90).
+    const destino = plano === 'anual' && fimOfertaAnual() ? BLACK.url : plano === 'anual' && anualNovo() ? ANUAL_NOVO.url : F.cakto[plano];
     medir('web_quiz_checkout_started', { plan: plano, offer: !!cupom });
     const callback = lead.id ? (lead.token ? `${lead.id}.${lead.token}` : lead.id) : null;
     // Registra a ida a Cakto no lead (web-lead-checkout), sem esperar a resposta. sendBeacon primeiro: o navegador

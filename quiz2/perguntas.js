@@ -156,6 +156,8 @@ window.TF = window.TF || {};
       passosTitulo: 'Como funciona',
       passos: [['Efetue o pagamento', 'Pix ou cartão'], ['Receba o código', 'Por e-mail e WhatsApp'], ['Comece a usar o app', null]],
       // Black Friday do anual (BLACK em app.js): R$ 99,90 na oferta propria da Cakto (37fuap8) (sem cupom) ate 30/11 23:59.
+      // Anual novo (ANUAL_NOVO em app.js, a partir de 01/12/2026 00:00): o selo no lugar do da Black, no mesmo estilo.
+      economizeAnual: 'Economize {valor}',
       black: { faixa: 'Black Friday · termina 30/11 às 23h59', etiqueta: 'Black Friday · economize {valor}',
         dias: 'dias', dia: 'dia', horas: 'horas', min: 'min', seg: 'seg' },
       confiaLinha: 'Pix ou cartão\u00a0· Pagamento seguro\u00a0· 7 dias para pedir o reembolso',
