@@ -19,19 +19,22 @@
 .v3-ad { padding: 12px; }
 .v3-ad .who { margin-top: 12px; }
 .v3-ad .disclaimer { margin-top: 4px; text-align: center; }
-/* A diferenca de ter um plano */
-.rota-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-.rota-col { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border-radius: 18px; background: var(--card); }
-.rota-col.com { background: var(--lilas); box-shadow: inset 0 0 0 1.5px var(--teal); }
-.rota-col b { font-weight: 700; font-size: 15px; line-height: 20px; color: var(--t2); }
-.rota-col.com b { color: var(--teal); }
-.rota-ilu { display: block; width: 100%; max-width: 150px; height: auto; }
-.rota-linhas { display: flex; flex-direction: column; gap: 8px; }
-.rota-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.rota-sem, .rota-com { display: flex; align-items: flex-start; gap: 7px; padding: 12px 10px; border-radius: 14px; font-size: 14px; line-height: 19px; }
-.rota-sem { background: var(--card); color: var(--t2); }
-.rota-com { background: var(--lilas); color: var(--t1); font-weight: 600; }
-.rota-sem svg, .rota-com svg { margin-top: 1px; }
+/* A diferenca de ter um plano (30/11/2026): duas colunas, cada uma numa moldura com a imagem, o rotulo e as 4 linhas. */
+.rota-cols { display: grid; grid-template-columns: 1fr 22px 1fr; gap: 4px; align-items: stretch; }
+.rota-col { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px 12px; border-radius: 18px; border: 1.5px solid; }
+.rota-col.sem { background: #FFF3EE; border-color: #F2A08A; }
+.rota-col.com { background: #EEF9F1; border-color: #7CCB9A; }
+.rota-img { display: block; width: 100%; max-width: 120px; aspect-ratio: 3 / 4; height: auto; object-fit: contain; }
+.rota-pessoa { display: block; width: 100%; max-width: 120px; height: auto; }
+.rota-rot { font-weight: 700; font-size: 15px; line-height: 19px; color: var(--t1); text-align: center; }
+.rota-col.sem .rota-rot { color: #B3432B; }
+.rota-col.com .rota-rot { color: #1E7A47; }
+.rota-rumo { margin-top: -4px; font-weight: 600; font-size: 12.5px; line-height: 16px; color: #1E7A47; text-align: center; }
+.rota-lista { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; align-self: stretch; }
+.rota-lista li { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 17px; color: var(--t1); }
+.rota-col.sem .rota-lista li { color: var(--t2); }
+.rota-lista li svg { margin-top: 1px; }
+.rota-meio { display: flex; align-items: center; justify-content: center; }
 /* Combinado */
 .comb-card { padding: 18px 18px 14px; }
 .comb-rotulo { font-weight: 700; font-size: 12px; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
@@ -66,11 +69,6 @@
 .v3-fotos { display: flex; justify-content: center; margin: 14px 0 4px; }
 .v3-fotos img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 3px solid #FFFFFF; box-shadow: 0 2px 6px rgba(14,26,29,.12); background: #E9E4E1; }
 .v3-fotos img + img { margin-left: -12px; }
-/* Tela da diferenca com a pessoa: duas colunas e a seta no meio. */
-.rota-cols.com-pessoa { grid-template-columns: 1fr 26px 1fr; gap: 6px; align-items: stretch; }
-.rota-pessoa { display: block; width: 100%; max-width: 132px; height: auto; }
-.rota-meio { display: flex; align-items: center; justify-content: center; }
-.rota-rumo { margin-top: -2px; font-weight: 600; font-size: 12.5px; line-height: 16px; color: var(--teal); text-align: center; }
 /* Meta de shape: grade 2x2 com foto de corpo inteiro. */
 .shape-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .shape-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 12px; border-radius: 18px; background: var(--card); border: 1.5px solid transparent; text-align: center; box-shadow: var(--sombra); }
@@ -89,3 +87,8 @@
 .cheia-sub { margin-top: 12px; max-width: 380px; padding: 0 8px; text-align: center; font-size: 16px; line-height: 23px; color: var(--t2); }
 .muda-fontes { margin: 12px 4px 0; font-size: 11.5px; line-height: 16px; }
 .obj-foto { flex: none; width: 52px; height: 58px; margin: -8px 0 -8px -4px; object-fit: contain; object-position: center bottom; }
+/* Tela "Suas metas" (energy_reveal): o alvo com uma animacao leve de entrada e pulso. */
+.alvo-anim { animation: alvo-entra 600ms cubic-bezier(.3,1.5,.5,1) 500ms both, alvo-pulso 2.4s ease-in-out 1.2s infinite; }
+@keyframes alvo-entra { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes alvo-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .alvo-anim { animation: none; } }

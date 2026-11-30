@@ -300,6 +300,9 @@
   // depois do toque, entao o pulso vai no cartao novo com o mesmo texto, desenhado ate 120 ms depois do toque.
   let pulso = { label: null, ate: 0 };
   function optionCard({ label, desc, ic, media, badge, highlight, selected, multi, locked, onPress, children }) {
+    // Quiz v3: emoji da opcao (TF.V3.emojisTela[tela][rotulo], v3.js) no lugar do icone de linha, no mesmo tamanho.
+    // Fotos e GIFs (media) ficam como estao; telas sem lista (ou com lesao, doenca e corpo) ficam sem emoji.
+    if (!media && !locked && V3() && TF.V3.emojisTela && TF.V3.emojisTela[current] && TF.V3.emojisTela[current][label]) { media = emojiBubble(TF.V3.emojisTela[current][label]); ic = null; }
     const pulsa = selected && pulso.label === label && performance.now() < pulso.ate;
     return h('button', {
       type: 'button', class: `opt${selected ? ' sel' : ''}${highlight ? ' hi' : ''}${locked ? ' locked' : ''}${pulsa && !REDUCED ? ' pulso' : ''}`,
@@ -573,6 +576,7 @@
       case 'reviews': return T.reviewList.map((r) => r.photo);
       case 'prova_social': { const p = (TF.pessoaProva && TF.pessoaProva(a)) || beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`, ...T.reviewList.map((r) => r.photo)]; }
       case 'meta_shape': return TF.opcoesShape ? TF.opcoesShape(a).map((o) => o.img) : [];
+      case 'rota': { const sx = TF.sexoEfetivo ? TF.sexoEfetivo(a) : null; const n = sx === 'f' ? 'mulher' : sx === 'm' ? 'homem' : null; return n ? [`assets/plano/sem_plano_${n}.webp`, `assets/plano/com_plano_${n}.webp`] : []; }
       case 'before_after': { const p = beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`]; }
       case 'did_you_know_training': return [eduTraining().image];
       case 'did_you_know_food': return [T.edu.muscle.image];
@@ -1447,7 +1451,7 @@
     const draw = () => paint({
       body: [
         header(T.bodyweight.title, T.bodyweight.subtitle),
-        opts(T.bodyweight.moves.map((o) => optionCard({
+        opts(nenhumaPrimeiro(T.bodyweight.moves).map((o) => optionCard({
           label: o.label, desc: o.desc, multi: true, selected: a.bodyweightMoves.includes(o.value), ic: o.value === 'none' ? MOVE_ICONS.none : undefined,
           media: o.value !== 'none' ? (gifThumb(MOVE_GIFS[o.value], 56) || bubble(MOVE_ICONS[o.value], 56)) : undefined,
           onPress: () => { a.bodyweightMoves = TF.toggleExclusive(a.bodyweightMoves, o.value); draw(); },
@@ -1587,7 +1591,7 @@
       paint({
         body: [
           header(T.health.title, T.health.subtitle),
-          opts([...TF.HEALTH_CONDITION_CODES, 'none'].map((c) => optionCard({
+          opts(nenhumaPrimeiro([...TF.HEALTH_CONDITION_CODES, 'none'], (c) => c).map((c) => optionCard({
             label: TF.restrictionLabel(c), multi: true, selected: a.conditions.includes(c),
             onPress: () => {
               const nextList = TF.toggleExclusive(a.conditions, c);
@@ -1714,7 +1718,7 @@
     const draw = () => paint({
       body: [
         header(T.allergies.title, T.allergies.subtitle),
-        opts(TF.FOOD_RESTRICTION_OPTIONS.map((o) => optionCard({ label: o.label, multi: true, selected: a.foodRestrictions.includes(o.value), onPress: () => { a.foodRestrictions = TF.toggleExclusive(a.foodRestrictions, o.value); draw(); } }))),
+        opts(nenhumaPrimeiro(TF.FOOD_RESTRICTION_OPTIONS).map((o) => optionCard({ label: o.label, multi: true, selected: a.foodRestrictions.includes(o.value), onPress: () => { a.foodRestrictions = TF.toggleExclusive(a.foodRestrictions, o.value); draw(); } }))),
         a.foodRestrictions.some((v) => v !== 'none') && h('div', { class: 'gap16' }, banner({ ic: 'pricetag-outline', text: T.allergies.note, key: 'allergy' })),
       ],
       footer: [primary('Continuar', () => next(), a.foodRestrictions.length === 0)],
@@ -1725,7 +1729,7 @@
     const draw = () => paint({
       body: [
         V3() ? header(TF.V3.curtos.dislikes, T.dislikes.subtitle) : header(T.dislikes.title, T.dislikes.subtitle, 2),
-        opts(TF.FOOD_DISLIKE_OPTIONS.map((o) => optionCard({ label: o.label, multi: true, selected: a.foodDislikes.includes(o.value), onPress: () => { a.foodDislikes = TF.toggleExclusive(a.foodDislikes, o.value); draw(); } }))),
+        opts(nenhumaPrimeiro(TF.FOOD_DISLIKE_OPTIONS).map((o) => optionCard({ label: o.label, multi: true, selected: a.foodDislikes.includes(o.value), onPress: () => { a.foodDislikes = TF.toggleExclusive(a.foodDislikes, o.value); draw(); } }))),
         a.foodDislikes.includes('other') && h('input', { class: 'input note-input', type: 'text', maxlength: 80, value: a.foodDislikesNote, placeholder: T.dislikes.placeholder, 'aria-label': 'Outro alimento que você não come', oninput: (e) => { a.foodDislikesNote = e.target.value.slice(0, 80); } }),
       ],
       footer: [primary('Continuar', () => next()), textLink(T.dislikes.skip, () => next({ foodDislikes: [], foodDislikesNote: '' }))],
@@ -1787,7 +1791,7 @@
     const draw = () => paint({
       body: [
         V3() ? header(TF.V3.curtos.supplements) : header(T.supplements.title, null, 2),
-        opts(T.supplements.options.map((o) => optionCard({ label: o.label, ic: o.icon, selected: a.supplementsUsage === o.value, onPress: () => { a.supplementsUsage = o.value; draw(); if (o.value === 'none') autoNext(); } }))),
+        opts(nenhumaPrimeiro(T.supplements.options).map((o) => optionCard({ label: o.label, ic: o.icon, selected: a.supplementsUsage === o.value, onPress: () => { a.supplementsUsage = o.value; draw(); if (o.value === 'none') autoNext(); } }))),
         !!a.supplementsUsage && a.supplementsUsage !== 'none' && reactionCard('yes', T.supplements.reaction, 'alarm-outline'),
       ],
       footer: [primary('Continuar', () => next(), a.supplementsUsage == null)],
@@ -1945,7 +1949,7 @@
       body: [
         header(R.title),
         card('reveal', 0, [emojiBubble('🔥', 44), h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead' }, R.spend), n1, h('p', { class: 'reveal-small' }, R.basis))]),
-        card('reveal gap12', CARD, [bubble('locate-outline', 44), h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead white' }, heading[0], heading[1] && h('b', null, heading[1])), n2, h('p', { class: 'reveal-small' }, diffLine))]),
+        card('reveal gap12', CARD, [V3() ? (() => { const e = emojiBubble('🎯', 44); e.classList.add('alvo-anim'); return e; })() : bubble('locate-outline', 44), h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead white' }, heading[0], heading[1] && h('b', null, heading[1])), n2, h('p', { class: 'reveal-small' }, diffLine))]),
         card('macros gap12', CARD * 2, macros(e, CARD * 2 + 200)),
         card('reveal gap12', CARD * 3, [
           waterCup(t.waterMl / 4000, 112, CARD * 3 + 200),
@@ -1969,8 +1973,11 @@
   // Tela 42
   const menuSeed = 'tribbo-web'; // no app a semente e o id da conta; aqui nao ha conta
   const todayIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // Quiz v3: "Nenhuma" (e as outras opcoes de valor none) como primeira opcao. So a ordem na tela; os valores nao mudam.
+  const nenhumaPrimeiro = (list, valor = (o) => o.value) => (V3() ? [...list.filter((o) => valor(o) === 'none'), ...list.filter((o) => valor(o) !== 'none')] : list);
   function goalRow(ic, verb, value, rest) {
-    return h('div', { class: 'card goal-row' }, bubble(ic, 38), h('p', { class: 'goal-txt' }, `${verb} `, h('b', null, value), ` ${rest}`));
+    const emo = V3() && { 'flame-outline': '🔥', 'water-outline': '💧' }[ic]; // quiz v3: emoji no lugar do icone
+    return h('div', { class: 'card goal-row' }, emo ? emojiBubble(emo, 38) : bubble(ic, 38), h('p', { class: 'goal-txt' }, `${verb} `, h('b', null, value), ` ${rest}`));
   }
   function timelineRow({ time, name, kcal, proteinG, items, last }) {
     const F = T.foodSummary.kcalProtein;

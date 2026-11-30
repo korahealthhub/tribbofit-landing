@@ -80,6 +80,27 @@ window.TF = window.TF || {};
         improve_health: 'Fontes: Organização Mundial da Saúde, 2020; Volpi e colegas, 2004; Morton e colegas, 2018; Lamon e colegas, 2021; ACSM, 2026.',
       },
     },
+    // Emoji por opcao em cada tela do v3 (30/11/2026), pelo rotulo, sem repetir na mesma tela (o app.js usa em optionCard).
+    // Sem emoji: lesao (pain), doencas (health, so o "Nenhuma"), partes do corpo (focus), numeros (meals, days, duration),
+    // fotos (meta_shape) e GIFs dos exercicios (bodyweight, so o "Nenhum ainda"). Toda opcao "Nenhuma/Nenhum/Nao": 🚫.
+    emojisTela: {
+      level: { 'Iniciante': '🌱', 'Intermediário': '💪', 'Avançado': '🏆' },
+      experience: { 'Nunca treinei': '🌱', 'Menos de 6 meses': '🌿', 'De 6 meses a 2 anos': '💪', 'Mais de 2 anos': '🏆' },
+      equipment: { 'Academia completa': '🏋️', 'Academia pequena ou de condomínio': '🏢', 'Em casa, com halteres ou elásticos': '🏠', 'Sem equipamento, só com o peso do corpo': '🤸' },
+      bodyweight: { 'Nenhum ainda': '🚫' },
+      activity: { 'Pouco': '🛋️', 'Um pouco': '🚶', 'Bastante': '🏃', 'Muito': '⚡' },
+      pace: { 'Tranquilo': '🐢', 'Moderado': '🚶', 'Acelerado': '🏃', 'Escolher minha data': '📅' },
+      cardio: { 'Não faço': '🚫', 'Às vezes': '🚶', 'Regularmente': '🏃' },
+      health: { 'Nenhuma': '🚫' },
+      plan_setup: { 'Monte para mim': '✨', 'Quero montar do meu jeito': '✍️', 'Já tenho o treino do meu personal': '📄' },
+      diet: { 'Como de tudo': '🍽️', 'Vegetariana': '🥗', 'Vegana': '🌿', 'Pescetariana': '🐟' },
+      allergies: { 'Nenhuma': '🚫', 'Lactose': '🥛', 'Glúten': '🌾', 'Ovo': '🥚', 'Frutos do mar': '🦐', 'Amendoim e castanhas': '🥜' },
+      dislikes: { 'Nenhum': '🚫', 'Peixe': '🐟', 'Carne de porco': '🥓', 'Fígado e miúdos': '🍖', 'Quiabo': '🥒', 'Jiló': '🫑', 'Berinjela': '🍆', 'Coentro': '🌿', 'Beterraba': '🍠', 'Outro': '✏️' },
+      budget: { 'Econômico': '🪙', 'Moderado': '💵', 'Sem restrição': '💎' },
+      nutritionist: { 'Monte meu cardápio para mim': '🍽️', 'Eu mesmo monto': '✍️', 'Tenho o plano do meu nutricionista': '📄' },
+      supplements: { 'Não': '🚫', 'Sim, suplementos': '🥤', 'Sim, medicamentos': '💊', 'Os dois': '➕' },
+      energy: { 'Sim': '✅', 'Mais ou menos': '🤷', 'Não faço ideia': '❓' },
+    },
     // Emojis nos cartoes (29/11/2026), so no v3, no lugar do icone de linha.
     emojis: {
       dificuldade: { training: '🏋️', food: '🥗', both: '⚖️', consistency: '🎯' },
@@ -130,17 +151,31 @@ window.TF = window.TF || {};
     resumoTreino: 'Seu treino está pronto',
     resumoComida: { auto: 'Suas metas e seu cardápio estão prontos', outros: 'Suas metas estão prontas' },
     // A diferenca de ter um plano (no lugar do "como o Tribbo funciona no seu dia").
+    // A diferenca de ter um plano (30/11/2026): resultado, nao funcao. Cada linha fala da vida da pessoa, com as respostas dela;
+    // nenhuma cita ficha, app, cardapio pronto ou registro. A data e sempre "prevista" e e a mesma da tela da previsao.
     rota: {
-      title: 'A diferença de ter um plano', sem: 'Sem plano', com: 'Com o plano', button: 'Ver meu plano', rumo: 'Rumo ao seu corpo {meta}',
-      linhas: {
-        kcal: ['Não saber quantas calorias gasta', '{kcal} kcal por dia, já calculadas'],
-        treino: ['Treinar sem ficha', 'Ficha de {dias} dias, com a carga anotada'],
-        treinoProprio: 'Sua ficha no app, com a carga anotada', // montar o proprio treino ou importar o do personal
-        comida: ['Pensar todo dia no que comer', 'Cardápio de {n} refeições pronto'],
-        comidaNutri: 'O plano da sua nutricionista no app, com as refeições registradas',
-        // "Eu mesmo monto" (sem cardapio pronto), aprovado em 29/11/2026.
-        comidaPropria: 'A meta de cada refeição, já calculada',
-        volta: ['Sair do plano e recomeçar do zero', 'O app te mostra de onde continuar'],
+      title: 'A diferença de ter um plano', sem: 'Sem plano', com: 'Com o plano', button: 'Ver meu plano',
+      rumo: { lose: 'Rumo aos {kg}\u00a0kg', definir: 'Rumo ao corpo definido', gain: 'Rumo a mais massa', health: 'Rumo a mais saúde' },
+      quando: {
+        sem: 'Sem ideia de quando vai chegar lá',
+        kg: 'Data prevista pra chegar nos {kg}\u00a0kg: {mes}',
+        gain: 'Data prevista pra chegar em mais massa: {mes}',
+        definir: 'Data prevista pra chegar no corpo definido: {mes}',
+        // Sem data na previsao (manter/definir, saude sem meta de peso, gestacao ou amamentacao).
+        semDataDefinir: 'Um caminho claro pra chegar no corpo definido',
+        semData: 'Um caminho claro, no ritmo certo pra você',
+      },
+      esforco: ['Treinar muito e não ver resultado', 'Treinos de {min}\u00a0min, {dias}x por semana, que cabem na sua rotina'],
+      comida: ['Dieta que proíbe tudo e não dura', 'Saber o que comer em cada refeição, com comida do dia a dia'],
+      comidaBarata: 'Saber o que comer em cada refeição, com comida barata do dia a dia',
+      // Pela resposta "O que mais te atrapalha hoje?" (mainObstacle).
+      obstaculo: {
+        motivation: ['Perder a vontade na segunda semana', 'Ver seu progresso e não parar'],
+        time: ['Achar que não tem tempo', 'Resultado com o tempo que você tem'],
+        dont_know: ['Não saber por onde começar', 'Saber exatamente o que fazer todo dia'],
+        quit_before: ['Desistir e recomeçar do zero', 'Retomar de onde parou, sem culpa'],
+        money: ['Gastar com coisas que não funcionam', 'Treino e alimentação num plano só'],
+        forget: ['Esquecer e deixar a rotina de lado', 'Lembrar do que fazer na hora certa'],
       },
     },
     // Combinado (no lugar do segurar o logo). Grava so commitmentSignedAt, como hoje.
@@ -315,25 +350,6 @@ window.TF = window.TF || {};
 
   // "A diferenca de ter um plano": duas colunas (Sem plano e Com o Tribbo), com ilustracao propria (SVG desenhado
   // aqui), e 4 linhas com os numeros da pessoa.
-  function ilustraSemPlano() {
-    const cinza = 'rgba(14,26,29,0.38)';
-    const t = svg('text', { x: 124, y: 36, 'font-size': 20, 'font-weight': 700, 'font-family': 'Inter', fill: cinza, 'text-anchor': 'middle' });
-    t.textContent = '?';
-    return svg('svg', { class: 'rota-ilu', viewBox: '0 0 140 90', 'aria-hidden': 'true' },
-      svg('path', { d: 'M14 74C26 40 48 84 56 56S28 22 58 24 100 72 84 58 90 26 112 32', fill: 'none', stroke: cinza, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-dasharray': '1 7' }),
-      svg('path', { d: 'M38 70c6-6 14-4 10 2', fill: 'none', stroke: cinza, 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-dasharray': '1 7' }),
-      svg('circle', { cx: 14, cy: 74, r: 6, fill: cinza }), t);
-  }
-  function ilustraComPlano() {
-    const roxo = C.teal;
-    const ponto = (x, y) => [svg('circle', { cx: x, cy: y, r: 8, fill: '#FFFFFF', stroke: roxo, 'stroke-width': 2.5 }),
-      svg('path', { d: `M${x - 3.5} ${y}l2.5 2.6 4.6-5`, fill: 'none', stroke: roxo, 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })];
-    return svg('svg', { class: 'rota-ilu', viewBox: '0 0 140 90', 'aria-hidden': 'true' },
-      svg('path', { d: 'M14 74C40 72 58 54 78 44S108 24 120 20', fill: 'none', stroke: roxo, 'stroke-width': 3.5, 'stroke-linecap': 'round' }),
-      ponto(14, 74), ponto(46, 64), ponto(80, 43),
-      svg('line', { x1: 121, y1: 22, x2: 121, y2: 2, stroke: C.t1, 'stroke-width': 2.4, 'stroke-linecap': 'round' }),
-      svg('path', { d: 'M122 3h14l-4 5 4 5h-14z', fill: C.lima, stroke: C.t1, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }));
-  }
   // Ilustracao propria da tela da diferenca (29/11/2026): a mesma pessoa nas duas colunas, mesmo corpo, so a expressao e a
   // postura mudam. Sem plano: duvida, mao no queixo e "?". Com o plano: sorrindo, com o celular e o plano na tela.
   // Traco simples nas cores do Tribbo; versao mulher e versao homem (TF.sexoEfetivo).
@@ -375,31 +391,40 @@ window.TF = window.TF || {};
     svg('path', { d: 'M5 12h13M13 6l6 6-6 6', fill: 'none', stroke: C.teal, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   function Rota() {
     const a = ui.a();
-    const R = TF.V3.rota, L = R.linhas;
-    const t = TF.targetsOf(a);
-    const setup = TF.mealSetupOf(a) ?? 'auto';
-    const treinoProprio = a.planSetupChoice === 'manual' || a.planSetupChoice === 'pdf';
-    // Sem sexo ("Prefiro nao informar"), a ilustracao feminina.
-    const sexo = TF.sexoEfetivo(a) || 'f';
-    const meta = (TF.V3.shape[sexo] || []).find((o) => o.value === a.metaShape);
+    const R = TF.V3.rota;
+    const sexo = TF.sexoEfetivo(a);
+    // Mesma conta da tela da previsao: com meta de peso e data, "change"; o mes e o mesmo do titulo de la.
+    const temData = TF.hasWeightChange(a) && a.targetWeightKg != null && !!a.targetDate;
+    const mes = temData ? new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(TF.fromIsoDate(a.targetDate)) : null;
+    const kg = a.targetWeightKg != null ? TF.formatKg(a.targetWeightKg) : null;
+    const tipo = a.goal === 'gain_muscle' ? 'gain' : a.goal === 'maintain_weight' ? 'definir' : temData && a.targetWeightKg < a.weightKg ? 'lose' : 'health';
+    const quando = tipo === 'gain' && mes ? R.quando.gain.replace('{mes}', mes)
+      : tipo === 'definir' ? (mes ? R.quando.definir.replace('{mes}', mes) : R.quando.semDataDefinir)
+        : mes && kg ? R.quando.kg.replace('{kg}', kg).replace('{mes}', mes) : R.quando.semData;
+    const rumo = (tipo === 'lose' && kg ? R.rumo.lose.replace('{kg}', kg) : R.rumo[tipo === 'lose' ? 'health' : tipo]);
+    const obst = R.obstaculo[a.mainObstacle] || R.obstaculo.dont_know;
     const linhas = [
-      [L.kcal[0], L.kcal[1].replace('{kcal}', TF.formatKcal(t.energy.kcal))],
-      [L.treino[0], treinoProprio ? L.treinoProprio : L.treino[1].replace('{dias}', String(a.workoutDays ?? 3))],
-      [L.comida[0], setup === 'nutritionist' ? L.comidaNutri : setup === 'self' ? L.comidaPropria : L.comida[1].replace('{n}', String(a.mealCount ?? 3))],
-      L.volta,
+      [R.quando.sem, quando],
+      [R.esforco[0], R.esforco[1].replace('{min}', String(a.workoutDuration ?? 45)).replace('{dias}', String(a.workoutDays ?? 3))],
+      [R.comida[0], a.foodBudget === 'economic' ? R.comidaBarata : R.comida[1]],
+      obst,
     ];
-    const sem = pessoaPlano(sexo, false);
-    const com = pessoaPlano(sexo, true);
+    // Ilustracao pelo sexo da capa; "Prefiro nao informar" mantem o desenho de antes (versao feminina).
+    const img = (estado) => (sexo
+      ? h('img', { class: 'rota-img', src: `assets/plano/${estado}_plano_${sexo === 'f' ? 'mulher' : 'homem'}.webp`, alt: '', decoding: 'async' })
+      : pessoaPlano('f', estado === 'com'));
+    const coluna = (lado, rotulo, sub, textos, marca) => h('div', { class: `rota-col ${lado}`, role: 'group', 'aria-label': rotulo },
+      img(lado), h('b', { class: 'rota-rot' }, rotulo), sub && h('span', { class: 'rota-rumo' }, sub),
+      h('ul', { class: 'rota-lista' }, textos.map((t) => h('li', null, marca(), h('span', null, t)))));
+    const xis = () => svg('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true', style: 'flex:none' }, svg('circle', { cx: 8, cy: 8, r: 8, fill: '#F7B9A8' }), svg('path', { d: 'M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2', stroke: '#C2452D', 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    const ok = () => svg('svg', { width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true', style: 'flex:none' }, svg('circle', { cx: 8, cy: 8, r: 8, fill: '#2FA36B' }), svg('path', { d: 'M4.5 8.2l2.2 2.2 4.8-4.8', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     paint({
       body: [
         header(R.title),
-        h('div', { class: `rota-cols${sexo ? ' com-pessoa' : ''}` },
-          h('div', { class: 'rota-col sem', 'aria-hidden': 'true' }, sem, h('b', null, R.sem)),
-          sexo && h('div', { class: 'rota-meio', 'aria-hidden': 'true' }, setaRota()),
-          h('div', { class: 'rota-col com' }, com, h('b', { 'aria-hidden': 'true' }, R.com), meta && h('span', { class: 'rota-rumo' }, R.rumo.replace('{meta}', meta.corpo)))),
-        h('div', { class: 'rota-linhas' }, linhas.map(([sem2, com2], i) => h('div', { class: 'rota-linha fade-up', style: { animationDelay: `${150 + i * 160}ms` }, role: 'group', 'aria-label': `${R.sem}: ${sem2}. ${R.com}: ${com2}.` },
-          h('div', { class: 'rota-sem', 'aria-hidden': 'true' }, icon('close-circle-outline', 18, C.t3), h('span', null, sem2)),
-          h('div', { class: 'rota-com', 'aria-hidden': 'true' }, icon('checkmark-circle', 18, C.teal), h('span', null, com2))))),
+        h('div', { class: 'rota-cols com-pessoa' },
+          coluna('sem', R.sem, null, linhas.map((l) => l[0]), xis),
+          h('div', { class: 'rota-meio', 'aria-hidden': 'true' }, setaRota()),
+          coluna('com', R.com, rumo, linhas.map((l) => l[1]), ok)),
       ],
       footer: [primary(R.button, () => next())],
     });
