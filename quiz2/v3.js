@@ -83,6 +83,9 @@ window.TF = window.TF || {};
     // Montando o plano (30/11/2026): um celular com telas reais do app (quiz2/assets/app/, copias leves de /plano/ e /guia/),
     // uma por etapa da barra; no fim, a tela de treino do app e a frase de que o plano vai para o app.
     montando: {
+      // Titulo acima do celular (30/11/2026); sem nome, "Seu plano esta sendo montado no app".
+      titulo: '{nome}, seu plano está sendo montado no app', tituloSemNome: 'Seu plano está sendo montado no app',
+      sub: 'É aqui que você vai treinar e ver o que comer todo dia.',
       treino: 'Montando seu treino...', treinoProprio: 'Preparando seu treino no app...', adapta: 'Adaptando ao cuidado com {x}...',
       cardapio: 'Montando seu cardápio...', metas: 'Calculando suas metas de alimentação...',
       data: 'Calculando sua data prevista...', dia: 'Organizando o seu dia...',
@@ -470,7 +473,9 @@ window.TF = window.TF || {};
     const barra = h('div', { class: 'mont-barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 0 }, fill);
     const pct = h('b', { class: 'mont-pct' }, '0%');
     let msg = h('p', { class: 'build-msg', 'aria-live': 'polite' }, etapas[0][0]);
-    const caixa = h('div', { class: 'mont' }, celular, h('div', { class: 'mont-prog' }, barra, pct), msg);
+    const nome = (a.displayName || '').trim();
+    const titulo = h('h1', { class: 'mont-tit', tabindex: '-1' }, nome ? M.titulo.replace('{nome}', nome) : M.tituloSemNome);
+    const caixa = h('div', { class: 'mont' }, h('div', { class: 'mont-topo' }, titulo, h('p', { class: 'mont-sub' }, M.sub)), celular, h('div', { class: 'mont-prog' }, barra, pct), msg);
     paint({ fill: true, body: [caixa] });
     mostra(etapas[0][1]);
     let mostrada = 0, raf = 0;
@@ -484,7 +489,7 @@ window.TF = window.TF || {};
       if (e >= TOTAL) {
         mostra(I.inicio);
         celular.append(h('div', { class: 'mont-ok' }, icon('checkmark', 30, ui.C.onAccent)));
-        const fim = h('h1', { class: 'ready mont-pronto', tabindex: '-1' }, M.pronto);
+        const fim = h('p', { class: 'ready mont-pronto', role: 'status' }, M.pronto);
         msg.replaceWith(fim); barra.parentNode.classList.add('feito');
         ui.confetti(70, 0);
         later(() => next(), 2600);

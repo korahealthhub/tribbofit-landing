@@ -171,7 +171,7 @@ window.TF = window.TF || {};
     // Capa (tela 1 do v3, 30/11/2026): ja pergunta o sexo. Repetida no #pre-capa do index.html: mudou aqui, muda la.
     capa: {
       title: 'Seu plano pra chegar no corpo que você quer.',
-      subtitle: 'Em 3 minutos: seu plano e a data prevista pra chegar lá.',
+      subtitle: 'Em poucos minutos: seu plano e a data prevista pra chegar lá.', // 30/11/2026: o tempo real ate o preco e de uns 9 min
       itens: ['Mais disposição', 'Mais autoestima', 'Mais saúde'],
       // Beneficios de saude na capa, cada um com uma nota (1, 2, 3); as fontes ficam no rodape da pagina, em letra pequena
       // (regra do v3: nada de saude sem fonte na tela).
