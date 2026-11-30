@@ -1117,3 +1117,8 @@ html.entrada-obj.tela1-b #pre-capa { display: block; }
 html.entrada-obj.tela1-b #pre-capa-fonte { display: block; }
 .capa-fonte { margin: 0; text-align: center; font-size: 10px; line-height: 13px; color: var(--t3); opacity: .85; }
 @media (max-width: 370px) { .capa-tit { font-size: 24px; line-height: 29px; } }
+/* Cadastro (30/11/2026, control e v3): o destaque logo abaixo do titulo, o texto acima dos campos e a dica do WhatsApp. */
+.lead-destaque { margin: -8px 0 6px; font-weight: 800; font-size: 19px; line-height: 25px; letter-spacing: -.01em; color: var(--fx-roxo, #5B34D6); }
+.lead-intro { margin: 0 0 14px; font-size: 15px; line-height: 21px; color: var(--t2); }
+.field-dica { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--t3); }
+.lead-checks.card.lead-ofertas { margin-top: 10px; }

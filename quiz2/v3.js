@@ -212,11 +212,6 @@ window.TF = window.TF || {};
       botaoAria: 'Assinar o combinado. Toque e segure por 1 segundo e meio',
       feito: 'Combinado, {nome}. Seu plano está sendo montado.', feitoSemNome: 'Combinado. Seu plano está sendo montado.',
     },
-    contato: {
-      title: 'Pra onde mandamos seu plano, {nome}?', titleSemNome: 'Pra onde mandamos seu plano?',
-      subtitle: 'Você recebe no e-mail e no WhatsApp. E no WhatsApp quem fala com você sou eu, Roberto, fundador do Tribbo.',
-      button: 'Receber meu plano',
-    },
   };
 
   // Telas do v3 na ordem. Os codes (step_number) das telas que ja existiam nao mudam; as novas tem code proprio.

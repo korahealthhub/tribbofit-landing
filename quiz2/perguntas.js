@@ -802,6 +802,12 @@ window.TF = window.TF || {};
       title: 'Seu plano está pronto. Para quem é?', subtitle: 'Deixe seu contato para ver o seu plano completo.', name: 'Nome', email: 'E-mail', whatsapp: 'WhatsApp',
       whatsappPh: '(11) 99999-9999', suggest: 'Você quis dizer',
       button: 'Continuar', sending: 'Um instante...', saved: 'Prazer, {nome}!',
+      // /quiz2/, control e v3 (30/11/2026): o cadastro e o "salvar o plano no app". Campos, aceites e o lead nao mudam.
+      salvar: {
+        title: '{nome}, seu plano está pronto', titleSemNome: 'Seu plano está pronto', destaque: 'Agora é só salvar no app',
+        intro: 'Preencha abaixo para criar sua conta no Tribbo Fit. É com esse e-mail que você entra no app e encontra seu plano.',
+        whatsDica: 'Para te mandar o acesso e te ajudar. Quem fala com você sou eu, Roberto, fundador do Tribbo Fit.', button: 'Salvar meu plano no app',
+      },
       privacy: 'Usamos seus dados para criar sua conta e montar o seu plano no app.',
       // Aceites (no app ficam na tela 3; na web, aqui, obrigatorios para o botao ligar). A de ofertas e opcional.
       terms: ['Li e aceito os', 'Termos de Uso', 'e a', 'Política de Privacidade'],

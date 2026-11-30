@@ -3119,7 +3119,10 @@
       h('input', { type: 'text', id: 'tf_hp_campo', name: 'tf_hp_campo', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' }));
     const iscaInput = isca.querySelector('input');
 
-    const btn = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => enviar() }, V3() ? TF.V3.contato.button : L.button);
+    // /quiz2/ (control e v3, 30/11/2026): titulo, destaque, texto e botao do "salvar o plano no app" (T.leadForm.salvar).
+    const S = L.salvar;
+    whats.input.after(h('p', { class: 'field-dica' }, S.whatsDica));
+    const btn = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => enviar() }, S.button);
     const erroGeral = h('p', { class: 'error lead-erro', role: 'alert' });
     // O botao fica sempre ligado: em tela baixa os aceites ficam abaixo da dobra, e um botao apagado sem motivo visivel trava a pessoa.
     // Sem os dois aceites, o toque leva ate eles e mostra o aviso.
@@ -3179,7 +3182,7 @@
       // Voltou do preco sem mudar nada: nao cria outro lead.
       if (lead && lead.name === v.n && lead.email === v.e && lead.whatsapp === v.w) { next({ fullName: v.n }); return; }
       st.enviando = true; refresh(); btn.textContent = L.sending;
-      const falhou = (msg) => { st.enviando = false; btn.textContent = V3() ? TF.V3.contato.button : L.button; refresh(); erroGeral.textContent = msg; };
+      const falhou = (msg) => { st.enviando = false; btn.textContent = S.button; refresh(); erroGeral.textContent = msg; };
 
       // Respostas com as chaves do app; o palpite de preco (se ja houver) vai como priceExpectationValue.
       // Com os padroes das perguntas puladas (TF.comPadroes: cozinhar e quantas pessoas).
@@ -3241,13 +3244,16 @@
     refresh();
     paint({
       body: [
-        V3() ? header(a.displayName ? TF.V3.contato.title.replace('{nome}', a.displayName) : TF.V3.contato.titleSemNome, TF.V3.contato.subtitle) : header(L.title, L.subtitle),
+        header(a.displayName ? S.title.replace('{nome}', a.displayName) : S.titleSemNome),
+        h('p', { class: 'lead-destaque' }, S.destaque),
+        h('p', { class: 'lead-intro' }, S.intro),
         h('div', { class: 'card lead-card form-fields' }, nome.el, email.el, whats.el, isca),
         h('div', { class: 'card lead-checks' },
           check('terms', [`${t1} `, h('a', { href: T.links.terms, target: '_blank', rel: 'noopener noreferrer', onclick: stop }, t2), ` ${t3} `, h('a', { href: T.links.privacy, target: '_blank', rel: 'noopener noreferrer', onclick: stop }, t4), '.']),
-          check('health', L.health),
-          check('ofertas', L.marketing)),
+          check('health', L.health)),
         erroAceites,
+        // Ofertas (opcional): sempre comeca desmarcada e fica num cartao separado dos dois aceites obrigatorios.
+        h('div', { class: 'card lead-checks lead-ofertas' }, check('ofertas', L.marketing)),
         h('p', { class: 'lead-aviso gap8' }, L.wellbeing),
         caption(L.privacy, 'gap8'),
       ],
