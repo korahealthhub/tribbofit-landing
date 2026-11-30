@@ -17,6 +17,29 @@
   // no lugar da tela de boas-vindas (style.css, html.entrada-obj). Chave em /js/funil.js (entradaObjetivo).
   // /quiz2/: sempre comeca pelo objetivo (com ou sem ?entrada=objetivo); com ?retomar=, o link de volta.
   if (!q.has('retomar')) document.documentElement.classList.add('entrada-obj');
+  // Teste da tela 1 (?tela1=b, 29/11/2026): a versao nova ja pronta no HTML (#pre-obj, .t1b-*), sem esperar servidor.
+  if (!q.has('retomar') && q.get('tela1') === 'b') document.documentElement.classList.add('tela1-b');
+  // Publico do anuncio (29/11/2026): utm_content comecando com FEM_ ou MASC_ (fotos da tela 1 nova; o app.js le o mesmo).
+  var pub = String(q.get('utm_content') || '').toUpperCase();
+  if (pub.indexOf('FEM_') === 0) document.documentElement.classList.add('pub-fem');
+  else if (pub.indexOf('MASC_') === 0) document.documentElement.classList.add('pub-masc');
+  // Quiz v3 (29/11/2026): pedido da flag quiz_v3 ja no <head> (app.js usa window.TF_FLAG), so sem versao guardada nem
+  // ?quiz_v3=. Mesmo identificador dos eventos (/js/medida.js) e a chave publica de la.
+  try {
+    var forca = q.get('quiz_v3'), guardada = null;
+    try { guardada = window.localStorage.getItem('tf_quiz_variante'); } catch (e) { /* sem localStorage */ }
+    if (!guardada) { try { guardada = window.sessionStorage.getItem('tf_quiz_variante'); } catch (e) { /* sem sessionStorage */ } }
+    if (!q.has('retomar') && forca !== '1' && forca !== '0' && !guardada && window.fetch) {
+      var id = null;
+      try { if (window.crypto && crypto.randomUUID) id = crypto.randomUUID(); } catch (e) { /* fora de https */ }
+      if (!id) id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      window.tribboMedidaId = id;
+      window.TF_FLAG = fetch('https://us.i.posthog.com/flags/?v=2', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit',
+        body: JSON.stringify({ api_key: 'phc_kUMmnj2VXm86CNuUUAx56gY74qkYoczupVb4frwhdryV', distinct_id: id, flag_keys_to_evaluate: ['quiz_v3'] }) })
+        .then(function (r) { return r.ok ? r.json() : null; }, function () { return null; })
+        .then(null, function () { return null; });
+    }
+  } catch (e) { /* sem o pedido aqui: o app.js pede depois */ }
   if (!q.has('retomar')) return;
   var raiz = document.documentElement;
   raiz.classList.add('retomando');

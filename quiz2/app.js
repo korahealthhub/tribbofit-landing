@@ -53,13 +53,86 @@
   let visit = 0;       // cada entrada numa tela
   let seen = new Set(); // animacoes que ja rodaram nesta visita
 
+  // Quiz v3 (29/11/2026), flag quiz_v3: regras em quiz2/v3.js. VARIANTE: v3, control, v2_timeout ou null (sem resposta).
+  // ?quiz_v3=1 ou 0 forca. Guardada no aparelho. Espera maxima de 0,8 s ao sair do objetivo; sem resposta, v2_timeout.
+  const CHAVE_VARIANTE = 'tf_quiz_variante';
+  const FLAG_URL = 'https://us.i.posthog.com/flags/?v=2';
+  const FLAG_ESPERA_MS = 800;
+  const lojasVariante = () => { const l = []; try { if (window.localStorage) l.push(window.localStorage); } catch (e) { /* sem localStorage */ } try { if (window.sessionStorage) l.push(window.sessionStorage); } catch (e) { /* sem sessionStorage */ } return l; };
+  function varianteGuardada() {
+    for (const st of lojasVariante()) { try { const v = st.getItem(CHAVE_VARIANTE); if (v === 'v3' || v === 'control' || v === 'v2_timeout') return v; } catch (e) { /* segue */ } }
+    return null;
+  }
+  function guardaVariante(v) { for (const st of lojasVariante()) { try { st.setItem(CHAVE_VARIANTE, v); return; } catch (e) { /* tenta a proxima */ } } }
+  const FORCA_V3 = URL_PARAMS.get('quiz_v3');
+  delete TF.utm.quiz_v3; // nao e UTM
+  let VARIANTE = FORCA_V3 === '1' ? 'v3' : FORCA_V3 === '0' ? 'control' : varianteGuardada();
+  if (FORCA_V3 === '1' || FORCA_V3 === '0') guardaVariante(VARIANTE);
+  const V3 = () => VARIANTE === 'v3' && !!TF.passosV3;
+  // Teste da tela 1 (?tela1=b): so muda a tela do objetivo.
+  const TELA1 = URL_PARAMS.get('tela1') === 'b' ? 'b' : 'a';
+  delete TF.utm.tela1; // nao e UTM
+  // Publico do anuncio (utm_content FEM_ ou MASC_): so escolhe as fotos da tela 1 nova (classes no <html>, quiz2/retomar.js).
+  // Teste da tela 1: quem viu "Emagrecer" e "Definir o corpo" ve esses nomes nas telas seguintes.
+  const nomeObjetivo = (g) => (TELA1 === 'b' && TF.TELA1B.objetivoTxt[g]) || T.triedTitle[g ?? 'improve_health'];
+  const titulosFim = () => (TELA1 === 'b' ? { ...T.fim.title, keep: TF.TELA1B.tituloDefinir } : T.fim.title);
+  let esperaVariante = null, fimVariante = null, limiteVariante = null, pedidoV3 = null;
+  function carregaV3() {
+    if (!pedidoV3) {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'v3.css'; document.head.append(css);
+      pedidoV3 = loadScript('v3.js').then(() => { Object.assign(VIEWS, TF.telasV3(ui)); });
+    }
+    return pedidoV3;
+  }
+  function aplicaVariante(v, guardar) {
+    VARIANTE = v;
+    if (guardar) guardaVariante(v);
+    if (V3()) TF.STEPS = TF.passosV3(a);
+    ajustaBlocos();
+  }
+  const SORTEIO = VARIANTE === null && !URL_PARAMS.has('retomar');
+  if (SORTEIO) {
+    esperaVariante = new Promise((ok) => {
+      let feito = false;
+      fimVariante = (v, guardar) => {
+        if (feito) return;
+        feito = true; esperaVariante = null;
+        // Resposta tardia com a pessoa ja no meio do quiz atual: fica no atual.
+        if (v === 'v3' && current !== PRIMEIRA) { v = 'control'; guardar = false; }
+        aplicaVariante(v, guardar); ok();
+      };
+    });
+  }
+  // Pedido da flag: o do <head> (retomar.js) ou um aqui.
+  function pedidoFlag() {
+    if (window.TF_FLAG) return window.TF_FLAG;
+    try {
+      return fetch(FLAG_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit',
+        body: JSON.stringify({ api_key: window.tribboMedidaChave, distinct_id: window.tribboMedidaId || `w${Date.now()}`, flag_keys_to_evaluate: ['quiz_v3'] }) })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function iniciaVariante() {
+    if (SORTEIO) {
+      pedidoFlag().then((d) => {
+        if (!d || d.errorsWhileComputingFlags) { fimVariante('v2_timeout', true); return; }
+        const f = d.flags && d.flags.quiz_v3;
+        if (f && f.enabled) carregaV3().then(() => fimVariante('v3', true), () => fimVariante('v2_timeout', true));
+        else fimVariante('control', true);
+      });
+    } else if (VARIANTE === 'v3') {
+      esperaVariante = carregaV3().then(() => { esperaVariante = null; aplicaVariante('v3', false); }, () => { esperaVariante = null; aplicaVariante('v2_timeout', false); });
+    }
+  }
+
   // Medicao de uso (PostHog sem cookie). So o numero e o nome tecnico da tela, nunca respostas.
   // Na entrada nova, todos os eventos levam entrada=objetivo (/js/medida.js deixa passar so essa propriedade a mais).
   // Versao do quiz (15/11/2026): quiz_version em todos os eventos do quiz e quizVersion junto das respostas no cadastro.
   const QUIZ_VERSION = 'v2';
   // price_game (23/11/2026): 'off' com o jogo do preco desligado (TF.MOSTRAR_JOGO_PRECO, perguntas.js), 'on' com ele ligado.
   const PRICE_GAME = TF.MOSTRAR_JOGO_PRECO === false ? 'off' : 'on';
-  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
+  // Quiz v3: quiz_variant, tela1 e maior_dificuldade em todos os eventos (excecao em /js/medida.js).
+  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: VARIANTE || 'pendente', tela1: TELA1, ...(a && a.mainDifficulty ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
   const telaInfo = (id) => { const s = TF.STEPS.find((x) => x.id === id); return { step_number: s ? s.code : '', step_name: id }; };
   let comecou = false;
 
@@ -174,11 +247,35 @@
   // As opcoes de resposta aparecem e aceitam toque desde o primeiro instante: o texto nao segura nada.
   const MS_PERGUNTA = 18, MS_FALA = 30;
   function digita(el, texto, fim, ms = MS_FALA) {
+    if (V3()) return digitaNoLugar(el, texto, fim);
     let i = 0, acabou = false;
     const termina = () => { if (acabou) return; acabou = true; el.textContent = texto; if (fim) fim(); };
     if (REDUCED) { termina(); return termina; }
     const passo = () => { if (acabou) return; i += 1; el.textContent = texto.slice(0, i); if (i >= texto.length) termina(); else later(passo, ms); };
     later(passo, ms);
+    return termina;
+  }
+  // Quiz v3 (29/11/2026): o texto inteiro ja montado no tamanho final, com as quebras de linha definitivas e as letras
+  // invisiveis, que aparecem no proprio lugar, da esquerda para a direita (34 ms por letra). Nada muda de posicao.
+  // Tocar em qualquer lugar da tela mostra tudo; com "reduzir movimento", a frase aparece inteira (v3.css, .lt).
+  const MS_V3 = 34;
+  function digitaNoLugar(el, texto, fim) {
+    let i = 0, acabou = false;
+    const letras = Array.from(texto, (c) => { const s = document.createElement('span'); s.className = 'lt'; s.textContent = c; return s; });
+    el.replaceChildren(...letras);
+    const toque = () => termina();
+    const termina = () => {
+      if (acabou) return;
+      acabou = true;
+      letras.forEach((x) => x.classList.add('on'));
+      document.removeEventListener('pointerdown', toque, true);
+      if (fim) fim();
+    };
+    if (REDUCED) { termina(); return termina; }
+    document.addEventListener('pointerdown', toque, true);
+    cleanups.push(() => document.removeEventListener('pointerdown', toque, true));
+    const passo = () => { if (acabou) return; letras[i].classList.add('on'); i += 1; if (i >= letras.length) termina(); else later(passo, MS_V3); };
+    later(passo, MS_V3);
     return termina;
   }
   // Cabecalho com o mascote: a imagem, e o titulo dentro do balao. O titulo inteiro fica reservado (invisivel) por baixo,
@@ -207,12 +304,13 @@
   const imgMascote = (pose, cls, animar) => h('img', { class: `masc-img ${cls || ''}${animar ? ` anim-${pose}` : ''}${once(`img:${pose}:${cls}`) ? ' entra' : ''}`,
     src: MASCOTE(pose), alt: '', 'aria-hidden': 'true', decoding: 'async' });
   // Tela cheia do mascote (pausas): grande no centro, o balao logo abaixo (letra a letra; tocar mostra tudo), botao embaixo.
-  function telaMascote(texto, pose) {
+  // sub (so no v3): texto menor logo abaixo do balao; fonte: a linha da fonte, embaixo de tudo.
+  function telaMascote(texto, pose, fonte, sub) {
     const txt = h('span', { class: 'balao-txt', 'aria-hidden': 'true' });
     const t = h('h1', { class: 'q-title balao-h1', tabindex: '-1', 'aria-label': texto }, h('span', { class: 'balao-fantasma', 'aria-hidden': 'true' }, texto), txt);
     let mostra = null;
     const balao = h('div', { class: 'balao balao-oi', onclick: () => { if (mostra) mostra(); } }, t);
-    paint({ fill: true, body: [h('div', { class: 'cheia' }, imgMascote(pose, 'cheia-img', true), balao)], footer: [primary(TF.V2.continuar, () => next())] });
+    paint({ fill: true, body: [h('div', { class: 'cheia' }, imgMascote(pose, 'cheia-img', true), balao, sub && h('p', { class: 'cheia-sub fade' }, sub), fonte && caption(fonte, 'cheia-fonte'))], footer: [primary(TF.V2.continuar, () => next())] });
     mostra = digita(txt, texto);
   }
 
@@ -332,6 +430,13 @@
   function update(patch) { Object.assign(a, patch); }
   function next(patch) {
     if (patch) update(patch);
+    if (esperaVariante) {
+      const v = visit;
+      if (!limiteVariante) limiteVariante = setTimeout(() => { if (fimVariante) fimVariante('v2_timeout', true); }, FLAG_ESPERA_MS);
+      esperaVariante.then(() => { if (visit === v) next(); });
+      return;
+    }
+    if (V3()) { TF.STEPS = TF.passosV3(a); ajustaBlocos(); }
     if (nav.chain.length) {
       const follow = nav.chain.find((id) => TF.applies(TF.stepById(id), a));
       if (follow) { nav.chain = nav.chain.slice(nav.chain.indexOf(follow) + 1); show(follow, true); return; }
@@ -356,7 +461,8 @@
     while (p && PULA_NA_VOLTA.has(p.id)) p = TF.prevStep(p.id, a);
     if (p) show(p.id, false);
   }
-  const PULA_NA_VOLTA = new Set(['tribu_oi', 'pausa_medidas', 'pausa_nivel', 'pausa_exercicios', 'pausa_alimentos']);
+  const PULA_NA_VOLTA = new Set(['tribu_oi', 'pausa_medidas', 'pausa_nivel', 'pausa_exercicios', 'pausa_alimentos',
+    'espelho_dificuldade', 'espelho_obstaculo', 'espelho_tentativa', 'espelho_saude', 'ponte_alimentacao', 'did_you_know_training']);
   // Voltar do navegador ou do celular faz o mesmo que a seta (so memoria da aba).
   let hist = 0;
   history.replaceState({ i: 0 }, '');
@@ -403,10 +509,20 @@
   // Barra de progresso do /quiz2/: 4 blocos com nome (Voce, Treino, Alimentacao, Seu plano; TF.V2.blocos). Os blocos
   // antes do atual ficam cheios; o atual enche pela posicao da tela entre as telas com barra daquele bloco que valem
   // para estas respostas (as puladas nao contam). Indo para frente, o bloco atual nunca volta.
-  const BLOCOS = TF.V2.blocos;
+  // Quiz v3: 5 blocos (TF.blocosV3, v3.css).
+  let BLOCOS = TF.V2.blocos;
   const blocoDe = (secao) => Math.max(0, BLOCOS.findIndex((b) => b.secoes.includes(secao)));
-  const segEls = [...document.querySelectorAll('#bar .bloco')];
-  segEls.forEach((el, k) => { el.querySelector('.bloco-nome').textContent = BLOCOS[k] ? BLOCOS[k].nome : ''; });
+  let segEls = [...document.querySelectorAll('#bar .bloco')];
+  function ajustaBlocos() {
+    BLOCOS = V3() ? TF.blocosV3(a) : TF.V2.blocos;
+    while (segEls.length < BLOCOS.length) {
+      const el = h('div', { class: 'bloco' }, h('span', { class: 'bloco-trilho' }, h('i')), h('span', { class: 'bloco-nome' }));
+      barEl.append(el); segEls.push(el);
+    }
+    barEl.classList.toggle('cinco', BLOCOS.length === 5);
+    segEls.forEach((el, k) => { el.hidden = k >= BLOCOS.length; el.querySelector('.bloco-nome').textContent = BLOCOS[k] ? BLOCOS[k].nome : ''; });
+  }
+  ajustaBlocos();
   let ultimoBloco = { b: 0, f: 0 };
   function pintaBarra(id, forward) {
     const passo = TF.stepById(id);
@@ -414,6 +530,7 @@
     const lista = TF.STEPS.filter((s) => TF.showsProgress(s.id) && TF.applies(s, a) && blocoDe(s.section) === b);
     const i = lista.findIndex((s) => s.id === id);
     let f = i < 0 ? 0 : (i + 1) / lista.length;
+    if (V3()) f = 1 - Math.pow(1 - f, 1.6); // v3: mais rapido no comeco
     // Para frente (inclusive ao corrigir uma resposta ou ao pedir o nome depois de recarregar), nao volta de bloco.
     if (forward && b < ultimoBloco.b) { b = ultimoBloco.b; f = ultimoBloco.f; }
     if (forward && ultimoBloco.b === b) f = Math.max(f, ultimoBloco.f);
@@ -496,6 +613,8 @@
   function imagesFor(id) {
     switch (id) {
       case 'reviews': return T.reviewList.map((r) => r.photo);
+      case 'prova_social': { const p = (TF.pessoaProva && TF.pessoaProva(a)) || beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`, ...T.reviewList.map((r) => r.photo)]; }
+      case 'meta_shape': return TF.opcoesShape ? TF.opcoesShape(a).map((o) => o.img) : [];
       case 'before_after': { const p = beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`]; }
       case 'did_you_know_training': return [eduTraining().image];
       case 'did_you_know_food': return [T.edu.muscle.image];
@@ -849,7 +968,7 @@
       onkeydown: (e) => { if (e.key === 'Enter') go(); },
     });
     // Depois de recarregar (progresso da aba), so nesse caso: a linha explica por que o nome aparece de novo.
-    paint({ body: [header(T.name.title, nomeAposRecarregar ? T.name.reloaded : null), h('label', { class: 'field-label', for: 'nome' }, T.name.label), input], footer: [btn] });
+    paint({ body: [header(V3() ? TF.V3.nome : T.name.title, nomeAposRecarregar ? T.name.reloaded : null), h('label', { class: 'field-label', for: 'nome' }, T.name.label), input], footer: [btn] });
   }
 
   function Consents() {
@@ -876,6 +995,27 @@
   let entradaVista = false;
   function Goal() {
     if (ENTRADA_URL && !entradaVista) { entradaVista = true; medir('web_quiz_entry_viewed'); }
+    // Teste da tela 1 (?tela1=b): mesmo desenho do #pre-obj (.t1b-*) do index.html.
+    if (TELA1 === 'b' && !a.displayName) {
+      const B = TF.TELA1B;
+      const drawB = () => paint({
+        body: [
+          h('div', { class: 'q-head t1b-head' }, h('h1', { class: 'q-title', tabindex: '-1' }, B.title), h('p', { class: 't1b-pergunta' }, B.pergunta)),
+          // Os mesmos valores de hoje; so o texto muda. A foto (CSS, .t1b-foto) so aparece com o publico do anuncio.
+          opts(TF.GOAL_CHOICES.map((g) => {
+            const card = optionCard({
+              label: B.rotulos[g.value] || g.label, desc: B.descricoes[g.value], media: emojiBubble(B.emojis[g.value]), selected: a.goal === g.value,
+              onPress: () => { if (g.value !== a.goal) update({ goal: g.value, targetWeightKg: null, pace: null, targetDate: null }); drawB(); autoNext(); },
+            });
+            card.insertBefore(h('span', { class: `t1b-foto f-${{ lose_weight: 'lose', gain_muscle: 'gain', maintain_weight: 'keep', improve_health: 'health' }[g.value]}` }), card.lastChild);
+            return card;
+          })),
+          h('div', { class: 't1b-prova' }, seloNota(B.selo)),
+        ],
+      });
+      drawB();
+      return;
+    }
     const draw = () => paint({
       body: [header(a.displayName ? `${a.displayName}, ${T.goal.title}` : cap(T.goal.title), a.displayName ? null : T.goal.subtitle), opts(TF.GOAL_CHOICES.map((g) => optionCard({
         label: g.label, ic: iconOf('goal', g.value), selected: a.goal === g.value,
@@ -886,11 +1026,12 @@
   }
 
   function TriedBefore() {
+    if (V3()) { VIEWS.tentativa(); return; }
     const draw = () => {
       const r = TF.TRIED_BEFORE_OPTIONS.find((o) => o.value === a.triedBefore);
       paint({
         body: [
-          header(`${T.tried.title[0]} ${T.triedTitle[a.goal ?? 'improve_health']} ${T.tried.title[1]}`),
+          header(`${T.tried.title[0]} ${nomeObjetivo(a.goal)} ${T.tried.title[1]}`),
           opts(TF.TRIED_BEFORE_OPTIONS.map((o) => optionCard({ label: o.label, ic: iconOf('tried', o.value), selected: a.triedBefore === o.value, onPress: () => { a.triedBefore = o.value; draw(); } }))),
           r && reactionCard(a.triedBefore, r.reaction, iconOf('triedReaction', a.triedBefore)),
         ],
@@ -900,18 +1041,20 @@
     draw();
   }
 
-  function singleChoice({ title, subtitle, list, field, iconGroup, descs }) {
+  // emojis (so no v3): emoji no lugar do icone de linha, no mesmo tamanho.
+  function singleChoice({ title, subtitle, list, field, iconGroup, descs, emojis }) {
     const draw = () => paint({
       body: [header(title, subtitle), opts(list.map((o) => optionCard({
-        label: o.label, desc: descs ? o.desc : undefined, ic: iconGroup ? iconOf(iconGroup, o.value) : undefined, selected: a[field] === o.value,
+        label: o.label, desc: descs ? o.desc : undefined, ic: iconGroup && !emojis ? iconOf(iconGroup, o.value) : undefined, media: emojis && emojis[o.value] ? emojiBubble(emojis[o.value]) : undefined, selected: a[field] === o.value,
         onPress: () => { a[field] = o.value; draw(); autoNext(); },
       })))],
     });
     draw();
   }
-  const Motivation = () => singleChoice({ title: T.motivation.title, list: TF.MOTIVATION_OPTIONS, field: 'mainMotivation', iconGroup: 'motivation' });
+  const Motivation = () => singleChoice({ title: T.motivation.title, list: TF.MOTIVATION_OPTIONS, field: 'mainMotivation', iconGroup: 'motivation', emojis: V3() ? TF.V3.emojis.motivacao : null });
 
   function Gender() {
+    if (V3()) { VIEWS.genero(); return; }
     const draw = () => paint({
       body: [
         header(T.gender.title, T.gender.subtitle),
@@ -1137,14 +1280,22 @@
     const today = new Date();
     const w = a.weightKg ?? 0;
     const kind = projectionKind();
+    // Quiz v3: titulos curtos (ate 2 linhas a 360 px): "Voce pode chegar a 68 kg em maio de 2027" e "Seu foco: manter 78 kg com
+    // mais disposicao". O banner de cima fica so com a parte que tem fonte.
+    const C3 = V3() && TF.V3.curtos;
+    const mesAno = (iso) => new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(TF.fromIsoDate(iso));
     const title = kind === 'change'
-      ? [`${comNomeOuNao(T.projection.canReach)} `, h('span', { class: 'hl' }, `${TF.formatKg(a.targetWeightKg)} kg`), ` ${T.projection.until} `, h('span', { class: 'hl' }, TF.formatDateLong(TF.fromIsoDate(a.targetDate), today))]
-      : kind === 'health' ? comNomeOuNao(T.projection.health) : `${T.projection.maintain[0]} ${TF.formatKg(w)} ${T.projection.maintain[1]}`;
+      ? (C3 ? [`${C3.projecao[0]} `, h('span', { class: 'hl' }, `${TF.formatKg(a.targetWeightKg)} kg`), ` ${C3.projecao[1]} `, h('span', { class: 'hl' }, mesAno(a.targetDate))]
+        : [`${comNomeOuNao(T.projection.canReach)} `, h('span', { class: 'hl' }, `${TF.formatKg(a.targetWeightKg)} kg`), ` ${T.projection.until} `, h('span', { class: 'hl' }, TF.formatDateLong(TF.fromIsoDate(a.targetDate), today))])
+      : kind === 'health' ? comNomeOuNao(T.projection.health)
+        : TELA1 === 'b' && a.goal === 'maintain_weight' ? (C3 ? C3.definir : TF.TELA1B.previsaoDefinir)
+          : C3 ? C3.manter.replace('{kg}', TF.formatKg(w)) : `${T.projection.maintain[0]} ${TF.formatKg(w)} ${T.projection.maintain[1]}`;
     paint({
       body: [
         header(title),
         h('div', { class: 'card chart-card' }, projectionChart()),
-        h('div', { class: 'banners' }, banner({ ic: 'sparkles-outline', text: T.projection.banner1 }), banner({ ic: 'information-circle-outline', text: T.projection.banner2 })),
+        V3() && VIEWS.scoreNaPrevisao(),
+        h('div', { class: 'banners' }, banner({ ic: 'sparkles-outline', text: C3 ? C3.banner1 : T.projection.banner1 }), banner({ ic: 'information-circle-outline', text: T.projection.banner2 })),
       ],
       footer: [primary(T.projection.button, () => next())],
     });
@@ -1313,7 +1464,7 @@
           textLink(T.sleep.custom, () => setMode('custom', a.sleepSchedules)),
         ];
       }
-      paint({ body: [header(T.sleep.title), goalCard, rest], footer: [primary('Continuar', () => next())] });
+      paint({ body: [V3() ? header(TF.V3.sono.title, TF.V3.sono.subtitle) : header(T.sleep.title), goalCard, rest, V3() && caption(TF.V3.sono.fonte, 'gap16')], footer: [primary('Continuar', () => next())] });
     };
     draw();
   }
@@ -1389,7 +1540,12 @@
     });
   }
   const eduTraining = () => (a.goal === 'lose_weight' ? T.edu.lose : a.goal === 'gain_muscle' ? T.edu.gain : T.edu.health);
-  const DidYouKnowTraining = () => educational(eduTraining());
+  // v3: a fala do Tribu com as fontes (as do "voce sabia" do treino e as da tela "Comer pouco demais") numa linha embaixo.
+  const DidYouKnowTraining = () => {
+    if (!V3()) { educational(eduTraining()); return; }
+    const x = a.goal === 'lose_weight' ? TF.V3.espelhoTreino.lose_weight : TF.V3.espelhoTreino.outros;
+    pausa(x[0], 'carregando', TF.V3.espelhoTreino.fontes[a.goal] || TF.V3.espelhoTreino.fontes.improve_health, x[1]);
+  };
   const DidYouKnowMuscle = () => educational(T.edu.muscle);
 
   function Cardio() {
@@ -1562,7 +1718,7 @@
     const manual = a.planSetupChoice === 'manual';
     paint({
       body: [
-        header(S.title),
+        header(V3() ? TF.V3.resumoTreino : S.title),
         h('div', { class: 'card week-card' },
           h('p', { class: 'week-title' }, `${count} ${S.perWeek} · ${TF.weekFocusLabel(preview.week)} · ${minutes} min`),
           weekStrip(TF.trainingWeekDays(count))),
@@ -1611,7 +1767,7 @@
   function Dislikes() {
     const draw = () => paint({
       body: [
-        header(T.dislikes.title, T.dislikes.subtitle, 2),
+        V3() ? header(TF.V3.curtos.dislikes, T.dislikes.subtitle) : header(T.dislikes.title, T.dislikes.subtitle, 2),
         opts(TF.FOOD_DISLIKE_OPTIONS.map((o) => optionCard({ label: o.label, multi: true, selected: a.foodDislikes.includes(o.value), onPress: () => { a.foodDislikes = TF.toggleExclusive(a.foodDislikes, o.value); draw(); } }))),
         a.foodDislikes.includes('other') && h('input', { class: 'input note-input', type: 'text', maxlength: 80, value: a.foodDislikesNote, placeholder: T.dislikes.placeholder, 'aria-label': 'Outro alimento que você não come', oninput: (e) => { a.foodDislikesNote = e.target.value.slice(0, 80); } }),
       ],
@@ -1673,7 +1829,7 @@
   function Supplements() {
     const draw = () => paint({
       body: [
-        header(T.supplements.title, null, 2),
+        V3() ? header(TF.V3.curtos.supplements) : header(T.supplements.title, null, 2),
         opts(T.supplements.options.map((o) => optionCard({ label: o.label, ic: o.icon, selected: a.supplementsUsage === o.value, onPress: () => { a.supplementsUsage = o.value; draw(); if (o.value === 'none') autoNext(); } }))),
         !!a.supplementsUsage && a.supplementsUsage !== 'none' && reactionCard('yes', T.supplements.reaction, 'alarm-outline'),
       ],
@@ -1704,11 +1860,13 @@
       });
       paint({
         body: [
-          header(T.energy.title, null, 2),
+          V3() ? header(TF.V3.curtos.energy) : header(T.energy.title, null, 2),
           opts(TF.CALORIE_KNOWLEDGE_OPTIONS.map((o) => optionCard({
             label: o.label, selected: knows === o.value,
             onPress: () => { a.calorieKnowledge = o.value; draw(); if (o.value === 'yes') autoNext(); else scrollToEnd(); },
           }))),
+          explain && V3() && h('p', { class: 'v3-alerta fade' }, TF.V3.energia.alerta),
+          explain && V3() && caption(TF.V3.energia.fonte, 'gap8'),
           explain && h('div', { class: `card edu-card${animate ? ' fade-up' : ''}`, 'aria-live': 'polite' },
             h('div', { class: 'edu-head' }, h('img', { src: 'assets/edu_calorias.webp', alt: '' }), h('b', null, T.energy.cardTitle)),
             h('div', { class: 'energy-track', 'aria-hidden': 'true' }, segs),
@@ -1891,21 +2049,23 @@
     const dislikes = a.foodDislikes.filter((c) => c !== 'none').map((c) => (c === 'other' ? a.foodDislikesNote.trim().toLowerCase() : TF.optionLabel(TF.FOOD_DISLIKE_OPTIONS, c).toLowerCase())).filter(Boolean);
     const places = a.mealLocations.map((c) => F.placeShort[c] ?? c);
     const plate = TF.plateKind(a.goal, a.dietType);
+    const noQuiz = (id) => TF.STEPS.some((x) => x.id === id);
     const rows = adjustAnswers([
-      { topic: F.rows.setup, value: TF.optionLabel(TF.MEAL_SETUP_OPTIONS, setup), go: () => edit('nutritionist') },
+      { topic: F.rows.setup, value: TF.optionLabel(TF.MEAL_SETUP_OPTIONS, setup), go: () => edit('nutritionist'), id: 'nutritionist' },
       { topic: F.rows.meals, value: `${meals.length} ${T.meals.unit}`, go: () => edit('meals') },
       { topic: F.rows.diet, value: diet || T.trainingSummary.unanswered, go: () => edit('diet') },
       { topic: F.rows.allergies, value: allergies.length ? cap(joinPt(allergies)) : F.none, go: () => edit('allergies') },
       { topic: F.rows.dislikes, value: dislikes.length ? cap(joinPt(dislikes)) : F.noneM, go: () => edit('dislikes') },
-      { topic: F.rows.places, value: places.length ? cap(joinPt(places)) : T.trainingSummary.unanswered, go: () => edit('meal_places') },
-      { topic: F.rows.cooking, value: TF.optionLabel(TF.COOKING_TIME_OPTIONS, TF.comPadroes(a).cookingTime) || T.trainingSummary.unanswered, go: () => edit('cooking') },
+      { topic: F.rows.places, value: places.length ? cap(joinPt(places)) : T.trainingSummary.unanswered, go: () => edit('meal_places'), id: 'meal_places' },
+      { topic: F.rows.cooking, value: TF.optionLabel(TF.COOKING_TIME_OPTIONS, TF.comPadroes(a).cookingTime) || T.trainingSummary.unanswered, go: () => edit('cooking'), id: 'cooking' },
       { topic: F.rows.budget, value: TF.optionLabel(TF.BUDGET_OPTIONS, a.foodBudget) || T.trainingSummary.unanswered, go: () => edit('budget') },
-    ]);
+    ].filter((r) => !r.id || noQuiz(r.id)));
     const draw = () => {
       const open = days && days.find((d) => d.index === todayIndex);
       paint({
         body: [
-          setup === 'auto' ? header(F.titleAuto, F.subtitleAuto) : header(F.titleOther),
+          V3() ? (setup === 'auto' ? header(TF.V3.resumoComida.auto, F.subtitleAuto) : header(TF.V3.resumoComida.outros))
+            : setup === 'auto' ? header(F.titleAuto, F.subtitleAuto) : header(F.titleOther),
           h('div', { class: 'goal-rows' },
             goalRow('flame-outline', F.consume[0], `${TF.formatKcal(t.energy.kcal)} ${F.consume[1]}`, F.consume[2]),
             goalRow('water-outline', F.drink[0], `${TF.formatLiters(t.waterMl)} ${F.drink[1]}`, F.drink[2])),
@@ -1960,6 +2120,7 @@
     });
   }
   function Obstacle() {
+    if (V3()) { singleChoice({ title: TF.V3.obstaculo.title, list: TF.OBSTACLE_OPTIONS, field: 'mainObstacle', iconGroup: 'obstacle', emojis: TF.V3.emojis.obstaculo }); return; }
     const draw = () => {
       // No app, {daily} vem do preco da loja; sem preco, a frase termina no "app" (objectionReply).
       const reply = TF.objectionReply(a.mainObstacle, null);
@@ -1990,6 +2151,7 @@
   }
 
   function Commitment() {
+    if (V3()) { VIEWS.combinado(); return; }
     const M = T.commitment;
     const HOLD_MS = 2500, CIRCLE = 132, SCALES = [1, 1.22, 1.45];
     const name = a.displayName.trim();
@@ -2350,8 +2512,9 @@
         h('div', { class: 'fx-topo fx-pronto' },
           imgMascote('comemora-grande', 'pronto', true),
           h('h1', { class: 'fx-h1', tabindex: '-1' }, m.nome ? TF.V2.tudoPronto.replace('{nome}', m.nome) : TF.V2.tudoProntoSemNome),
-          h('p', { class: 'fx-sub fx-sub-forte' }, comNome(tituloMeta(m, F.title), '')),
-          desire && h('p', { class: 'fx-sub' }, desire)),
+          h('p', { class: 'fx-sub fx-sub-forte' }, comNome(tituloMeta(m, titulosFim()), '')),
+          desire && h('p', { class: 'fx-sub' }, desire),
+          V3() && a.mainDifficulty && h('p', { class: 'fx-foco' }, `${TF.V3.dificuldade.focoTxt} `, h('b', null, TF.V3.dificuldade.foco[a.mainDifficulty]))),
         previsao,
         alimentacao,
         treino,
@@ -2706,7 +2869,7 @@
     paint({
       body: [
         h('div', { class: 'fx-topo-preco' },
-          h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, X2.titulo),
+          h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, V3() ? comNome(tituloMeta(m, titulosFim()), m.nome) : X2.titulo),
           previsaoLinha),
         escolhaTopo,
         // Prova social: 3 depoimentos da tela de avaliacoes (V2.preco.depoimentos), cada um no seu cartao.
@@ -2969,7 +3132,7 @@
       h('input', { type: 'text', id: 'tf_hp_campo', name: 'tf_hp_campo', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' }));
     const iscaInput = isca.querySelector('input');
 
-    const btn = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => enviar() }, L.button);
+    const btn = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => enviar() }, V3() ? TF.V3.contato.button : L.button);
     const erroGeral = h('p', { class: 'error lead-erro', role: 'alert' });
     // O botao fica sempre ligado: em tela baixa os aceites ficam abaixo da dobra, e um botao apagado sem motivo visivel trava a pessoa.
     // Sem os dois aceites, o toque leva ate eles e mostra o aviso.
@@ -3029,14 +3192,19 @@
       // Voltou do preco sem mudar nada: nao cria outro lead.
       if (lead && lead.name === v.n && lead.email === v.e && lead.whatsapp === v.w) { next({ fullName: v.n }); return; }
       st.enviando = true; refresh(); btn.textContent = L.sending;
-      const falhou = (msg) => { st.enviando = false; btn.textContent = L.button; refresh(); erroGeral.textContent = msg; };
+      const falhou = (msg) => { st.enviando = false; btn.textContent = V3() ? TF.V3.contato.button : L.button; refresh(); erroGeral.textContent = msg; };
 
       // Respostas com as chaves do app; o palpite de preco (se ja houver) vai como priceExpectationValue.
       // Com os padroes das perguntas puladas (TF.comPadroes: cozinhar e quantas pessoas).
       // quizVersion: o web-lead ainda descarta chaves que nao conhece (_shared/webAnswers.ts); passa a gravar quando o app aceitar.
-      const respostas = { ...TF.comPadroes(a), fullName: v.n, quizVersion: QUIZ_VERSION };
+      // Quiz v3: quizVersion 'v3' e mainDifficulty (gravados quando o web-lead aceitar).
+      const respostas = { ...TF.comPadroes(a), fullName: v.n, quizVersion: V3() ? 'v3' : QUIZ_VERSION };
+      // Quiz v3: quem chega com utm_source nao ve "Como conheceu"; a resposta vem da utm (TF.origemPorUtm, v3.js).
+      if (V3() && respostas.acquisitionSource == null && TF.utm && TF.utm.utm_source) respostas.acquisitionSource = TF.origemPorUtm(TF.utm.utm_source);
       if (a.priceGuess != null) respostas.priceExpectationValue = a.priceGuess;
-      for (const k of ['priceGuess', 'termsAcceptedAt', 'healthDataConsentAt', 'educationalConsentAt', 'ofertasAceitasEm']) delete respostas[k];
+      // metaShape (quiz v3): so nos eventos, nunca no lead.
+      for (const k of ['priceGuess', 'termsAcceptedAt', 'healthDataConsentAt', 'educationalConsentAt', 'ofertasAceitasEm', 'metaShape']) delete respostas[k];
+      if (respostas.mainDifficulty == null) delete respostas.mainDifficulty; // quiz atual: o lead sai igual ao de hoje
       const utm = utmDoQuiz();
       const corpo = {
         name: v.n, email: v.e, whatsapp: v.w, plan: planoWeb, answers: respostas, utm, fbclid: utm.fbclid || null, fbp: fbpComAceite(),
@@ -3086,7 +3254,7 @@
     refresh();
     paint({
       body: [
-        header(L.title, L.subtitle),
+        V3() ? header(a.displayName ? TF.V3.contato.title.replace('{nome}', a.displayName) : TF.V3.contato.titleSemNome, TF.V3.contato.subtitle) : header(L.title, L.subtitle),
         h('div', { class: 'card lead-card form-fields' }, nome.el, email.el, whats.el, isca),
         h('div', { class: 'card lead-checks' },
           check('terms', [`${t1} `, h('a', { href: T.links.terms, target: '_blank', rel: 'noopener noreferrer', onclick: stop }, t2), ` ${t3} `, h('a', { href: T.links.privacy, target: '_blank', rel: 'noopener noreferrer', onclick: stop }, t4), '.']),
@@ -3145,6 +3313,8 @@
         lead.cupom = { codigo: d.coupon, preco: typeof d.coupon_price === 'string' ? d.coupon_price.slice(0, 20) : null, ate: typeof d.coupon_until === 'string' ? d.coupon_until : null };
         planoWeb = 'mensal';
       }
+      if (d.answers.quizVersion === 'v3' && VARIANTE !== 'v3') { VARIANTE = 'v3'; guardaVariante('v3'); }
+      else if (VARIANTE === null) aplicaVariante('control', false);
       medir('web_quiz_resumed');
       return true;
     } catch (e) { return false; }
@@ -3224,9 +3394,11 @@
     proxima();
   }
   // Pausa curta: o mascote fala uma frase e o botao "Continuar".
-  function pausa(texto, pose) { telaMascote(texto, pose || 'fala'); }
-  const PausaMedidas = () => pausa(TF.V2.pausaMedidas);
-  const PausaNivel = () => pausa(TF.V2.pausaNivel[a.fitnessLevel] || TF.V2.pausaNivel.beginner, 'carregando');
+  function pausa(texto, pose, fonte, sub) { telaMascote(texto, pose || 'fala', fonte, sub); }
+  const comNomeV3 = (txt) => (a.displayName ? txt.replace('{nome}', a.displayName) : txt.replace(', {nome}', '').replace(' {nome}', ''));
+  const PausaMedidas = () => pausa(V3() ? comNomeV3(TF.V3.pausaMedidas) : TF.V2.pausaMedidas);
+  const PausaNivel = () => pausa(V3() ? (a.fitnessLevel === 'beginner' ? TF.V3.pausaNivel.beginner : TF.V3.pausaNivel.outros)
+    : TF.V2.pausaNivel[a.fitnessLevel] || TF.V2.pausaNivel.beginner, 'carregando');
   const PausaExercicios = () => pausa(TF.V2.pausaExercicios, 'comemora-pequena');
   // Alimentos que nao come: so os da lista (o cardapio tira esses; o "Outro" digitado nao entra na frase).
   function PausaAlimentos() {
@@ -3246,17 +3418,31 @@
     household: Household, budget: Budget, nutritionist: Nutritionist, supplements: Supplements, energy: Energy, energy_reveal: EnergyReveal, food_summary: FoodSummary,
     how_it_works: HowItWorks, obstacle: Obstacle, notifications: Notifications, commitment: Commitment, building: Building, plan_summary: PlanSummary,
     value: Value, price_reveal: PriceReveal, lead_form: LeadForm, download: Download,
+    // As telas do v3 entram aqui quando o v3.js chega (carregaV3).
+  };
+  const ui = {
+    a: () => a, h, svg, icon, paint, header, opts, optionCard, autoNext, primary, pausa, caption, legend, yoYoChart, seloNota, stars,
+    beforeAfterPerson, metaFim, later, next, update, limpa: (f) => cleanups.push(f), REDUCED, C, T, singleChoice, lineChart,
+    emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom,
   };
 
   // Com ?retomar= valido, abre direto na revelacao do preco; senao, o quiz do comeco.
   // A tela de carregamento (retomar.js) sai no mesmo quadro em que o preco ou a tela inicial aparece.
   const fimCarregando = () => { document.documentElement.classList.remove('retomando'); const c = document.getElementById('carregando'); if (c) c.remove(); };
+  // Quiz v3: com retomar ou progresso guardado do v3, o v3.js chega antes da tela.
+  const comV3 = (fn) => (VARIANTE === 'v3' && !V3() ? carregaV3().then(() => aplicaVariante('v3', false), () => aplicaVariante('v2_timeout', false)).then(fn) : fn());
   if (URL_PARAMS.has('retomar') && TF.PAGAMENTO_ATIVO) {
     const pre = document.getElementById('pre-btn'); if (pre) pre.disabled = true;
-    retomar().then((ok) => { fimCarregando(); show(ok ? 'price_reveal' : 'welcome', false); });
+    retomar().then((ok) => comV3(() => { fimCarregando(); show(ok ? 'price_reveal' : 'welcome', false); }));
   } else {
+    const temProgresso = (() => { try { return !!sessionStorage.getItem(CHAVE_PROGRESSO); } catch (e) { return false; } })();
+    if (temProgresso && VARIANTE === 'v3') comV3(comeca); else { iniciaVariante(); comeca(); }
+  }
+  function comeca() {
     fimCarregando();
     const salvo = progressoGuardado();
+    // Tela 1 nova com publico: as fotos dos cartoes so baixam agora, com a tela ja respondendo ao toque.
+    setTimeout(() => document.documentElement.classList.add('fotos-on'), 0);
     if (!salvo) show(PRIMEIRA, false);
     else {
       // Respostas guardadas por cima das vazias (so as chaves conhecidas). O nome nao foi guardado: se a tela ja passou
@@ -3264,6 +3450,7 @@
       const base = TF.emptyAnswers();
       for (const k of Object.keys(base)) if (!SEM_CONTATO.includes(k) && salvo.a[k] !== undefined) base[k] = salvo.a[k];
       a = base;
+      if (V3()) { TF.STEPS = TF.passosV3(a); ajustaBlocos(); }
       const passo = TF.stepById(salvo.tela);
       const tela = TF.applies(passo, a) ? salvo.tela : (TF.nextStep(salvo.tela, a) || { id: PRIMEIRA }).id;
       comecou = true;

@@ -16,7 +16,8 @@
  *
  * NUNCA mandar por aqui respostas do quiz (objetivo, peso, altura, idade, saúde,
  * treino), nome, e-mail ou WhatsApp. O filtro abaixo só deixa passar as
- * propriedades listadas em PERMITIDAS.
+ * propriedades listadas em PERMITIDAS. Única exceção (29/11/2026): maior_dificuldade,
+ * a resposta "o que é mais difícil" do quiz v3, que não é dado de saúde (ver PERMITIDAS).
  *
  * Uso: window.tribboMedida('web_plano_viewed', { page: 'plano' })
  */
@@ -24,13 +25,22 @@
   'use strict';
   var KEY = 'phc_kUMmnj2VXm86CNuUUAx56gY74qkYoczupVb4frwhdryV';
   var URL_CAPTURA = 'https://us.i.posthog.com/i/v0/e/';
-  var PERMITIDAS = ['page', 'button', 'step_number', 'step_name', 'guess', 'store', 'plan', 'offer', 'entrada', 'quiz_version', 'price_game', 'video']; // video: numero do video em /tutoriais/; plan: mensal, trimestral ou anual; offer: oferta do link curto (sim ou nao); entrada: 'objetivo' (anuncio direto na 1a pergunta); quiz_version: versao do quiz ('v1')
+  // Exceção aprovada por Roberto Rosa em 29/11/2026 (teste do quiz v3, flag quiz_v3 no PostHog): quiz_variant
+  // ('control', 'v3', 'v2_timeout' quando a flag não respondeu a tempo, ou 'pendente' antes do sorteio) e maior_dificuldade (a resposta da tela "Hoje, o que é mais
+  // difícil pra você?": training, food, both ou consistency). Não é dado de saúde; nenhuma outra resposta passa.
+  // tela1 ('a' ou 'b'): teste da primeira tela do quiz (?tela1=b); meta_shape: a meta de shape do v3 (ex.: mulher_definida).
+  // As duas tambem de 29/11/2026 e sem dado de saude.
+  var PERMITIDAS = ['page', 'button', 'step_number', 'step_name', 'guess', 'store', 'plan', 'offer', 'entrada', 'quiz_version', 'price_game', 'video', 'quiz_variant', 'maior_dificuldade', 'tela1', 'meta_shape']; // video: numero do video em /tutoriais/; plan: mensal, trimestral ou anual; offer: oferta do link curto (sim ou nao); entrada: 'objetivo' (anuncio direto na 1a pergunta); quiz_version: versao do quiz ('v1')
 
   function novoId() {
     try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
     return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
   }
-  var distinctId = novoId();
+  // No /quiz2/, o quiz2/retomar.js ja cria o identificador no <head> (para o pedido da flag quiz_v3): usa o mesmo.
+  var distinctId = typeof window.tribboMedidaId === 'string' && window.tribboMedidaId ? window.tribboMedidaId : novoId();
+  // O mesmo identificador da página vai no pedido da flag do quiz (/quiz2/, quiz_v3): o sorteio e os eventos batem.
+  window.tribboMedidaId = distinctId;
+  window.tribboMedidaChave = KEY; // chave pública do projeto (a mesma da captura), para o pedido da flag
 
   var utm = {};
   try {

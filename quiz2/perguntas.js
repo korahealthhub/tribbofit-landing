@@ -163,6 +163,29 @@ window.TF = window.TF || {};
     },
   };
 
+  // Teste da tela 1 (29/11/2026, independente da flag quiz_v3): ?tela1=b. Os mesmos cartoes e valores do objetivo de hoje.
+  // Repetido no #pre-obj do index.html (.t1b-*): mudou aqui, muda la.
+  TF.TELA1B = {
+    title: 'Seu treino e cardápio prontos em 3 minutos',
+    pergunta: 'Qual é o seu objetivo?',
+    // Emojis nos cartoes do objetivo (no lugar do icone de linha), como nas perguntas do v3.
+    emojis: { lose_weight: '🔥', gain_muscle: '💪', maintain_weight: '✨', improve_health: '❤️' },
+    // Rodape: o selo da prova social (louros, 4,9 e estrelas). Notas em store_stats (Supabase) em 29/11/2026: App Store 4,87
+    // (78 avaliacoes, conferida no dia), Google Play 5,00 (32 avaliacoes). As duas a partir de 4,9: um texto so.
+    selo: { nota: '4,9', notaTxt: 'App Store e Google Play', notaAlt: 'Nota 4,9 de 5 na App Store e no Google Play' },
+    // So o texto muda; os valores gravados continuam lose_weight e maintain_weight (nenhum calculo novo).
+    rotulos: { lose_weight: 'Emagrecer', maintain_weight: 'Definir o corpo' },
+    descricoes: { maintain_weight: 'Perder gordura e ganhar massa' },
+    // Nas telas seguintes de quem viu estes rotulos (titulo do "ja tentou", previsao, resumo, preco e combinado do v3).
+    objetivoTxt: { lose_weight: 'emagrecer', maintain_weight: 'definir o corpo' },
+    previsaoDefinir: 'Seu foco: definir o corpo com mais energia e disposição',
+    tituloDefinir: '{nome}, seu plano para definir o corpo está pronto',
+    // Foto da meta de shape (recorte da cintura para cima, quiz2/assets/shape/*_busto.webp), so com o publico do anuncio
+    // (utm_content FEM_ ou MASC_, html.pub-fem ou pub-masc no retomar.js). Sem publico, os cartoes ficam como estao.
+  };
+
+  // Quiz v3, fase 1 (29/11/2026): textos, ordem das telas e telas novas em quiz2/v3.js, que so baixa para quem cai no v3.
+
   // ==== src/onboarding/answers.ts: emptyAnswers ====
   TF.emptyAnswers = () => ({
     fullName: '', displayName: '', termsAcceptedAt: null, educationalConsentAt: null, healthDataConsentAt: null,
@@ -175,6 +198,10 @@ window.TF = window.TF || {};
     mealLocations: [], cookingTime: null, kitchenEquipment: [], householdSize: null, foodBudget: null, hasNutritionist: null,
     mealSetupChoice: null, supplementsUsage: null, calorieKnowledge: null, mainObstacle: null, commitmentSignedAt: null,
     targets: null,
+    // Quiz v3: "o que e mais dificil" (training, food, both, consistency). So medicao no lead; no quiz atual fica null.
+    mainDifficulty: null,
+    // Quiz v3: "Qual e a sua meta de shape?". So nos eventos (meta_shape); nunca vai para o lead nem para o perfil.
+    metaShape: null,
   });
   // src/onboarding/answers.ts: limites do nome
   TF.NAME_MIN = 2;
@@ -751,7 +778,7 @@ window.TF = window.TF || {};
           ['Posso cancelar quando quiser?', 'Sim. E nos primeiros 7 dias devolvemos 100% do valor.'],
           ['E se meu objetivo mudar?', 'Você cria um novo plano no app quando quiser.'],
         ],
-        proof: '⭐ 4,8 na App Store · mais de 6 mil pessoas · Pix ou cartão',
+        proof: '⭐ 4,9 na App Store · mais de 6 mil pessoas · Pix ou cartão', // nao aparece na tela hoje; o selo do preco usa TF.V2.preco.nota
       },
       buttonPay: 'Começar meu plano',
     },
@@ -798,7 +825,7 @@ window.TF = window.TF || {};
       // Com o pagamento ligado (TF.PAGAMENTO_ATIVO):
       buttonPay: 'Assinar e receber meu plano', mostChosen: 'Mais escolhido', renewalPay: 'Renovação automática ao fim de cada período.',
       guaranteeA: 'Garantia de 7 dias:', guaranteeB: 'não gostou, devolvemos o valor', cancelAnytime: 'Cancele quando quiser',
-      rating: '4,8', ratingTail: 'na App Store · mais de 6 mil pessoas', card: 'Cartão', secure: 'Pagamento seguro pela Cakto',
+      rating: '4,9', ratingTail: 'na App Store · mais de 6 mil pessoas', card: 'Cartão', secure: 'Pagamento seguro pela Cakto',
       vsApps: 'contra cerca de R$43 por mês em 3 apps separados',
     },
     // Termos e privacidade: mesmos enderecos de src/utils/legalLinks.ts, no proprio site.

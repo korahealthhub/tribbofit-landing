@@ -1087,3 +1087,34 @@ p.fx-confia svg { display: inline-block; vertical-align: -2px; margin-right: 4px
   .fx-plano .fx-selo-eco { font-size: 10.5px; padding: 5px 2px; letter-spacing: -0.02em; }
   .bf-tit { font-size: 16px; margin-bottom: 5px; }
 }
+
+/* Teste da tela 1 (?tela1=b, html.tela1-b, quiz2/retomar.js): pronta no HTML (#pre-obj, partes .t1b-*) e igual a Goal do app.js. */
+#pre-obj .t1b-head, #pre-obj .t1b-prova, html.tela1-b #pre-obj > .q-head:not(.t1b-head) { display: none; }
+html.tela1-b #pre-obj .t1b-head, html.tela1-b #pre-obj .t1b-prova { display: block; }
+.t1b, .t1b-foto, .t1b-emob { display: none; }
+html.tela1-b #pre-obj .opt > .bubble:not(.emo-b) { display: none; }
+html.tela1-b #pre-obj .opt > .t1b-emob { display: flex; }
+html.tela1-b .t1a { display: none; }
+html.tela1-b .opt-label .t1b { display: inline; }
+html.tela1-b .opt-desc.t1b { display: block; }
+.t1b-head .q-title { font-size: 26px; line-height: 32px; }
+.t1b-pergunta { margin-top: 14px; font-weight: 700; font-size: 18px; line-height: 24px; color: var(--t1); }
+.t1b-prova { margin-top: 18px; }
+/* Selo pequeno do rodape (o mesmo da prova social, menor): louros, estrelas, 4,9 e as lojas. */
+.t1b-prova .fx-nota { margin-top: 0; color: var(--t1); }
+.t1b-prova .fx-louro { width: 22px; height: 44px; }
+.t1b-prova .fx-nota-meio { color: var(--t1); }
+.t1b-prova .fx-nota-meio b { font-size: 20px; }
+.t1b-prova .fx-nota-meio span { font-size: 11px; color: var(--t2); }
+/* Foto da meta de shape a direita do texto, so com o publico do anuncio. O espaco fica reservado desde o inicio; a foto (fundo
+   em CSS) so baixa com html.fotos-on, que o app.js poe depois de a tela aceitar toque: nao atrasa a tela nem mexe o layout. */
+html.tela1-b.pub-fem .t1b-foto, html.tela1-b.pub-masc .t1b-foto { display: block; flex: none; width: 52px; height: 58px; margin: -8px 0 -8px -4px; background: no-repeat center bottom / contain; }
+html.pub-fem.fotos-on .t1b-foto.f-lose { background-image: url(assets/shape/shape_mulher_magra_busto.webp); }
+html.pub-fem.fotos-on .t1b-foto.f-gain { background-image: url(assets/shape/shape_mulher_forte_busto.webp); }
+html.pub-fem.fotos-on .t1b-foto.f-keep { background-image: url(assets/shape/shape_mulher_definida_busto.webp); }
+html.pub-fem.fotos-on .t1b-foto.f-health { background-image: url(assets/shape/base_mulher_busto.webp); }
+html.pub-masc.fotos-on .t1b-foto.f-lose { background-image: url(assets/shape/shape_homem_seco_busto.webp); }
+html.pub-masc.fotos-on .t1b-foto.f-gain { background-image: url(assets/shape/shape_homem_grande_busto.webp); }
+html.pub-masc.fotos-on .t1b-foto.f-keep { background-image: url(assets/shape/shape_homem_definido_busto.webp); }
+html.pub-masc.fotos-on .t1b-foto.f-health { background-image: url(assets/shape/base_homem_busto.webp); }
+@media (max-width: 370px) { .t1b-head .q-title { font-size: 24px; line-height: 30px; } }

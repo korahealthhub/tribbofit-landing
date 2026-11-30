@@ -1,0 +1,96 @@
+/* Quiz v3, fase 1 (29/11/2026): estilos que so o v3 usa. O app.js carrega este arquivo junto com o v3.js (so para quem cai no v3). */
+/* Barra em 5 blocos: so o nome do bloco atual aparece, por baixo dele (5 nomes nao cabem em 360 px). */
+#bar.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#bar.cinco .bloco-nome { visibility: hidden; width: max-content; max-width: none; overflow: visible; text-overflow: clip; align-self: center; }
+#bar.cinco .bloco.atual .bloco-nome { visibility: visible; }
+#bar.cinco .bloco:first-child .bloco-nome { align-self: flex-start; }
+#bar.cinco .bloco:nth-child(5) .bloco-nome { align-self: flex-end; }
+/* Pergunta das calorias: a linha logo abaixo das opcoes, antes da explicacao. */
+.v3-alerta { margin-top: 16px; font-weight: 700; font-size: 16px; line-height: 22px; color: var(--teal); }
+/* Resumo do plano: "Onde vamos focar: ..." */
+.fx-foco { margin-top: 0; display: inline-block; padding: 7px 14px; border-radius: 100px; background: var(--fx-roxo-lt, #EEE8FF); font-size: 14px; line-height: 19px; color: var(--fx-txt, #121417); }
+.fx-foco b { font-weight: 700; color: var(--fx-roxo, #5B34D6); }
+/* Prova social: selo da nota no topo, antes e depois e os depoimentos sem foto. */
+.v3-selo { margin: 18px 0 6px; }
+.v3-prova-tit { margin: 0 0 16px; font-weight: 800; font-size: 22px; line-height: 28px; letter-spacing: -.02em; color: var(--t1); }
+.v3-selo .fx-nota-meio { color: var(--t1); }
+.v3-selo .fx-nota-meio span { font-size: 12px; color: var(--t2); }
+.v3-ad { padding: 12px; }
+.v3-ad .who { margin-top: 12px; }
+.v3-ad .disclaimer { margin-top: 4px; text-align: center; }
+/* A diferenca de ter um plano */
+.rota-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.rota-col { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border-radius: 18px; background: var(--card); }
+.rota-col.com { background: var(--lilas); box-shadow: inset 0 0 0 1.5px var(--teal); }
+.rota-col b { font-weight: 700; font-size: 15px; line-height: 20px; color: var(--t2); }
+.rota-col.com b { color: var(--teal); }
+.rota-ilu { display: block; width: 100%; max-width: 150px; height: auto; }
+.rota-linhas { display: flex; flex-direction: column; gap: 8px; }
+.rota-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rota-sem, .rota-com { display: flex; align-items: flex-start; gap: 7px; padding: 12px 10px; border-radius: 14px; font-size: 14px; line-height: 19px; }
+.rota-sem { background: var(--card); color: var(--t2); }
+.rota-com { background: var(--lilas); color: var(--t1); font-weight: 600; }
+.rota-sem svg, .rota-com svg { margin-top: 1px; }
+/* Combinado */
+.comb-card { padding: 18px 18px 14px; }
+.comb-rotulo { font-weight: 700; font-size: 12px; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); }
+.comb-itens { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.comb-itens li { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 22px; color: var(--t1); }
+.comb-itens li svg { margin-top: 1px; }
+.comb-assina { margin-top: 18px; }
+.comb-rabisco { display: block; width: 200px; max-width: 70%; height: 48px; }
+.comb-linha { height: 1.5px; background: rgba(14,26,29,.28); margin-top: -6px; }
+.comb-rodape { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 13px; line-height: 18px; color: var(--t3); }
+.comb-hold { display: flex; flex-direction: column; align-items: center; padding: 22px 0 8px; user-select: none; -webkit-user-select: none; }
+.comb-roda { position: relative; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center; transition: transform 120ms linear; }
+.comb-anel { position: absolute; inset: 0; pointer-events: none; }
+.comb-btn { position: relative; width: 104px; height: 104px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #9A6BFF 0%, #7B3FF2 55%, #5B26D4 100%);
+  box-shadow: 0 10px 22px rgba(91,38,212,.38), 0 3px 6px rgba(14,26,29,.18), inset 0 -4px 8px rgba(0,0,0,.18), inset 0 3px 6px rgba(255,255,255,.28);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.comb-btn:disabled { cursor: default; }
+.comb-roda.segurando .comb-btn { animation: comb-pulso 520ms ease-in-out infinite; box-shadow: 0 6px 14px rgba(91,38,212,.42), 0 2px 4px rgba(14,26,29,.18), inset 0 -2px 6px rgba(0,0,0,.2), inset 0 3px 6px rgba(255,255,255,.28); }
+.comb-roda.feito .comb-btn { background: var(--teal); }
+.comb-digital { pointer-events: none; width: 56px; height: 56px; }
+.comb-dica { margin-top: 12px; padding: 0 12px; font-weight: 600; font-size: 16px; line-height: 22px; color: var(--t2); text-align: center; }
+.comb-dica.ok { font-weight: 700; font-size: 18px; line-height: 24px; color: var(--t1); }
+@keyframes comb-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .comb-roda.segurando .comb-btn { animation: none; } .comb-roda { transition: none; } }
+/* Falas do Tribu: o texto inteiro ja montado, letras invisiveis que aparecem no proprio lugar (app.js, digitaNoLugar). */
+.balao-txt .lt { visibility: hidden; }
+.balao-txt .lt.on { visibility: visible; }
+/* Fonte da afirmacao de saude, embaixo do balao do Tribu (espelho do treino). */
+.cheia-fonte { margin-top: 12px; max-width: 380px; padding: 0 6px; text-align: center; font-size: 12px; line-height: 17px; }
+/* Prova social: fileira com as fotos dos autores dos depoimentos, sobrepostas e centralizadas. */
+.v3-fotos { display: flex; justify-content: center; margin: 14px 0 4px; }
+.v3-fotos img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 3px solid #FFFFFF; box-shadow: 0 2px 6px rgba(14,26,29,.12); background: #E9E4E1; }
+.v3-fotos img + img { margin-left: -12px; }
+/* Tela da diferenca com a pessoa: duas colunas e a seta no meio. */
+.rota-cols.com-pessoa { grid-template-columns: 1fr 26px 1fr; gap: 6px; align-items: stretch; }
+.rota-pessoa { display: block; width: 100%; max-width: 132px; height: auto; }
+.rota-meio { display: flex; align-items: center; justify-content: center; }
+.rota-rumo { margin-top: -2px; font-weight: 600; font-size: 12.5px; line-height: 16px; color: var(--teal); text-align: center; }
+/* Meta de shape: grade 2x2 com foto de corpo inteiro. */
+.shape-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shape-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 12px; border-radius: 18px; background: var(--card); border: 1.5px solid transparent; text-align: center; box-shadow: var(--sombra); }
+.shape-card.sel { background: var(--lilas); border-color: var(--teal); }
+.shape-foto { display: block; width: 100%; aspect-ratio: 3 / 4; max-height: 168px; border-radius: 12px; background: #F3EEFE; overflow: hidden; }
+.shape-foto img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.shape-card b { margin-top: 6px; font-weight: 700; font-size: 16px; line-height: 20px; color: var(--t1); }
+.shape-desc { font-size: 13px; line-height: 17px; color: var(--t2); }
+/* O que muda quando voce segue o seu plano */
+.muda-topo { text-align: left; }
+.muda-card { margin-top: 18px; }
+.muda-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.muda-lista li { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 22px; color: var(--fx-txt, #121417); }
+.muda-lista li svg { flex: none; margin-top: 0; }
+.muda-fecho { margin: 18px 4px 0; font-size: 15px; line-height: 22px; color: var(--fx-t2, #5F6B69); }
+.genero-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.genero-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 150px; border-radius: 20px; background: var(--card); border: 1.5px solid transparent; box-shadow: var(--sombra); }
+.genero-card.sel { background: var(--lilas); border-color: var(--teal); }
+.genero-emo { font-size: 44px; line-height: 1; }
+.genero-card b { font-weight: 700; font-size: 20px; line-height: 24px; color: var(--t1); }
+.genero-card.prefiro { grid-column: 1 / -1; min-height: 60px; flex-direction: row; }
+.genero-card.prefiro b { font-weight: 600; font-size: 17px; }
+.cheia-sub { margin-top: 12px; max-width: 380px; padding: 0 8px; text-align: center; font-size: 16px; line-height: 23px; color: var(--t2); }
+.muda-fontes { margin: 12px 4px 0; font-size: 11.5px; line-height: 16px; }
