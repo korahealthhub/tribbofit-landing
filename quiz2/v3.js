@@ -87,9 +87,6 @@ window.TF = window.TF || {};
       motivacao: { energy: '⚡', body_confidence: '🪞', health: '❤️', clothes: '👕', self_confidence: '😎', special_occasion: '🎉' },
       tentativa: { first: '🌱', once_twice: '🔄', many: '🎢' },
     },
-    // Sexo no v3: dois cartoes grandes (female e male) e, embaixo, "Prefiro nao informar" (prefer_not_to_say), os mesmos
-    // valores de hoje. Com prefer_not_to_say o calculo usa a media, como no quiz atual (mesma nota embaixo).
-    genero: { options: [{ value: 'female', label: 'Mulher', emoji: '👩' }, { value: 'male', label: 'Homem', emoji: '👨' }], prefiro: { value: 'prefer_not_to_say', label: 'Prefiro não informar' } },
     // Meta de shape (29/11/2026): so nos eventos (meta_shape), nunca no lead nem no perfil. corpo: como entra em "Rumo ao
     // seu corpo ..." na tela da diferenca (no masculino, concordando com "corpo").
     shape: {
@@ -172,13 +169,13 @@ window.TF = window.TF || {};
   // as metas e o cardapio so depois do bloco do treino (a meta depende da gestacao e da amamentacao, perguntadas no
   // treino, e a agua depende dos dias e do tempo de treino).
   TF.passosV3 = (a) => {
-    // Sexo e meta de shape logo depois do objetivo, para todo mundo (29/11/2026). O sexo e sempre perguntado: o publico do
-    // anuncio nunca preenche o sexo. A meta de shape so aparece para Mulher ou Homem (pula com "Prefiro nao informar").
+    // 30/11/2026: o sexo e perguntado na capa (tela 1, app.js); a meta de shape vem logo depois do objetivo, so para Mulher
+    // ou Homem (pula com "Prefiro nao informar"). A pergunta "Como voce se identifica?" nao aparece mais no meio do v3.
     const shape = { id: 'meta_shape', code: '4S', section: 'objetivo', skip: (x) => x.gender !== 'female' && x.gender !== 'male' };
     const comidaPrimeiro = !!a && a.mainDifficulty === 'food';
     const s = (id, code, section, skip) => (skip ? { id, code, section, skip } : { id, code, section });
     const objetivo = [
-      s('goal', '4', 'objetivo'), s('gender', '6', 'objetivo'), shape, s('main_difficulty', '4A', 'objetivo'), s('espelho_dificuldade', '4B', 'objetivo'),
+      s('capa', '1C', 'objetivo'), s('goal', '4', 'objetivo'), shape, s('main_difficulty', '4A', 'objetivo'), s('espelho_dificuldade', '4B', 'objetivo'),
       s('obstacle', '44', 'objetivo'), s('espelho_obstaculo', '44B', 'objetivo'),
       s('tried_before', '5', 'objetivo'), s('espelho_tentativa', '5B', 'objetivo'), s('motivation', '5A', 'objetivo'),
       s('name', '2', 'objetivo'), s('prova_social', '14S', 'objetivo'),
@@ -222,10 +219,9 @@ window.TF = window.TF || {};
     return ordem.map((id) => ({ nome: B[id], secoes: [id] }));
   };
 
-  // Sexo para as imagens do v3 (nunca para o calculo, que usa a.gender): a resposta da pessoa; com "Prefiro nao informar",
-  // o publico do anuncio (utm_content FEM_ ou MASC_), se houver; senao null.
-  const publicoAnuncio = () => { const c = String((TF.utm && TF.utm.utm_content) || '').toUpperCase(); return c.startsWith('FEM_') ? 'f' : c.startsWith('MASC_') ? 'm' : null; };
-  TF.sexoEfetivo = (a) => (a && a.gender === 'female' ? 'f' : a && a.gender === 'male' ? 'm' : publicoAnuncio());
+  // Sexo para as imagens do v3 (meta de shape, antes e depois e ilustracao): so o sexo respondido (30/11/2026: sem a regra do
+  // publico do anuncio). Com "Prefiro nao informar", null (antes e depois sorteado e ilustracao feminina).
+  TF.sexoEfetivo = (a) => (a && a.gender === 'female' ? 'f' : a && a.gender === 'male' ? 'm' : null);
   // Antes e depois da prova social: mulher, Jessica; homem, Daniel (Antonio se o objetivo for ganhar massa); sem sexo, null
   // (o app.js sorteia, como hoje).
   TF.pessoaProva = (a) => {
@@ -383,7 +379,7 @@ window.TF = window.TF || {};
     const t = TF.targetsOf(a);
     const setup = TF.mealSetupOf(a) ?? 'auto';
     const treinoProprio = a.planSetupChoice === 'manual' || a.planSetupChoice === 'pdf';
-    // Sem sexo nem publico ("Prefiro nao informar"), a ilustracao feminina.
+    // Sem sexo ("Prefiro nao informar"), a ilustracao feminina.
     const sexo = TF.sexoEfetivo(a) || 'f';
     const meta = (TF.V3.shape[sexo] || []).find((o) => o.value === a.metaShape);
     const linhas = [
@@ -407,24 +403,6 @@ window.TF = window.TF || {};
       ],
       footer: [primary(R.button, () => next())],
     });
-  }
-
-  // Sexo (logo depois do objetivo): "Como voce se identifica?" com dois cartoes grandes. Mesmo campo gender de hoje,
-  // que o calculo das metas usa. Um toque e avanca.
-  function Genero() {
-    const a = ui.a();
-    const G = TF.V3.genero;
-    const cartao = (o, cls) => h('button', {
-      type: 'button', class: `genero-card${cls ? ` ${cls}` : ''}${a.gender === o.value ? ' sel' : ''}`, role: 'radio', 'aria-checked': a.gender === o.value ? 'true' : 'false',
-      // Mulher e Homem avancam sozinhos; "Prefiro nao informar" mostra a nota (como no quiz atual) e o botao Continuar.
-      onclick: () => { a.gender = o.value; draw(); if (o.value !== G.prefiro.value) autoNext(); },
-    }, o.emoji && h('span', { class: 'genero-emo', 'aria-hidden': 'true' }, o.emoji), h('b', null, o.label));
-    const draw = () => paint({
-      body: [header(T.gender.title, T.gender.subtitle), h('div', { class: 'genero-grade', role: 'radiogroup' }, G.options.map((o) => cartao(o)), cartao(G.prefiro, 'prefiro')),
-        a.gender === G.prefiro.value && h('p', { class: 'note fade' }, T.gender.note)],
-      footer: a.gender === G.prefiro.value ? [primary('Continuar', () => next())] : [],
-    });
-    draw();
   }
 
   // Meta de shape: grade 2x2 com a foto de corpo inteiro, o nome e a descricao. Um toque e avanca.
@@ -578,7 +556,7 @@ window.TF = window.TF || {};
       legend([{ label: T.score.with, color: C.teal, line: 'solid' }, { label: T.score.without, color: C.t2, opacity: 0.6, line: 'dashed' }]),
       caption(T.score.caption, 'gap8'));
     return {
-      tentativa: Tentativa, scoreNaPrevisao, genero: Genero, meta_shape: MetaShape, o_que_muda: OQueMuda,
+      tentativa: Tentativa, scoreNaPrevisao, meta_shape: MetaShape, o_que_muda: OQueMuda,
       main_difficulty: MainDifficulty, espelho_dificuldade: EspelhoDificuldade, espelho_obstaculo: EspelhoObstaculo, espelho_tentativa: EspelhoTentativa,
       prova_social: ProvaSocial, espelho_saude: EspelhoSaude, ponte_alimentacao: PonteAlimentacao, rota: Rota, combinado: CombinadoV3, comNomeV3,
     };

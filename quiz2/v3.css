@@ -3,6 +3,7 @@
 #bar.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #bar.cinco .bloco-nome { visibility: hidden; width: max-content; max-width: none; overflow: visible; text-overflow: clip; align-self: center; }
 #bar.cinco .bloco.atual .bloco-nome { visibility: visible; }
+#bar.cinco.off .bloco.atual .bloco-nome { visibility: hidden; } /* telas sem barra (capa, montando o plano...): sem o nome do bloco */
 #bar.cinco .bloco:first-child .bloco-nome { align-self: flex-start; }
 #bar.cinco .bloco:nth-child(5) .bloco-nome { align-self: flex-end; }
 /* Pergunta das calorias: a linha logo abaixo das opcoes, antes da explicacao. */
@@ -85,12 +86,6 @@
 .muda-lista li { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 22px; color: var(--fx-txt, #121417); }
 .muda-lista li svg { flex: none; margin-top: 0; }
 .muda-fecho { margin: 18px 4px 0; font-size: 15px; line-height: 22px; color: var(--fx-t2, #5F6B69); }
-.genero-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.genero-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 150px; border-radius: 20px; background: var(--card); border: 1.5px solid transparent; box-shadow: var(--sombra); }
-.genero-card.sel { background: var(--lilas); border-color: var(--teal); }
-.genero-emo { font-size: 44px; line-height: 1; }
-.genero-card b { font-weight: 700; font-size: 20px; line-height: 24px; color: var(--t1); }
-.genero-card.prefiro { grid-column: 1 / -1; min-height: 60px; flex-direction: row; }
-.genero-card.prefiro b { font-weight: 600; font-size: 17px; }
 .cheia-sub { margin-top: 12px; max-width: 380px; padding: 0 8px; text-align: center; font-size: 16px; line-height: 23px; color: var(--t2); }
 .muda-fontes { margin: 12px 4px 0; font-size: 11.5px; line-height: 16px; }
+.obj-foto { flex: none; width: 52px; height: 58px; margin: -8px 0 -8px -4px; object-fit: contain; object-position: center bottom; }

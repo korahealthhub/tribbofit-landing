@@ -38,7 +38,9 @@
   const ENTRADA = !URL_PARAMS.has('retomar');
   delete TF.utm.entrada;
   if (ENTRADA) TF.STEPS = TF.ordemEntradaObjetivo(TF.STEPS);
-  const PRIMEIRA = ENTRADA ? 'goal' : 'welcome';
+  // Quiz v3 (30/11/2026): a tela 1 e a capa, que ja pergunta o sexo. Ela entra na lista ja aqui (o v3.js chega depois).
+  if (ENTRADA && window.TF_VARIANTE === 'v3') TF.STEPS = [{ id: 'capa', code: '1C', section: 'corpo' }, ...TF.STEPS];
+  const PRIMEIRA = ENTRADA ? (window.TF_VARIANTE === 'v3' ? 'capa' : 'goal') : 'welcome';
   // Logo e "Voltar ao site" levam a /plano/ com site=1, que desliga o redirecionamento do anuncio (sem volta infinita).
   const PARAMS_SITE = new URLSearchParams(URL_PARAMS); PARAMS_SITE.delete('retomar'); PARAMS_SITE.delete('cupom'); PARAMS_SITE.delete('entrada');
   PARAMS_SITE.set('site', '1'); // sempre, inclusive no link ?retomar= (a /plano/ sem site=1 redireciona para o quiz)
@@ -53,30 +55,18 @@
   let visit = 0;       // cada entrada numa tela
   let seen = new Set(); // animacoes que ja rodaram nesta visita
 
-  // Quiz v3 (29/11/2026), flag quiz_v3: regras em quiz2/v3.js. VARIANTE: v3, control, v2_timeout ou null (sem resposta).
-  // ?quiz_v3=1 ou 0 forca. Guardada no aparelho. Espera maxima de 0,8 s ao sair do objetivo; sem resposta, v2_timeout.
-  const CHAVE_VARIANTE = 'tf_quiz_variante';
-  const FLAG_URL = 'https://us.i.posthog.com/flags/?v=2';
-  const FLAG_ESPERA_MS = 800;
-  const lojasVariante = () => { const l = []; try { if (window.localStorage) l.push(window.localStorage); } catch (e) { /* sem localStorage */ } try { if (window.sessionStorage) l.push(window.sessionStorage); } catch (e) { /* sem sessionStorage */ } return l; };
-  function varianteGuardada() {
-    for (const st of lojasVariante()) { try { const v = st.getItem(CHAVE_VARIANTE); if (v === 'v3' || v === 'control' || v === 'v2_timeout') return v; } catch (e) { /* segue */ } }
-    return null;
-  }
-  function guardaVariante(v) { for (const st of lojasVariante()) { try { st.setItem(CHAVE_VARIANTE, v); return; } catch (e) { /* tenta a proxima */ } } }
-  const FORCA_V3 = URL_PARAMS.get('quiz_v3');
+  // Quiz v3 (30/11/2026): a versao vem do sorteio 50/50 no aparelho, feito no <head> (quiz2/retomar.js, window.TF_VARIANTE):
+  // 'control' (tela 1 de hoje + quiz atual) ou 'v3' (tela 1 nova + quiz v3). A flag quiz_v3 do PostHog e so o liga/desliga,
+  // tambem no retomar.js. ?quiz_v3=1 ou 0 forca. Regras e telas do v3 em quiz2/v3.js (so baixa para o v3).
   delete TF.utm.quiz_v3; // nao e UTM
-  let VARIANTE = FORCA_V3 === '1' ? 'v3' : FORCA_V3 === '0' ? 'control' : varianteGuardada();
-  if (FORCA_V3 === '1' || FORCA_V3 === '0') guardaVariante(VARIANTE);
+  delete TF.utm.tela1;
+  let VARIANTE = window.TF_VARIANTE === 'v3' ? 'v3' : 'control';
   const V3 = () => VARIANTE === 'v3' && !!TF.passosV3;
-  // Teste da tela 1 (?tela1=b): so muda a tela do objetivo.
-  const TELA1 = URL_PARAMS.get('tela1') === 'b' ? 'b' : 'a';
-  delete TF.utm.tela1; // nao e UTM
-  // Publico do anuncio (utm_content FEM_ ou MASC_): so escolhe as fotos da tela 1 nova (classes no <html>, quiz2/retomar.js).
-  // Teste da tela 1: quem viu "Emagrecer" e "Definir o corpo" ve esses nomes nas telas seguintes.
+  // A tela 1 nova e a do v3 (html.tela1-b); quem a ve tem "Emagrecer" e "Definir o corpo" nas telas seguintes.
+  const TELA1 = VARIANTE === 'v3' ? 'b' : 'a';
   const nomeObjetivo = (g) => (TELA1 === 'b' && TF.TELA1B.objetivoTxt[g]) || T.triedTitle[g ?? 'improve_health'];
   const titulosFim = () => (TELA1 === 'b' ? { ...T.fim.title, keep: TF.TELA1B.tituloDefinir } : T.fim.title);
-  let esperaVariante = null, fimVariante = null, limiteVariante = null, pedidoV3 = null;
+  let esperaVariante = null, pedidoV3 = null;
   function carregaV3() {
     if (!pedidoV3) {
       const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'v3.css'; document.head.append(css);
@@ -84,47 +74,16 @@
     }
     return pedidoV3;
   }
-  function aplicaVariante(v, guardar) {
+  function aplicaVariante(v) {
     VARIANTE = v;
-    if (guardar) guardaVariante(v);
     if (V3()) TF.STEPS = TF.passosV3(a);
     ajustaBlocos();
   }
-  const SORTEIO = VARIANTE === null && !URL_PARAMS.has('retomar');
-  if (SORTEIO) {
-    esperaVariante = new Promise((ok) => {
-      let feito = false;
-      fimVariante = (v, guardar) => {
-        if (feito) return;
-        feito = true; esperaVariante = null;
-        // Resposta tardia com a pessoa ja no meio do quiz atual: fica no atual.
-        if (v === 'v3' && current !== PRIMEIRA) { v = 'control'; guardar = false; }
-        aplicaVariante(v, guardar); ok();
-      };
-    });
-  }
-  // Pedido da flag: o do <head> (retomar.js) ou um aqui.
-  function pedidoFlag() {
-    if (window.TF_FLAG) return window.TF_FLAG;
-    try {
-      return fetch(FLAG_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit',
-        body: JSON.stringify({ api_key: window.tribboMedidaChave, distinct_id: window.tribboMedidaId || `w${Date.now()}`, flag_keys_to_evaluate: ['quiz_v3'] }) })
-        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    } catch (e) { return Promise.resolve(null); }
-  }
+  // v3: o v3.js baixa logo depois de a tela 1 aparecer; se a pessoa responder o objetivo antes, o next() espera ele chegar.
+  // Se ele nao chegar (sem rede), a pessoa segue no quiz atual.
   function iniciaVariante() {
-    if (SORTEIO) {
-      // Erro de rede ou pedido cortado (inclusive por recarga da pagina) nao decide nem grava nada (30/11/2026): so a espera
-      // de 0,8 s depois do toque no objetivo grava v2_timeout (no next()). Sem toque, nada fica guardado.
-      pedidoFlag().then((d) => {
-        if (!d || d.errorsWhileComputingFlags) return;
-        const f = d.flags && d.flags.quiz_v3;
-        if (f && f.enabled) carregaV3().then(() => fimVariante('v3', true), () => { /* v3.js nao chegou: o limite decide */ });
-        else fimVariante('control', true);
-      });
-    } else if (VARIANTE === 'v3') {
-      esperaVariante = carregaV3().then(() => { esperaVariante = null; aplicaVariante('v3', false); }, () => { esperaVariante = null; aplicaVariante('v2_timeout', false); });
-    }
+    if (VARIANTE !== 'v3') return;
+    esperaVariante = carregaV3().then(() => { esperaVariante = null; aplicaVariante('v3'); }, () => { esperaVariante = null; aplicaVariante('control'); });
   }
 
   // Medicao de uso (PostHog sem cookie). So o numero e o nome tecnico da tela, nunca respostas.
@@ -134,7 +93,7 @@
   // price_game (23/11/2026): 'off' com o jogo do preco desligado (TF.MOSTRAR_JOGO_PRECO, perguntas.js), 'on' com ele ligado.
   const PRICE_GAME = TF.MOSTRAR_JOGO_PRECO === false ? 'off' : 'on';
   // Quiz v3: quiz_variant, tela1 e maior_dificuldade em todos os eventos (excecao em /js/medida.js).
-  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: VARIANTE || 'pendente', tela1: TELA1, ...(a && a.mainDifficulty ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
+  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: VARIANTE, ...(a && a.mainDifficulty ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
   const telaInfo = (id) => { const s = TF.STEPS.find((x) => x.id === id); return { step_number: s ? s.code : '', step_name: id }; };
   let comecou = false;
 
@@ -165,7 +124,9 @@
     try {
       const d = JSON.parse(sessionStorage.getItem(CHAVE_PROGRESSO) || 'null');
       if (!d || d.v !== 1 || typeof d.tela !== 'string' || !d.a || typeof d.a !== 'object') return null;
-      if (d.tela === PRIMEIRA || indice(d.tela) < 0 || indice(d.tela) >= indice('lead_form')) return null;
+      // v3 de 29/11 parado na pergunta do sexo (que agora e a capa): reabre na capa (sem sexo) ou na tela seguinte ao objetivo.
+      if (d.tela === 'gender' && window.TF_VARIANTE === 'v3') d.tela = d.a && d.a.gender ? 'meta_shape' : 'capa';
+      if ((d.tela === PRIMEIRA && !(PRIMEIRA === 'capa' && d.a && d.a.goal)) || indice(d.tela) < 0 || indice(d.tela) >= indice('lead_form')) return null;
       return d;
     } catch (e) { return null; }
   }
@@ -432,12 +393,7 @@
   function update(patch) { Object.assign(a, patch); }
   function next(patch) {
     if (patch) update(patch);
-    if (esperaVariante) {
-      const v = visit;
-      if (!limiteVariante) limiteVariante = setTimeout(() => { if (fimVariante) fimVariante('v2_timeout', true); }, FLAG_ESPERA_MS);
-      esperaVariante.then(() => { if (visit === v) next(); });
-      return;
-    }
+    if (esperaVariante) { const v = visit; esperaVariante.then(() => { if (visit === v) next(); }); return; }
     if (V3()) { TF.STEPS = TF.passosV3(a); ajustaBlocos(); }
     if (nav.chain.length) {
       const follow = nav.chain.find((id) => TF.applies(TF.stepById(id), a));
@@ -557,7 +513,7 @@
     const progress = TF.showsProgress(id);
     const back = podeVoltar(id) || !!nav.returnTo;
     topEl.hidden = false;
-    barEl.classList.toggle('off', !progress);
+    barEl.classList.toggle('off', !progress || id === 'capa'); // capa do v3: sem barra
     backEl.classList.toggle('off', !back);
     if (progress) pintaBarra(id, forward);
     // Mascote: liga (e baixa as imagens) depois da 1a pergunta.
@@ -997,22 +953,22 @@
   let entradaVista = false;
   function Goal() {
     if (ENTRADA_URL && !entradaVista) { entradaVista = true; medir('web_quiz_entry_viewed'); }
-    // Teste da tela 1 (?tela1=b): mesmo desenho do #pre-obj (.t1b-*) do index.html.
+    // Objetivo do v3 (depois da capa): emojis, "Emagrecer" e "Definir o corpo" (mesmos valores) e, a direita, a foto do sexo
+    // escolhido na capa, da cintura para cima. Com "Prefiro nao informar", so os emojis.
     if (TELA1 === 'b' && !a.displayName) {
       const B = TF.TELA1B;
+      const fotos = B.fotos[a.gender];
       const drawB = () => paint({
         body: [
-          h('div', { class: 'q-head t1b-head' }, h('h1', { class: 'q-title', tabindex: '-1' }, B.title), h('p', { class: 't1b-pergunta' }, B.pergunta)),
-          // Os mesmos valores de hoje; so o texto muda. A foto (CSS, .t1b-foto) so aparece com o publico do anuncio.
+          header(B.pergunta),
           opts(TF.GOAL_CHOICES.map((g) => {
             const card = optionCard({
               label: B.rotulos[g.value] || g.label, desc: B.descricoes[g.value], media: emojiBubble(B.emojis[g.value]), selected: a.goal === g.value,
               onPress: () => { if (g.value !== a.goal) update({ goal: g.value, targetWeightKg: null, pace: null, targetDate: null }); drawB(); autoNext(); },
             });
-            card.insertBefore(h('span', { class: `t1b-foto f-${{ lose_weight: 'lose', gain_muscle: 'gain', maintain_weight: 'keep', improve_health: 'health' }[g.value]}` }), card.lastChild);
+            if (fotos) card.insertBefore(h('img', { class: 'obj-foto', src: `assets/shape/${fotos[g.value]}_busto.webp`, alt: '', decoding: 'async' }), card.lastChild);
             return card;
           })),
-          h('div', { class: 't1b-prova' }, seloNota(B.selo)),
         ],
       });
       drawB();
@@ -1056,7 +1012,6 @@
   const Motivation = () => singleChoice({ title: T.motivation.title, list: TF.MOTIVATION_OPTIONS, field: 'mainMotivation', iconGroup: 'motivation', emojis: V3() ? TF.V3.emojis.motivacao : null });
 
   function Gender() {
-    if (V3()) { VIEWS.genero(); return; }
     const draw = () => paint({
       body: [
         header(T.gender.title, T.gender.subtitle),
@@ -3315,8 +3270,7 @@
         lead.cupom = { codigo: d.coupon, preco: typeof d.coupon_price === 'string' ? d.coupon_price.slice(0, 20) : null, ate: typeof d.coupon_until === 'string' ? d.coupon_until : null };
         planoWeb = 'mensal';
       }
-      if (d.answers.quizVersion === 'v3' && VARIANTE !== 'v3') { VARIANTE = 'v3'; guardaVariante('v3'); }
-      else if (VARIANTE === null) aplicaVariante('control', false);
+      if (d.answers.quizVersion === 'v3' && VARIANTE !== 'v3') VARIANTE = 'v3';
       medir('web_quiz_resumed');
       return true;
     } catch (e) { return false; }
@@ -3410,6 +3364,30 @@
     pausa(texto, 'comemora-pequena');
   }
 
+  // Capa do v3 (tela 1): titulo, subtitulo, 3 itens com check, Mulher e Homem com foto, "Prefiro nao informar" e o selo.
+  // Um toque grava gender (os mesmos valores de hoje, que o calculo usa) e avanca. Mesmo desenho do #pre-capa do index.html;
+  // as fotos so entram aqui, quando o app.js desenha a capa.
+  const checkVerde = () => svg('svg', { class: 'capa-check', width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': 'true', style: 'flex:none' },
+    svg('circle', { cx: 8, cy: 8, r: 8, fill: '#2FA36B' }), svg('path', { d: 'M4.5 8.2l2.2 2.2 4.8-4.8', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  function Capa() {
+    const K = TF.TELA1B.capa;
+    const escolhe = (v) => { a.gender = v; draw(); if (v === K.prefiro.value) later(() => next(), 1500); else autoNext(); };
+    const draw = () => paint({
+      body: [h('div', { class: 'capa' },
+        h('h1', { class: 'q-title capa-tit', tabindex: '-1' }, K.title),
+        h('p', { class: 'capa-sub' }, K.subtitle),
+        h('ul', { class: 'capa-itens' }, K.itens.map((t) => h('li', null, checkVerde(), t))),
+        h('div', { class: 'capa-cartoes', role: 'radiogroup' }, K.opcoes.map((o) => h('button', {
+          type: 'button', class: `capa-card${a.gender === o.value ? ' sel' : ''}`, role: 'radio', 'aria-checked': a.gender === o.value ? 'true' : 'false', onclick: () => escolhe(o.value),
+        }, h('span', { class: 'capa-foto', style: { backgroundImage: `url(${o.foto})` } }), h('b', null, o.label)))),
+        h('button', { type: 'button', class: 'capa-prefiro', onclick: () => escolhe(K.prefiro.value) }, K.prefiro.label),
+        a.gender === K.prefiro.value && h('p', { class: 'capa-nota', 'aria-live': 'polite' }, T.gender.note),
+        h('div', { class: 'capa-selo' }, seloNota(TF.TELA1B.selo)),
+        h('p', { class: 'capa-fonte' }, K.fonte))],
+    });
+    draw();
+  }
+
   const VIEWS = {
     tribu_oi: TribuOi, pausa_medidas: PausaMedidas, pausa_nivel: PausaNivel, pausa_exercicios: PausaExercicios, pausa_alimentos: PausaAlimentos,
     welcome: Welcome, name: Name, consents: Consents, goal: Goal, tried_before: TriedBefore, motivation: Motivation, gender: Gender, birth_date: BirthDate,
@@ -3420,6 +3398,7 @@
     household: Household, budget: Budget, nutritionist: Nutritionist, supplements: Supplements, energy: Energy, energy_reveal: EnergyReveal, food_summary: FoodSummary,
     how_it_works: HowItWorks, obstacle: Obstacle, notifications: Notifications, commitment: Commitment, building: Building, plan_summary: PlanSummary,
     value: Value, price_reveal: PriceReveal, lead_form: LeadForm, download: Download,
+    capa: Capa,
     // As telas do v3 entram aqui quando o v3.js chega (carregaV3).
   };
   const ui = {
@@ -3432,7 +3411,7 @@
   // A tela de carregamento (retomar.js) sai no mesmo quadro em que o preco ou a tela inicial aparece.
   const fimCarregando = () => { document.documentElement.classList.remove('retomando'); const c = document.getElementById('carregando'); if (c) c.remove(); };
   // Quiz v3: com retomar ou progresso guardado do v3, o v3.js chega antes da tela.
-  const comV3 = (fn) => (VARIANTE === 'v3' && !V3() ? carregaV3().then(() => aplicaVariante('v3', false), () => aplicaVariante('v2_timeout', false)).then(fn) : fn());
+  const comV3 = (fn) => (VARIANTE === 'v3' && !V3() ? carregaV3().then(() => aplicaVariante('v3'), () => aplicaVariante('control')).then(fn) : fn());
   if (URL_PARAMS.has('retomar') && TF.PAGAMENTO_ATIVO) {
     const pre = document.getElementById('pre-btn'); if (pre) pre.disabled = true;
     retomar().then((ok) => comV3(() => { fimCarregando(); show(ok ? 'price_reveal' : 'welcome', false); }));
@@ -3443,8 +3422,6 @@
   function comeca() {
     fimCarregando();
     const salvo = progressoGuardado();
-    // Tela 1 nova com publico: as fotos dos cartoes so baixam agora, com a tela ja respondendo ao toque.
-    setTimeout(() => document.documentElement.classList.add('fotos-on'), 0);
     if (!salvo) show(PRIMEIRA, false);
     else {
       // Respostas guardadas por cima das vazias (so as chaves conhecidas). O nome nao foi guardado: se a tela ja passou

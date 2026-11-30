@@ -163,25 +163,37 @@ window.TF = window.TF || {};
     },
   };
 
-  // Teste da tela 1 (29/11/2026, independente da flag quiz_v3): ?tela1=b. Os mesmos cartoes e valores do objetivo de hoje.
+  // Tela 1 do v3 (capa) e o objetivo do v3. Os mesmos valores do objetivo de hoje.
   // Repetido no #pre-obj do index.html (.t1b-*): mudou aqui, muda la.
   TF.TELA1B = {
-    title: 'Seu treino e cardápio prontos em 3 minutos',
+    // Capa (tela 1 do v3, 30/11/2026): ja pergunta o sexo. Repetida no #pre-capa do index.html: mudou aqui, muda la.
+    capa: {
+      title: 'Seu plano pra chegar no corpo que você quer.',
+      subtitle: 'Em 3 minutos: seu plano e a data prevista pra chegar lá.',
+      itens: ['Mais disposição', 'Mais autoestima', 'Mais saúde'],
+      // Beneficios de saude na capa: a fonte vai junto, em letra pequena (regra do v3: nada de saude sem fonte na tela).
+      fonte: 'Fontes: Puetz e colegas, 2006; Spence e colegas, 2005; Organização Mundial da Saúde, 2020.',
+      opcoes: [{ value: 'female', label: 'Mulher', foto: 'assets/shape/shape_mulher_definida_capa.webp' }, { value: 'male', label: 'Homem', foto: 'assets/shape/shape_homem_definido_capa.webp' }],
+      prefiro: { value: 'prefer_not_to_say', label: 'Prefiro não informar' },
+    },
     pergunta: 'Qual é o seu objetivo?',
     // Emojis nos cartoes do objetivo (no lugar do icone de linha), como nas perguntas do v3.
     emojis: { lose_weight: '🔥', gain_muscle: '💪', maintain_weight: '✨', improve_health: '❤️' },
-    // Rodape: o selo da prova social (louros, 4,9 e estrelas). Notas em store_stats (Supabase) em 29/11/2026: App Store 4,87
-    // (78 avaliacoes, conferida no dia), Google Play 5,00 (32 avaliacoes). As duas a partir de 4,9: um texto so.
+    // Foto do sexo escolhido na capa, da cintura para cima, a direita de cada cartao do objetivo (sem foto com "Prefiro nao informar").
+    fotos: {
+      female: { lose_weight: 'shape_mulher_magra', gain_muscle: 'shape_mulher_forte', maintain_weight: 'shape_mulher_definida', improve_health: 'base_mulher' },
+      male: { lose_weight: 'shape_homem_seco', gain_muscle: 'shape_homem_grande', maintain_weight: 'shape_homem_definido', improve_health: 'base_homem' },
+    },
+    // Selo das lojas (rodape da capa e prova social). Notas em store_stats (Supabase) em 29/11/2026: App Store 4,87 (78
+    // avaliacoes), Google Play 5,00 (32 avaliacoes, confirmada pelo Roberto). As duas a partir de 4,9: um texto so.
     selo: { nota: '4,9', notaTxt: 'App Store e Google Play', notaAlt: 'Nota 4,9 de 5 na App Store e no Google Play' },
     // So o texto muda; os valores gravados continuam lose_weight e maintain_weight (nenhum calculo novo).
     rotulos: { lose_weight: 'Emagrecer', maintain_weight: 'Definir o corpo' },
     descricoes: { maintain_weight: 'Perder gordura e ganhar massa' },
-    // Nas telas seguintes de quem viu estes rotulos (titulo do "ja tentou", previsao, resumo, preco e combinado do v3).
+    // Nas telas seguintes do v3 (titulo do "ja tentou", previsao, resumo, preco e combinado).
     objetivoTxt: { lose_weight: 'emagrecer', maintain_weight: 'definir o corpo' },
     previsaoDefinir: 'Seu foco: definir o corpo com mais energia e disposição',
     tituloDefinir: '{nome}, seu plano para definir o corpo está pronto',
-    // Foto da meta de shape (recorte da cintura para cima, quiz2/assets/shape/*_busto.webp), so com o publico do anuncio
-    // (utm_content FEM_ ou MASC_, html.pub-fem ou pub-masc no retomar.js). Sem publico, os cartoes ficam como estao.
   };
 
   // Quiz v3, fase 1 (29/11/2026): textos, ordem das telas e telas novas em quiz2/v3.js, que so baixa para quem cai no v3.

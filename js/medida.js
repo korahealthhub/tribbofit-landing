@@ -26,9 +26,9 @@
   var KEY = 'phc_kUMmnj2VXm86CNuUUAx56gY74qkYoczupVb4frwhdryV';
   var URL_CAPTURA = 'https://us.i.posthog.com/i/v0/e/';
   // Exceção aprovada por Roberto Rosa em 29/11/2026 (teste do quiz v3, flag quiz_v3 no PostHog): quiz_variant
-  // ('control', 'v3', 'v2_timeout' quando a flag não respondeu a tempo, ou 'pendente' antes do sorteio) e maior_dificuldade (a resposta da tela "Hoje, o que é mais
+  // ('control' ou 'v3', do sorteio no aparelho) e maior_dificuldade (a resposta da tela "Hoje, o que é mais
   // difícil pra você?": training, food, both ou consistency). Não é dado de saúde; nenhuma outra resposta passa.
-  // tela1 ('a' ou 'b'): teste da primeira tela do quiz (?tela1=b); meta_shape: a meta de shape do v3 (ex.: mulher_definida).
+  // tela1: nao e mais enviada (a tela 1 nova faz parte do v3); meta_shape: a meta de shape do v3 (ex.: mulher_definida).
   // As duas tambem de 29/11/2026 e sem dado de saude.
   var PERMITIDAS = ['page', 'button', 'step_number', 'step_name', 'guess', 'store', 'plan', 'offer', 'entrada', 'quiz_version', 'price_game', 'video', 'quiz_variant', 'maior_dificuldade', 'tela1', 'meta_shape']; // video: numero do video em /tutoriais/; plan: mensal, trimestral ou anual; offer: oferta do link curto (sim ou nao); entrada: 'objetivo' (anuncio direto na 1a pergunta); quiz_version: versao do quiz ('v1')
 
