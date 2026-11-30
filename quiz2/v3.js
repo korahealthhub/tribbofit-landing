@@ -202,10 +202,11 @@ window.TF = window.TF || {};
       title: 'Combinado, {nome}?', titleSemNome: 'Combinado?',
       linha: 'Eu te mostro o que comer e o que treinar todo dia, ',
       meta: { lose: 'pra você chegar nos seus {kg} kg.', gain: 'pra você ganhar massa.', keep: 'pra você manter seu peso com mais energia.', health: 'pra você cuidar da sua saúde.', definir: 'pra você definir o corpo.' },
-      rotulo: 'Eu me comprometo a',
+      rotulo: 'Eu me comprometo a abrir o app todo dia para:', // 30/11/2026 (em maiusculas pelo CSS)
       itens: {
         treinar: 'Treinar {n} vezes por semana', comer: 'Seguir meu cardápio e registrar minhas refeições',
-        voltar: 'Se sair da rota, voltar no dia seguinte', agua: 'Beber meus {l} L de água',
+        // 30/11/2026: "voltar" na ordem que encaixa depois de "...abrir o app todo dia para:".
+        voltar: 'Voltar no dia seguinte se sair da rota', agua: 'Beber meus {l} L de água',
       },
       assinatura: 'Assinatura', segure: 'Segure para assinar', segurando: 'Segure firme',
       botaoAria: 'Assinar o combinado. Toque e segure por 1 segundo e meio',
@@ -538,16 +539,18 @@ window.TF = window.TF || {};
   // em volta enche e o celular vibra de leve (navigator.vibrate, onde existir). Soltou antes: volta ao normal. Completo:
   // o rabisco da assinatura aparece na linha, o check e a frase, e avanca sozinho em cerca de 1 s.
   // Grava so commitmentSignedAt, como o quiz atual.
+  // Digital do botao de assinar: o SVG oficial do icone "fingerprint" do Tabler Icons (outline, v3.54.0,
+  // https://tabler.io/icons, licenca MIT, Copyright (c) 2020-2024 Pawel Kuna), com stroke="currentColor" e a cor branca
+  // no color do proprio svg; mesmo tamanho e centralizacao de antes.
   function digital() {
-    const p = (d) => svg('path', { d, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 2.4, 'stroke-linecap': 'round' });
-    return svg('svg', { class: 'comb-digital', width: 46, height: 46, viewBox: '0 0 48 48', 'aria-hidden': 'true' },
-      p('M11.5 19c2.6-5.2 7.2-8.4 12.5-8.4s9.9 3.2 12.5 8.4'),
-      p('M8.5 26.5c.4-2 1-3.8 1.9-5.4'),
-      p('M15.4 35.2c-1.6-3.1-2.4-6.6-2.4-10.2a11 11 0 0 1 22 0c0 2.4-.3 4.6-.9 6.8'),
-      p('M19.8 38.6c-1.8-3.8-2.7-8-2.7-12.6a6.9 6.9 0 0 1 13.8 0c0 4-.6 7.8-1.9 11.2'),
-      p('M24 26c0 5.4-1.1 10.2-3.2 14.2'),
-      p('M27.8 41c1.2-2.6 2-5.4 2.4-8.4'),
-      p('M38.6 31.6c.5-1.8.8-3.8.9-5.8'));
+    const p = (d) => svg('path', { d });
+    return svg('svg', { class: 'comb-digital', width: 46, height: 46, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'color:#FFFFFF', 'aria-hidden': 'true' },
+      svg('path', { stroke: 'none', d: 'M0 0h24v24H0z', fill: 'none' }),
+      p('M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3'),
+      p('M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6'),
+      p('M12 11v2a14 14 0 0 0 2.5 8'),
+      p('M8 15a18 18 0 0 0 1.8 6'),
+      p('M4.9 19a22 22 0 0 1 -.9 -7v-1a8 8 0 0 1 12 -6.95'));
   }
   function CombinadoV3() {
     const a = ui.a();

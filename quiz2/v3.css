@@ -113,3 +113,11 @@
 .mont-pronto { max-width: 330px; font-size: 24px; line-height: 30px; min-height: 48px; }
 @keyframes mont-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .app-celular { animation: none; } .app-tela { transition: none; } }
+/* Combinado em 360 px (30/11/2026): o rotulo do cartao ficou com 2 linhas; espacos menores para "Segure para assinar" caber sem rolar. */
+@media (max-width: 380px) {
+  .comb-card { padding: 14px 16px 12px; }
+  .comb-itens { margin-top: 10px; gap: 8px; }
+  .comb-assina { margin-top: 10px; }
+  .comb-rabisco { height: 40px; }
+  .comb-hold { padding-top: 12px; }
+}
