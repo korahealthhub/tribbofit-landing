@@ -1095,20 +1095,25 @@ html.entrada-obj.tela1-b #pre-obj { display: none; }
 html.entrada-obj.tela1-b #pre-capa { display: block; }
 .capa-tit { font-size: 26px; line-height: 31px; }
 .capa-sub { margin-top: 8px; font-size: 16px; line-height: 22px; color: var(--t2); }
-.capa-itens { list-style: none; margin: 14px 0 0; padding: 0; display: flex; justify-content: space-between; gap: 6px; }
-.capa-itens li { display: flex; align-items: center; gap: 5px; font-weight: 600; font-size: 13px; line-height: 16px; color: var(--t1); white-space: nowrap; }
-.capa-cartoes { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.capa-itens { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.capa-itens li { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; line-height: 20px; color: var(--t1); }
+.capa-n { margin-left: 1px; font-size: 10px; font-weight: 600; line-height: 0; color: var(--t3); }
+.capa-cartoes { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .capa-card { display: flex; flex-direction: column; align-items: center; padding: 8px 8px 10px; border-radius: 18px; background: var(--card); box-shadow: var(--sombra); border: 1.5px solid transparent; }
 .capa-card.sel { border-color: var(--teal); background: var(--lilas); }
-.capa-foto { display: block; width: 100%; height: min(200px, 27vh); border-radius: 12px; background: #F3EEFE no-repeat center bottom / contain; }
+/* Altura da foto pela altura da tela (entre 104 e 200 px; o corpo inteiro sempre aparece, com contain). */
+.capa-foto { display: block; width: 100%; height: clamp(104px, calc(100vh - 550px), 200px); border-radius: 12px; background: #F3EEFE no-repeat center bottom / contain; }
 .capa-card b { margin-top: 8px; font-weight: 700; font-size: 18px; line-height: 22px; color: var(--t1); }
-.capa-prefiro { display: block; margin: 10px auto 0; padding: 6px 10px; font-size: 14px; line-height: 18px; color: var(--t2); text-decoration: underline; text-align: center; }
+.capa-prefiro { display: block; margin: 6px auto 0; padding: 6px 10px; font-size: 14px; line-height: 18px; color: var(--t2); text-decoration: underline; text-align: center; }
 .capa-nota { margin-top: 4px; text-align: center; font-size: 14px; line-height: 19px; color: var(--t2); }
-.capa-selo { margin-top: 10px; }
+.capa-selo { margin-top: 6px; }
 .capa-selo .fx-nota { margin-top: 0; color: var(--t1); }
 .capa-selo .fx-louro { width: 22px; height: 44px; }
 .capa-selo .fx-nota-meio { color: var(--t1); }
 .capa-selo .fx-nota-meio b { font-size: 20px; }
 .capa-selo .fx-nota-meio span { font-size: 11px; color: var(--t2); }
-.capa-fonte { margin-top: 4px; text-align: center; font-size: 10.5px; line-height: 14px; color: var(--t3); }
-@media (max-width: 370px) { .capa-tit { font-size: 24px; line-height: 29px; } .capa-itens li { font-size: 12px; gap: 4px; } }
+/* Fontes no rodape da pagina (#foot): no HTML pronto so aparece na capa; na capa desenhada, e o rodape dela. */
+#pre-capa-fonte { display: none; }
+html.entrada-obj.tela1-b #pre-capa-fonte { display: block; }
+.capa-fonte { margin: 0; text-align: center; font-size: 10px; line-height: 13px; color: var(--t3); opacity: .85; }
+@media (max-width: 370px) { .capa-tit { font-size: 24px; line-height: 29px; } }

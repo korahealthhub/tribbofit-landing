@@ -171,8 +171,9 @@ window.TF = window.TF || {};
       title: 'Seu plano pra chegar no corpo que você quer.',
       subtitle: 'Em 3 minutos: seu plano e a data prevista pra chegar lá.',
       itens: ['Mais disposição', 'Mais autoestima', 'Mais saúde'],
-      // Beneficios de saude na capa: a fonte vai junto, em letra pequena (regra do v3: nada de saude sem fonte na tela).
-      fonte: 'Fontes: Puetz e colegas, 2006; Spence e colegas, 2005; Organização Mundial da Saúde, 2020.',
+      // Beneficios de saude na capa, cada um com uma nota (1, 2, 3); as fontes ficam no rodape da pagina, em letra pequena
+      // (regra do v3: nada de saude sem fonte na tela).
+      fonte: '¹ Puetz e colegas, 2006. ² Spence e colegas, 2005. ³ Organização Mundial da Saúde, 2020. Estudos sobre os efeitos da atividade física.',
       opcoes: [{ value: 'female', label: 'Mulher', foto: 'assets/shape/shape_mulher_definida_capa.webp' }, { value: 'male', label: 'Homem', foto: 'assets/shape/shape_homem_definido_capa.webp' }],
       prefiro: { value: 'prefer_not_to_say', label: 'Prefiro não informar' },
     },

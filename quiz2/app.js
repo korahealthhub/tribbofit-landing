@@ -3367,7 +3367,7 @@
   // Capa do v3 (tela 1): titulo, subtitulo, 3 itens com check, Mulher e Homem com foto, "Prefiro nao informar" e o selo.
   // Um toque grava gender (os mesmos valores de hoje, que o calculo usa) e avanca. Mesmo desenho do #pre-capa do index.html;
   // as fotos so entram aqui, quando o app.js desenha a capa.
-  const checkVerde = () => svg('svg', { class: 'capa-check', width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': 'true', style: 'flex:none' },
+  const checkVerde = () => svg('svg', { class: 'capa-check', width: 16, height: 16, viewBox: '0 0 16 16', 'aria-hidden': 'true', style: 'flex:none' },
     svg('circle', { cx: 8, cy: 8, r: 8, fill: '#2FA36B' }), svg('path', { d: 'M4.5 8.2l2.2 2.2 4.8-4.8', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
   function Capa() {
     const K = TF.TELA1B.capa;
@@ -3376,14 +3376,15 @@
       body: [h('div', { class: 'capa' },
         h('h1', { class: 'q-title capa-tit', tabindex: '-1' }, K.title),
         h('p', { class: 'capa-sub' }, K.subtitle),
-        h('ul', { class: 'capa-itens' }, K.itens.map((t) => h('li', null, checkVerde(), t))),
+        h('ul', { class: 'capa-itens' }, K.itens.map((t, i) => h('li', null, checkVerde(), h('span', null, t, h('sup', { class: 'capa-n' }, String(i + 1)))))),
         h('div', { class: 'capa-cartoes', role: 'radiogroup' }, K.opcoes.map((o) => h('button', {
           type: 'button', class: `capa-card${a.gender === o.value ? ' sel' : ''}`, role: 'radio', 'aria-checked': a.gender === o.value ? 'true' : 'false', onclick: () => escolhe(o.value),
         }, h('span', { class: 'capa-foto', style: { backgroundImage: `url(${o.foto})` } }), h('b', null, o.label)))),
         h('button', { type: 'button', class: 'capa-prefiro', onclick: () => escolhe(K.prefiro.value) }, K.prefiro.label),
         a.gender === K.prefiro.value && h('p', { class: 'capa-nota', 'aria-live': 'polite' }, T.gender.note),
-        h('div', { class: 'capa-selo' }, seloNota(TF.TELA1B.selo)),
-        h('p', { class: 'capa-fonte' }, K.fonte))],
+        h('div', { class: 'capa-selo' }, seloNota(TF.TELA1B.selo)))],
+      // Fontes das notas 1 a 3 no rodape da pagina (igual ao #pre-capa-fonte do index.html).
+      footer: [h('p', { class: 'capa-fonte' }, K.fonte)],
     });
     draw();
   }
