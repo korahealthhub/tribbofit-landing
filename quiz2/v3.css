@@ -121,3 +121,12 @@
   .comb-rabisco { height: 40px; }
   .comb-hold { padding-top: 12px; }
 }
+/* Lote de 30/11/2026: nivel e tempo de treino na mesma tela, previsao sem prazo e cartoes do preco com o total grande. */
+.v3-pergunta2 { margin: 26px 0 12px; font-weight: 800; font-size: 20px; line-height: 25px; letter-spacing: -.02em; color: var(--t1); scroll-margin-top: 12px; }
+.v3-semprazo { display: flex; align-items: center; gap: 14px; padding: 18px 16px; }
+.v3-semprazo p { margin: 0; font-size: 16px; line-height: 22px; color: var(--t1); }
+.fx-plano.fx-v3total .fx-plano-preco s.fx-risco { font-size: 13px; font-weight: 500; color: var(--fx-t2); }
+.fx-plano.fx-v3total .fx-plano-preco b.fx-grande { font-size: 24px; }
+.fx-plano.fx-v3total .fx-plano-txt span.fx-total { font-size: 12.5px; line-height: 1.4; }
+@media (max-width: 380px) { .fx-plano.fx-v3total .fx-plano-preco b.fx-grande { font-size: 22px; } }
+.photos.fotos-altas img { object-position: center 30%; } /* Julia: fotos em 9:16, o corte 3:4 mais para cima (rosto e corpo) */

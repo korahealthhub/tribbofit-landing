@@ -3,6 +3,8 @@
 Roberto Rosa confirmou em 25/11/2026: todos os depoimentos da tela de avaliações do quiz (Carol B., Lais M., Caio T. e Andre C.) são de clientes reais, com autorização.
 Este registro guarda a confirmação do Roberto; os comprovantes ficam com ele.
 
+Roberto Rosa confirmou em 30/11/2026: Julia (antes e depois do quiz v3, `quiz2/assets/antes-depois/julia-*.webp`) é cliente real e autorizou o uso das fotos. Só o primeiro nome, sem tempo, sem quilos e sem frase. No v3: mulher que quer emagrecer vê julia-antes e julia-depois; mulher que quer definir vê julia-depois e julia-definir.
+
 Roberto Rosa confirmou em 29/11/2026: as 4 pessoas (Carol B., Lais M., Caio T. e Andre C.) autorizaram também o uso da imagem (as fotos em `quiz2/assets/reviews/`).
 
 - **Lista:** `reviewList` em `quiz2/perguntas.js` (Carol B., Lais M., Caio T. e Andre C.), com as fotos em `quiz2/assets/reviews/`.

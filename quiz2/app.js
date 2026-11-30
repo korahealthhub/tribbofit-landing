@@ -126,6 +126,9 @@
       if (!d || d.v !== 1 || typeof d.tela !== 'string' || !d.a || typeof d.a !== 'object') return null;
       // v3 de 29/11 parado na pergunta do sexo (que agora e a capa): reabre na capa (sem sexo) ou na tela seguinte ao objetivo.
       if (d.tela === 'gender' && window.TF_VARIANTE === 'v3') d.tela = d.a && d.a.gender ? 'meta_shape' : 'capa';
+      // 30/11/2026: telas que sairam do v3 reabrem na pergunta que veio no lugar (a tela antes de cada uma ja foi respondida).
+      const SAIU_V3 = { pausa_medidas: 'height', pausa_nivel: 'level', experience: 'level', espelho_saude: 'focus', pausa_alimentos: 'dislikes', o_que_muda: 'plan_summary' };
+      if (window.TF_VARIANTE === 'v3' && SAIU_V3[d.tela]) d.tela = SAIU_V3[d.tela];
       if ((d.tela === PRIMEIRA && !(PRIMEIRA === 'capa' && d.a && d.a.goal)) || indice(d.tela) < 0 || indice(d.tela) >= indice('lead_form')) return null;
       return d;
     } catch (e) { return null; }
@@ -282,7 +285,19 @@
     mostra = digita(txt, texto);
   }
 
+  // Quiz v3 (30/11/2026): as telas de passagem sairam; a frase util de cada uma vira o subtitulo da pergunta seguinte.
+  function notaV3() {
+    if (!V3() || !current) return null;
+    const ant = TF.prevStep(current, a);
+    if (!ant) return null;
+    if (ant.id === 'level' && current === 'equipment') return a.fitnessLevel === 'beginner' ? TF.V3.pausaNivel.beginner : TF.V3.pausaNivel.outros;
+    if (ant.id === 'health' && current === 'focus') return comNomeV3(TF.V3.espelhoSaude.join(' '));
+    if (ant.id === 'dislikes') return textoPausaAlimentos();
+    return null;
+  }
   function header(title, subtitle, fixedLines) {
+    const nota = notaV3();
+    if (nota) subtitle = subtitle ? `${nota} ${subtitle}` : nota;
     if (comMascote()) return cabecalhoMascote(title, subtitle);
     const t = h('h1', { class: `q-title${fixedLines ? ' fixed' : ''}`, tabindex: '-1' }, title);
     if (fixedLines) fitText(t, fixedLines, 0.85);
@@ -579,9 +594,9 @@
   function imagesFor(id) {
     switch (id) {
       case 'reviews': return T.reviewList.map((r) => r.photo);
-      case 'prova_social': { const p = (TF.pessoaProva && TF.pessoaProva(a)) || beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`, ...T.reviewList.map((r) => r.photo)]; }
+      case 'prova_social': { const p = TF.pessoaProva && TF.pessoaProva(a); return [...(p ? [p.antes, p.depois] : []), ...T.reviewList.map((r) => r.photo)]; }
       case 'meta_shape': return TF.opcoesShape ? TF.opcoesShape(a).map((o) => o.img) : [];
-      case 'building': return V3() && TF.V3.montando ? Object.values(TF.V3.montando.imgs) : [];
+      case 'building': return V3() && TF.V3.montando ? Object.entries(TF.V3.montando.imgs).filter(([k]) => k !== (a.gender === 'male' ? 'treino' : 'treinoHomem')).map(([, v]) => v) : [];
       case 'rota': { const sx = TF.sexoEfetivo ? TF.sexoEfetivo(a) : null; const n = sx === 'f' ? 'mulher' : sx === 'm' ? 'homem' : null; return n ? [`assets/plano/sem_plano_${n}.webp`, `assets/plano/com_plano_${n}.webp`] : []; }
       case 'before_after': { const p = beforeAfterPerson(); return [`assets/antes-depois/${p.id}-antes.webp`, `assets/antes-depois/${p.id}-depois.webp`]; }
       case 'did_you_know_training': return [eduTraining().image];
@@ -1088,8 +1103,23 @@
   // So na web: trava de dados impossiveis. IMC (peso atual ou meta) fora de 13 a 70 nao avanca.
   const IMC_MIN = 13, IMC_MAX = 70;
   const imcPossivel = (kg, cm) => { if (kg == null || cm == null) return true; const b = TF.bmi(kg, cm); return b >= IMC_MIN && b <= IMC_MAX; };
+  // Quiz v3 (30/11/2026): a regua do peso abre perto do peso tipico para o sexo, a altura e a idade (IMC medio de adultos
+  // no Brasil, ~25,5 nas mulheres e ~26,5 nos homens, subindo um pouco com a idade), arredondado no quilo.
+  // Idade pela data de nascimento (gravada como dd/mm/aaaa), ou null.
+  function idadeV3() {
+    const iso = TF.birthDateToISO && a.birthDate && a.birthDate.length === 10 ? TF.birthDateToISO(a.birthDate) : null;
+    return iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? TF.ageOn(iso, new Date()) : null;
+  }
+  function pesoTipico() {
+    if (!a.heightCm) return defaultWeightKg(a.gender);
+    const idade = idadeV3() ?? 35;
+    const imc = (a.gender === 'male' ? 26.5 : a.gender === 'female' ? 25.5 : 26) + Math.max(-1, Math.min(1.5, (idade - 35) * 0.05));
+    return Math.round(imc * (a.heightCm / 100) ** 2);
+  }
   function Weight() {
-    if (a.weightKg == null) a.weightKg = defaultWeightKg(a.gender);
+    // v3: sem a faixa do IMC ate a pessoa mexer na regua (ou se ja tinha respondido).
+    let mostraFaixa = !V3() || a.weightKg != null;
+    if (a.weightKg == null) a.weightKg = V3() ? pesoTipico() : defaultWeightKg(a.gender);
     const slot = h('div', { class: 'gap16' });
     const btn = primary('Continuar', () => { if (imcPossivel(a.weightKg, a.heightCm)) confirmThen(TF.bodyDataConfirmation({ weight: a.weightKg }), () => next()); });
     const drawSlot = () => {
@@ -1097,6 +1127,7 @@
       const b = TF.bmi(a.weightKg, a.heightCm);
       const ok = imcPossivel(a.weightKg, a.heightCm);
       btn.disabled = !ok;
+      if (ok && !mostraFaixa) { slot.replaceChildren(); return; }
       slot.replaceChildren(ok
         ? bmiBanner('body-outline', [`${T.weight.bmiTitle} `, h('span', { class: 'hl' }, TF.formatBmi(b))], b, [T.bmiMessage[TF.bmiBand(b)]])
         : h('p', { class: 'error', 'aria-live': 'polite' }, T.weight.impossible));
@@ -1104,8 +1135,8 @@
     drawSlot();
     paint({
       fill: true,
-      body: [header(T.weight.title, T.weight.subtitle), h('div', { class: 'middle' },
-        ruler({ min: TF.MIN_WEIGHT_KG, max: TF.MAX_WEIGHT_KG, step: 0.1, majorEvery: 10, value: a.weightKg, unit: 'kg', label: 'Peso atual em quilos', onChange: (v) => { a.weightKg = v; drawSlot(); } }), slot)],
+      body: [header(T.weight.title, V3() ? TF.V3.pesoSub : T.weight.subtitle), h('div', { class: 'middle' },
+        ruler({ min: TF.MIN_WEIGHT_KG, max: TF.MAX_WEIGHT_KG, step: 0.1, majorEvery: 10, value: a.weightKg, unit: 'kg', label: 'Peso atual em quilos', onChange: (v) => { if (v !== a.weightKg) mostraFaixa = true; a.weightKg = v; drawSlot(); } }), slot)],
       footer: [btn],
     });
   }
@@ -1261,8 +1292,11 @@
     paint({
       body: [
         header(title),
-        h('div', { class: 'card chart-card' }, projectionChart()),
-        V3() && VIEWS.scoreNaPrevisao(),
+        // v3 (30/11/2026): sem meta de peso (definir, saude, gestacao/amamentacao), um resumo sem prazo no lugar do grafico.
+        V3() && kind !== 'change'
+          ? h('div', { class: 'card v3-semprazo' }, emojiBubble(a.goal === 'maintain_weight' ? '💪' : '❤️', 44), h('p', null, a.goal === 'maintain_weight' ? TF.V3.semPrazo.definir : TF.V3.semPrazo.outros))
+          : h('div', { class: 'card chart-card' }, projectionChart()),
+        V3() && kind === 'change' && VIEWS.scoreNaPrevisao(), // sem meta de peso: so o resumo (30/11/2026)
         h('div', { class: 'banners' }, banner({ ic: 'sparkles-outline', text: C3 ? C3.banner1 : T.projection.banner1 }), banner({ ic: 'information-circle-outline', text: T.projection.banner2 })),
       ],
       footer: [primary(T.projection.button, () => next())],
@@ -1439,7 +1473,28 @@
 
   // ─── Telas 17 a 29 (stepViewsTreino.tsx e treinoQuestions.tsx) ──────────────
 
-  const Level = () => singleChoice({ title: T.level.title, subtitle: T.level.subtitle, list: TF.FITNESS_LEVELS, field: 'fitnessLevel', iconGroup: 'level', descs: true });
+  // Quiz v3 (30/11/2026): nivel e tempo de treino na mesma tela; grava fitnessLevel e trainingExperience com os mesmos
+  // valores de antes. Continuar quando as duas estiverem respondidas.
+  function Level() {
+    if (!V3()) { singleChoice({ title: T.level.title, subtitle: T.level.subtitle, list: TF.FITNESS_LEVELS, field: 'fitnessLevel', iconGroup: 'level', descs: true }); return; }
+    const N = TF.V3.nivelTempo;
+    let segunda = null;
+    const draw = (rolar) => {
+      segunda = h('h2', { class: 'v3-pergunta2' }, N.experiencia);
+      paint({
+        body: [
+          header(N.title, T.level.subtitle),
+          opts(TF.FITNESS_LEVELS.map((o) => optionCard({ label: o.label, desc: o.desc, selected: a.fitnessLevel === o.value, onPress: () => { const prim = !a.fitnessLevel; a.fitnessLevel = o.value; draw(prim && !a.trainingExperience); } }))),
+          segunda,
+          opts(TF.EXPERIENCE_OPTIONS.map((o) => optionCard({ label: o.label, selected: a.trainingExperience === o.value, onPress: () => { a.trainingExperience = o.value; draw(); } }))),
+          a.trainingExperience === 'never' && reactionCard('never', T.experience.reaction, 'play-circle-outline'),
+        ],
+        footer: [primary('Continuar', () => next(), !a.fitnessLevel || !a.trainingExperience)],
+      });
+      if (rolar && !REDUCED) later(() => segunda.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+    };
+    draw();
+  }
   function Experience() {
     const draw = () => paint({
       body: [
@@ -1484,11 +1539,14 @@
     draw();
   }
   function Duration() {
-    const rec = TF.recommendedDuration(a.fitnessLevel);
+    // v3 (30/11/2026): iniciante ou quem marcou falta de tempo recebe a recomendacao de 30 min (so a sugestao; os valores
+    // aceitos continuam 30, 45, 60 e 90).
+    const curta = V3() && (a.fitnessLevel === 'beginner' || a.mainObstacle === 'time');
+    const rec = curta ? 30 : TF.recommendedDuration(a.fitnessLevel);
     const lv = T.duration.levels[a.fitnessLevel ?? ''];
     const draw = () => paint({
       body: [
-        header(T.duration.title, lv ? `${T.duration.sub[0]} ${lv}, ${T.duration.sub[1]} ${rec} min.` : null),
+        header(T.duration.title, curta ? TF.V3.duracaoCurta : lv ? `${T.duration.sub[0]} ${lv}, ${T.duration.sub[1]} ${rec} min.` : null),
         opts(T.duration.options.map((m) => optionCard({
           label: `${m} min`, ic: 'time-outline', badge: m === rec ? T.duration.badge : null, desc: m === rec ? T.duration.desc : undefined, highlight: m === rec, selected: a.workoutDuration === m,
           onPress: () => { a.workoutDuration = m; draw(); autoNext(); },
@@ -1593,12 +1651,18 @@
     return null;
   }
   function Health() {
+    // v3 (30/11/2026): gestacao e amamentacao nao aparecem para homem nem para mulher acima de 50 anos (e saem das
+    // respostas se tinham ficado de antes, por exemplo depois de trocar o sexo na capa).
+    const idade = idadeV3();
+    const semGestacao = V3() && (a.gender === 'male' || (idade != null && idade > 50));
+    const codigos = semGestacao ? TF.HEALTH_CONDITION_CODES.filter((c) => c !== 'pregnant' && c !== 'breastfeeding') : TF.HEALTH_CONDITION_CODES;
+    if (semGestacao) a.conditions = a.conditions.filter((c) => c !== 'pregnant' && c !== 'breastfeeding');
     const draw = () => {
       const note = conditionsNote(a.conditions, a.goal);
       paint({
         body: [
           header(T.health.title, T.health.subtitle),
-          opts(nenhumaPrimeiro([...TF.HEALTH_CONDITION_CODES, 'none'], (c) => c).map((c) => optionCard({
+          opts(nenhumaPrimeiro([...codigos, 'none'], (c) => c).map((c) => optionCard({
             label: TF.restrictionLabel(c), multi: true, selected: a.conditions.includes(c),
             onPress: () => {
               const nextList = TF.toggleExclusive(a.conditions, c);
@@ -1625,7 +1689,7 @@
       paint({
         body: [
           header(T.focus.title, T.focus.subtitle),
-          opts(TF.FOCUS_OPTIONS.map((o) => optionCard({ label: o.label, multi: true, selected: o.value === 'none' ? whole : a.muscleFocus.includes(o.value), onPress: () => set(o.value) }))),
+          opts((V3() && a.gender === 'male' ? ['chest_triceps', 'shoulders_arms', 'back_biceps', 'core', 'glutes_legs', 'none'].map((v) => TF.FOCUS_OPTIONS.find((o) => o.value === v)) : TF.FOCUS_OPTIONS).map((o) => optionCard({ label: o.label, multi: true, selected: o.value === 'none' ? whole : a.muscleFocus.includes(o.value), onPress: () => set(o.value) }))),
           h('div', { class: 'gap20' }, bodyMap({ map: TF.FOCUS_BODY_MAP, tapOwner: TF.FOCUS_TAP_OWNER, selected: a.muscleFocus, allOn: whole, highlight: C.bodyFocus, onToggle: set })),
         ],
         footer: [primary('Continuar', () => next(), a.muscleFocus.length === 0)],
@@ -1674,7 +1738,7 @@
   }
   function TrainingSummary() {
     const S = T.trainingSummary;
-    const preview = TF.localPreview(a); // regra local: ver calculos.js
+    const preview = TF.localPreview(a, { porLocal: V3() }); // regra local: ver calculos.js (v3: so exercicios do local marcado)
     const edit = (id) => goTo(id, { returnTo: 'training_summary' });
     const level = TF.optionLabel(TF.FITNESS_LEVELS, a.fitnessLevel);
     const place = TF.optionLabel(TF.EQUIPMENT_OPTIONS, a.equipment);
@@ -1934,10 +1998,12 @@
     const heading = phaseLose
       ? [a.conditions.includes('pregnant') ? R.pregnant : R.breast, null]
       : hasTarget ? [`${R.reach} `, `${TF.formatKg(a.targetWeightKg)} kg`]
-        : a.goal === 'improve_health' && !t.noDeficit ? [R.health, null] : [`${R.keep} `, `${TF.formatKg(a.weightKg ?? 0)} kg`];
+        : a.goal === 'improve_health' && !t.noDeficit ? [R.health, null]
+          : V3() && a.goal === 'maintain_weight' ? [TF.V3.definir.metaCal, null] : [`${R.keep} `, `${TF.formatKg(a.weightKg ?? 0)} kg`];
     const diff = e.kcal - e.tdee;
     const pct = e.tdee > 0 ? Math.round((Math.abs(diff) / e.tdee) * 100) : 0;
-    const diffLine = Math.abs(diff) < 10
+    const diffLine = V3() && a.goal === 'maintain_weight' && !t.noDeficit && Math.abs(diff) < 10 ? TF.V3.definir.explica
+      : Math.abs(diff) < 10
       ? (phaseLose ? R.samePhaseLose : t.noDeficit ? R.samePhase : R.same)
       : diff < 0 ? `${TF.formatKcal(-diff)} ${R.lessA} (${pct}% ${R.below})` : `${TF.formatKcal(diff)} ${R.moreA} (${pct}% ${R.above})`;
     const plan = t.plan;
@@ -2392,12 +2458,13 @@
     const serious = TF.hasSerious(a);
     const noAiPlan = !(a.planSetupChoice === 'ai' && !serious); // wantsGeneratedPlan (workoutGeneration.ts)
     const edit = (id, chain) => goTo(id, { returnTo: 'plan_summary', chain });
-    const preview = noAiPlan ? null : TF.localPreview(a);
+    const preview = noAiPlan ? null : TF.localPreview(a, { porLocal: V3() });
     const weight = a.weightKg ?? 0;
     const change = TF.hasWeightChange(a);
     const goalValue = change && a.targetWeightKg != null && a.targetDate
       ? `${S.goalReach[0]} ${TF.formatKg(a.targetWeightKg)} ${S.goalReach[1]} ${TF.formatDateLong(TF.fromIsoDate(a.targetDate), new Date())}`
-      : a.goal === 'improve_health' && !t.noDeficit ? S.goalHealth : `${S.goalKeep[0]} ${TF.formatKg(weight)} ${S.goalKeep[1]}`;
+      : a.goal === 'improve_health' && !t.noDeficit ? S.goalHealth
+        : V3() && a.goal === 'maintain_weight' ? TF.V3.definir.resumo : `${S.goalKeep[0]} ${TF.formatKg(weight)} ${S.goalKeep[1]}`;
     const focus = a.muscleFocus.filter((f) => f !== 'none');
     const focusLabel = focus.length === 0 ? S.wholeBody : joinPt(focus.map((f) => TF.optionLabel(TF.FOCUS_OPTIONS, f) || f));
     const minutes = preview?.session.minutes ?? a.workoutDuration ?? 45;
@@ -2722,26 +2789,39 @@
       }, badge, escolhe && h('span', { class: 'fx-radio' }), h('span', { class: 'fx-plano-txt' }, h('b', null, titulo), h('span', { class: 'fx-total' }, total)),
       h('span', { class: 'fx-plano-preco' }, preco));
       const porDiaDe = (valor, dias) => [h('b', { class: 'fx-grande' }, brl(Math.round((valor / dias) * 100) / 100)), h('span', null, X.perDay)];
-      const cartaoMensal =
-        oferta
+      // Quiz v3 (30/11/2026, fora da Black e sem cupom): o numero grande e o total ("R$ 129,90" / "por ano"), com o normal
+      // riscado em cima no anual; a esquerda, embaixo do nome, "equivale a R$ 0,36 por dia" (e no anual "ou em ate 12x no cartao").
+      const PV = TF.V3 && TF.V3.preco;
+      const novoCard = V3() && PV && !oferta && !fimAnual;
+      const totalGrande = (valor, periodo, riscado) => [riscado && h('s', { class: 'fx-risco' }, brl(riscado)), h('b', { class: 'fx-grande' }, brl(valor)), h('span', null, periodo)];
+      const porDiaPequeno = (valor, dias, extra) => [PV.equivale.replace('{valor}', brl(Math.round((valor / dias) * 100) / 100)), extra && h('br'), extra];
+      const cartaoMensal = novoCard
+        ? plano('mensal', null, X.monthly, totalGrande(P.mensal, PV.porMes), porDiaPequeno(P.mensal, 30))
+        : oferta
           ? plano('mensal', h('span', { class: 'fx-selo-off' }, pctOferta ? X.offerTag.replace('{pct}', pctOferta) : X.firstMonth),
             X.monthly, [h('s', null, brl(P.mensal)), h('b', { class: 'fx-grande' }, precoOferta), h('span', { class: 'fx-roxo-forte' }, X.firstMonth)],
             `${X.then} ${brl(P.mensal)}${X.perMonthShort}`)
           : plano('mensal', null, X.monthly, porDiaDe(P.mensal, 30), X2.mensalTotal.replace('{valor}', brl(P.mensal)));
       // Trimestral so com a oferta em js/funil.js (sem ela, o toque cairia no anual).
       const cartaoTrimestral = P.trimestral && window.TF_FUNIL && window.TF_FUNIL.cakto.trimestral
-        ? plano('trimestral', null, X2.trimestral, porDiaDe(P.trimestral, 90), X2.trimestralTotal.replace('{valor}', brl(P.trimestral)))
+        ? (novoCard ? plano('trimestral', null, X2.trimestral, totalGrande(P.trimestral, PV.porTri), porDiaPequeno(P.trimestral, 90))
+          : plano('trimestral', null, X2.trimestral, porDiaDe(P.trimestral, 90), X2.trimestralTotal.replace('{valor}', brl(P.trimestral))))
         : null;
       // Anual: na Black, selo preto com a economia sobre o anual normal, e o normal riscado antes do total.
       // Depois dela, o selo com a economia contra 12 meses no Mensal (R$ 478,80 - R$ 229,90 = R$ 248,90), sem riscado.
       const totalAnual = X2.anualTotal.replace('{valor}', brl(precoAnual));
       // Anual novo (01/12): o mesmo cartao da Black (selo no mesmo lugar e estilo, normal riscado), com "Economize R$ 100".
-      const cartaoAnual = fimAnual || novoAnual
-        ? plano('anual', h('span', { class: 'fx-selo-black' }, (fimAnual ? BF.etiqueta : X2.economizeAnual).replace('{valor}', inteiro(P.anual - precoAnual))),
+      const seloAnual = (fimAnual || novoAnual) && h('span', { class: 'fx-selo-black' }, (fimAnual ? BF.etiqueta : X2.economizeAnual).replace('{valor}', inteiro(P.anual - precoAnual)));
+      const cartaoAnual = novoCard
+        ? plano('anual', seloAnual || h('span', { class: 'fx-selo-eco' }, X2.recomendado.replace('{valor}', inteiro(P.mensal * 12 - precoAnual))),
+          X.annual, totalGrande(precoAnual, PV.porAno, novoAnual ? P.anual : null), porDiaPequeno(precoAnual, 365, PV.parcelas))
+        : fimAnual || novoAnual
+        ? plano('anual', seloAnual,
           X.annual, porDiaDe(precoAnual, 365), [h('s', null, brl(P.anual)), ' ', totalAnual])
         : plano('anual', oferta ? null : h('span', { class: 'fx-selo-eco' }, X2.recomendado.replace('{valor}', inteiro(P.mensal * 12 - precoAnual))),
           X.annual, porDiaDe(precoAnual, 365), totalAnual);
       if (fimAnual || novoAnual) cartaoAnual.classList.add('fx-black');
+      if (novoCard) for (const c of [cartaoAnual, cartaoTrimestral, cartaoMensal]) if (c) c.classList.add('fx-v3total');
       const cartoes = (oferta ? [cartaoMensal, cartaoTrimestral, cartaoAnual] : [cartaoAnual, cartaoTrimestral, cartaoMensal]).filter(Boolean);
       const btn = primary(F.buttonPay, comprar);
       const hoje = h('p', { class: 'fx-hoje' });
@@ -2758,9 +2838,11 @@
     function atualiza() {
       const ofertaNoMensal = oferta && planoWeb === 'mensal';
       const rotulo = !escolhe ? R.button : ofertaNoMensal ? X.buttonOffer.replace('{preco}', precoOferta) : F.buttonPay;
-      const linha = !escolhe ? '' : planoWeb === 'anual' ? X.todayAnnual
-        : ofertaNoMensal ? X.todayOffer.replace('{oferta}', precoOferta).replace('{mensal}', brl(P.mensal))
-          : planoWeb === 'trimestral' ? X.todayQuarterly : X.todayMonthly;
+      const RV = V3() && !oferta && TF.V3 && TF.V3.preco && TF.V3.preco.renova; // v3: a renovacao com o valor
+      const linha = !escolhe ? '' : RV ? RV[planoWeb].replace('{valor}', brl(planoWeb === 'anual' ? precoAnual : planoWeb === 'trimestral' ? P.trimestral : P.mensal))
+        : planoWeb === 'anual' ? X.todayAnnual
+          : ofertaNoMensal ? X.todayOffer.replace('{oferta}', precoOferta).replace('{mensal}', brl(P.mensal))
+            : planoWeb === 'trimestral' ? X.todayQuarterly : X.todayMonthly;
       for (const e of escolhas) {
         for (const c of e.cartoes) {
           const sel = escolhe && c.dataset.plano === planoWeb;
@@ -2860,14 +2942,14 @@
         escolhaTopo,
         // Prova social: 3 depoimentos da tela de avaliacoes (V2.preco.depoimentos), cada um no seu cartao.
         h('div', { class: 'fx-depos' }, h('h2', { class: 'fx-h2b' }, (X2.provaTitulo || '').replace('{n}', T.reviews.peopleLabel)),
-          (X2.depoimentos || []).map((nome) => T.reviewList.find((r) => r.name === nome)).filter(Boolean).map((r) => h('div', { class: 'fx-card' }, depoimento(r)))),
+          ((V3() && TF.depoimentosV3 ? TF.depoimentosV3(a) : X2.depoimentos) || []).map((nome) => T.reviewList.find((r) => r.name === nome)).filter(Boolean).map((r) => h('div', { class: 'fx-card' }, depoimento(r)))),
         h('div', { class: 'fx-card fx-gap12' }, h('h2', { class: 'fx-h2b' }, X2.passosTitulo),
-          h('ol', { class: 'fx-passos' }, X2.passos.map(([t1, t2], i) => h('li', null, h('span', { class: 'fx-passo-n' }, String(i + 1)), h('div', null, h('b', null, t1), t2 && h('span', null, t2)))))),
+          h('ol', { class: 'fx-passos' }, X2.passos.map(([t1, t2], i) => (V3() && i === 1 ? [t1, TF.V3.preco.codigo] : [t1, t2])).map(([t1, t2], i) => h('li', null, h('span', { class: 'fx-passo-n' }, String(i + 1)), h('div', null, h('b', null, t1), t2 && h('span', null, t2)))))),
         h('div', { class: 'fx-card fx-gap14' }, h('h2', { class: 'fx-h2b' }, X.get.title),
           X.get.items.slice(0, 7).map(([emo, t1, t2]) => h('div', { class: 'fx-item' }, h('span', { class: 'fx-item-emo', 'aria-hidden': 'true' }, emo), h('div', null, h('b', null, t1), h('span', null, t2))))),
         h('div', { class: 'fx-card fx-escuro fx-feito fx-gap14' },
           h('h2', { class: 'fx-h2b' }, X2.nuncaTitulo),
-          X.never.items.map((t1) => h('div', { class: 'fx-nunca fx-nunca-escuro' }, h('span', { 'aria-hidden': 'true' }, '✕'), t1)),
+          X.never.items.map((t1, i) => (V3() && i === 0 && (a.equipment === 'home' || a.equipment === 'bodyweight') ? TF.V3.nuncaCasa : t1)).map((t1) => h('div', { class: 'fx-nunca fx-nunca-escuro' }, h('span', { 'aria-hidden': 'true' }, '✕'), t1)),
           linhas.length > 0 && h('h2', { class: 'fx-h2b fx-mt8' }, X2.feitoTitulo),
           linhas.map(([t1, t2]) => h('div', null, h('b', null, t1), h('span', null, t2)))),
         h('div', { class: 'fx-card fx-garantia' }, h('span', { class: 'fx-garantia-emo', 'aria-hidden': 'true' }, X.guarantee.emoji),
@@ -3393,12 +3475,12 @@
     : TF.V2.pausaNivel[a.fitnessLevel] || TF.V2.pausaNivel.beginner, 'carregando');
   const PausaExercicios = () => pausa(TF.V2.pausaExercicios, 'comemora-pequena');
   // Alimentos que nao come: so os da lista (o cardapio tira esses; o "Outro" digitado nao entra na frase).
-  function PausaAlimentos() {
+  function textoPausaAlimentos() {
     const P = TF.V2.pausaAlimentos;
     const itens = a.foodDislikes.filter((c) => c !== 'none' && c !== 'other').map((c) => TF.optionLabel(TF.FOOD_DISLIKE_OPTIONS, c).toLowerCase());
-    const texto = itens.length ? P.com.replace('{itens}', joinPt(itens)) : a.foodDislikes.includes('other') ? P.soOutro : P.nenhum;
-    pausa(texto, 'comemora-pequena');
+    return itens.length ? P.com.replace('{itens}', joinPt(itens)) : a.foodDislikes.includes('other') ? P.soOutro : P.nenhum;
   }
+  function PausaAlimentos() { pausa(textoPausaAlimentos(), 'comemora-pequena'); }
 
   // Capa do v3 (tela 1): titulo, subtitulo, 3 itens com check, Mulher e Homem com foto, "Prefiro nao informar" e o selo.
   // Um toque grava gender (os mesmos valores de hoje, que o calculo usa) e avanca. Mesmo desenho do #pre-capa do index.html;

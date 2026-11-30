@@ -6,6 +6,12 @@
 window.TF = window.TF || {};
 TF.GIF_BASE = 'https://jllkcglzajmzqywyuswq.supabase.co/storage/v1/object/public/exercise-gifs/';
 TF.EXERCICIOS = {
+  // Previa "so com o corpo" do quiz v3 (calculos.js, SO_CORPO, 30/11/2026), da exercise_library (leitura)
+  'Afundo (peso do corpo)': '2368.gif',          // Afundo parado
+  'Flexão de braço inclinada': '0493.gif',       // Flexão de Braço Inclinada
+  'Abdominal no chão': '0274.gif',               // Abdominal no Chão
+  'Polichinelo': '3199.gif',
+  'Elevação de panturrilha em pé': '1373.gif',   // Elevação de panturrilha em pé com peso corporal
   // Tela 20 (os mesmos do app: src/onboarding/libraryGifs.ts, BODYWEIGHT_GIF_IDS)
   'Agachamento livre (peso do corpo)': '1685.gif',
   'Flexão de braço': '0662.gif',

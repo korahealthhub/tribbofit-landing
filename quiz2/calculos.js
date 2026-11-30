@@ -1166,20 +1166,47 @@ const ORDER = {
   legs: ['legs', 'legs', 'legs', 'core'],
 };
 
-function localPreview(a) {
+// opts.porLocal (so o quiz v3, 30/11/2026): a previa mostra so exercicios do local marcado. Em casa (halteres ou elasticos)
+// ou sem equipamento: so com o peso do corpo. Academia pequena ou de condominio: sem leg press, puxada e cadeira flexora
+// (no lugar, a versao com halteres). E so a previa da tela; o plano do app sai do servidor.
+const SEM_NO_CONDOMINIO = ['Leg press', 'Puxada na frente', 'Cadeira flexora'];
+// Em casa ou sem equipamento (so v3): exercicios comuns que nao precisam de nada, nesta ordem, so os que tem GIF na base
+// (exercicios.js). A prancha simples nao tem GIF equivalente e fica de fora.
+const SO_CORPO = [
+  { nome: 'Agachamento livre (peso do corpo)', evita: ['knee', 'hip'] },
+  { nome: 'Afundo (peso do corpo)', evita: ['knee', 'hip'] },
+  { nome: 'Ponte de glúteos', evita: ['lower_back'] },
+  { nome: 'Flexão de braço inclinada', evita: ['shoulder'] },
+  { nome: 'Abdominal no chão', evita: ['lower_back'] },
+  { nome: 'Polichinelo', evita: ['knee'] },
+  { nome: 'Elevação de panturrilha em pé', evita: [] },
+];
+function localPreview(a, opts = {}) {
   const level = a.fitnessLevel;
   const week = weeklyTemplateLocal(a.workoutDays, level);
   const slot = week.find((s) => s.focus !== 'conditioning') ?? week[0];
-  const kind = a.equipment === 'bodyweight' ? 'body' : a.equipment === 'home' ? 'home' : 'gym';
+  const kind = opts.porLocal
+    ? (a.equipment === 'bodyweight' || a.equipment === 'home' ? 'body' : 'gym')
+    : (a.equipment === 'bodyweight' ? 'body' : a.equipment === 'home' ? 'home' : 'gym');
+  const nome = (e) => (opts.porLocal && a.equipment === 'small_gym' && SEM_NO_CONDOMINIO.includes(e.gym) ? e.home : e[kind]);
   const pain = a.hasPain ? a.injuries : [];
   const count = { 30: 4, 45: 5, 60: 6, 90: 7 }[a.workoutDuration] ?? 5;
   const used = new Set();
   const exercises = [];
+  if (opts.porLocal && kind === 'body') {
+    const temGif = (n) => !TF.gifDe || !!TF.gifDe(n);
+    for (const e of SO_CORPO) {
+      if (exercises.length >= count) break;
+      if (!temGif(e.nome) || e.evita.some((r) => pain.includes(r))) continue;
+      exercises.push({ id: e.nome, name: e.nome, sets: level === 'advanced' ? 4 : 3, reps: level === 'advanced' ? '12 a 15' : '10 a 12' });
+    }
+    return { week, session: { letter: slot.letter, label: slot.label, minutes: a.workoutDuration ?? 45 }, exercises };
+  }
   for (const group of ORDER[slot.focus] ?? ORDER.full) {
-    const ex = POOL[group].find((e) => !used.has(e[kind]) && !e.evita.some((r) => pain.includes(r)));
+    const ex = POOL[group].find((e) => !used.has(nome(e)) && !e.evita.some((r) => pain.includes(r)));
     if (!ex) continue;
-    used.add(ex[kind]);
-    exercises.push({ id: ex[kind], name: ex[kind], sets: level === 'advanced' ? 4 : 3, reps: level === 'advanced' ? '8 a 10' : '10 a 12' });
+    used.add(nome(ex));
+    exercises.push({ id: nome(ex), name: nome(ex), sets: level === 'advanced' ? 4 : 3, reps: level === 'advanced' ? '8 a 10' : '10 a 12' });
     if (exercises.length >= count) break;
   }
   return { week, session: { letter: slot.letter, label: slot.label, minutes: a.workoutDuration ?? 45 }, exercises };

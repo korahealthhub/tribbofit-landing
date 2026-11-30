@@ -42,8 +42,9 @@ window.TF = window.TF || {};
         dont_know: ['Você vai saber o que fazer', 'O que treinar e o que comer, todo dia, já definido.'],
         // Afirmacao de comportamento com fonte na tela (automonitoramento e retorno ajudam a manter a rotina).
         motivation: ['Motivação vem do resultado', 'Ver o resultado aparecendo e ter retorno todo dia é o que mais ajuda.', 'Fonte: Burke e colegas, 2011 (revisão sobre automonitoramento, Journal of the American Dietetic Association).'],
-        quit_before: ['Saiu da rota? Tudo bem.', 'Você não perde o que já fez. Abre o app e segue dali.'],
-        money: ['Treino, alimentação, água e sono num app só'],
+        // 30/11/2026: replicas proprias para "Ja desisti antes" (antes repetia a de "Nao desistir no meio") e "Gastar muito".
+        quit_before: ['Dessa vez, um plano feito pra você', 'Treino e cardápio no seu ritmo. Se sair da rota, é só voltar no dia seguinte.'],
+        money: ['Sem gastar com o que não precisa', 'Comida do dia a dia, suplemento não é obrigatório, e no plano anual sai por centavos por dia.'],
       },
     },
     // Ja tentou antes: os mesmos valores de hoje (first, once_twice, many), so os textos mudam.
@@ -65,6 +66,21 @@ window.TF = window.TF || {};
       button: 'Quero começar também',
     },
     pausaMedidas: 'Anotado, {nome}. Agora suas medidas, sem julgamento.',
+    // 30/11/2026: subtitulo da regua do peso (no lugar da pausa das medidas) e a regua abrindo no peso tipico.
+    pesoSub: 'Sem julgamento: é só o ponto de partida. Não tem problema em estimar.',
+    // Nivel e tempo de treino na mesma tela (os dois valores gravados como antes).
+    nivelTempo: { title: 'Qual é o seu nível de treino?', experiencia: 'Há quanto tempo você treina?' },
+    duracaoCurta: 'Para começar, recomendamos 30 min. Dá pra aumentar depois.',
+    // Previsao sem meta de peso (definir, saude, gestacao/amamentacao): um resumo sem prazo no lugar do grafico.
+    semPrazo: { definir: 'Você vai acompanhar sua carga, suas medidas e sua rotina toda semana.', outros: 'Você vai acompanhar seu treino, sua alimentação e sua rotina toda semana.' },
+    // "Definir o corpo": nunca "manter" (calorias e resumo).
+    definir: { metaCal: 'Para definir o corpo', explica: 'Para definir, você come na medida do seu gasto e o treino faz o trabalho.', resumo: 'Definir o corpo com mais disposição' },
+    // Preco (cartoes com o total grande e o valor por dia pequeno embaixo; renovacao com o valor).
+    preco: { equivale: 'equivale a {valor} por dia', parcelas: 'ou em até 12x no cartão', porAno: 'por ano', porMes: 'por mês', porTri: 'a cada 3 meses',
+      renova: { anual: 'Renova por {valor} por ano. Cancele quando quiser.', mensal: 'Renova por {valor} por mês. Cancele quando quiser.', trimestral: 'Renova por {valor} a cada 3 meses. Cancele quando quiser.' },
+      codigo: 'Depois do pagamento, o código para entrar no app chega no seu e-mail e no WhatsApp.' },
+    // "Nunca mais" do preco para quem treina em casa ou sem equipamento.
+    nuncaCasa: 'Abrir o treino sem saber o que fazer',
     sono: { title: 'E o seu sono, como anda?', subtitle: 'Dormir bem é parte do resultado.', fonte: 'Fonte: Lamon e colegas, 2021 (uma noite sem dormir reduziu a construção de músculo).' },
     pausaNivel: { beginner: 'Seu treino começa no seu nível e sobe com você.', outros: 'Ótimo, já sabemos por onde começar.' },
     // No lugar do "voce sabia" do treino, depois de "Dias".
@@ -90,7 +106,7 @@ window.TF = window.TF || {};
       cardapio: 'Montando seu cardápio...', metas: 'Calculando suas metas de alimentação...',
       data: 'Calculando sua data prevista...', dia: 'Organizando o seu dia...',
       pronto: 'Seu plano vai direto pro app no seu celular',
-      imgs: { treino: 'assets/app/treino.webp', cardapio: 'assets/app/cardapio.webp', nutricao: 'assets/app/nutricao.webp', progresso: 'assets/app/progresso.webp', inicio: 'assets/app/inicio.webp' },
+      imgs: { treinoHomem: 'assets/app/treino_homem.webp', treino: 'assets/app/treino.webp', cardapio: 'assets/app/cardapio.webp', nutricao: 'assets/app/nutricao.webp', progresso: 'assets/app/progresso.webp', inicio: 'assets/app/inicio.webp' },
     },
     // Titulo da tela de preco, pelo objetivo ("{nome}, s..." vira "S..." sem nome).
     tituloPreco: {
@@ -103,7 +119,8 @@ window.TF = window.TF || {};
     // Sem emoji: lesao (pain), doencas (health, so o "Nenhuma"), partes do corpo (focus), numeros (meals, days, duration),
     // fotos (meta_shape) e GIFs dos exercicios (bodyweight, so o "Nenhum ainda"). Toda opcao "Nenhuma/Nenhum/Nao": 🚫.
     emojisTela: {
-      level: { 'Iniciante': '🌱', 'Intermediário': '💪', 'Avançado': '🏆' },
+      // Nivel e tempo de treino na mesma tela (30/11/2026): emojis diferentes nas duas perguntas.
+      level: { 'Iniciante': '🌱', 'Intermediário': '💪', 'Avançado': '🏆', 'Nunca treinei': '🐣', 'Menos de 6 meses': '🌿', 'De 6 meses a 2 anos': '📈', 'Mais de 2 anos': '🔥' },
       experience: { 'Nunca treinei': '🌱', 'Menos de 6 meses': '🌿', 'De 6 meses a 2 anos': '💪', 'Mais de 2 anos': '🏆' },
       equipment: { 'Academia completa': '🏋️', 'Academia pequena ou de condomínio': '🏢', 'Em casa, com halteres ou elásticos': '🏠', 'Sem equipamento, só com o peso do corpo': '🤸' },
       bodyweight: { 'Nenhum ainda': '🚫' },
@@ -221,7 +238,8 @@ window.TF = window.TF || {};
   TF.passosV3 = (a) => {
     // 30/11/2026: o sexo e perguntado na capa (tela 1, app.js); a meta de shape vem logo depois do objetivo, so para Mulher
     // ou Homem (pula com "Prefiro nao informar"). A pergunta "Como voce se identifica?" nao aparece mais no meio do v3.
-    const shape = { id: 'meta_shape', code: '4S', section: 'objetivo', skip: (x) => x.gender !== 'female' && x.gender !== 'male' };
+    // 30/11/2026: tambem pula para quem escolheu "Melhorar minha saude".
+    const shape = { id: 'meta_shape', code: '4S', section: 'objetivo', skip: (x) => (x.gender !== 'female' && x.gender !== 'male') || x.goal === 'improve_health' };
     const comidaPrimeiro = !!a && a.mainDifficulty === 'food';
     const s = (id, code, section, skip) => (skip ? { id, code, section, skip } : { id, code, section });
     const objetivo = [
@@ -233,20 +251,22 @@ window.TF = window.TF || {};
       s('acquisition', '14A', 'objetivo', () => !!(TF.utm && TF.utm.utm_source)),
     ];
     const corpo = [
-      s('birth_date', '7', 'corpo'), s('pausa_medidas', '7P', 'corpo'),
+      // 30/11/2026: sem as telas de passagem (pausa_medidas, pausa_nivel, pausa_alimentos e espelho_saude); a frase de
+      // cada uma vira o subtitulo da pergunta seguinte (app.js, notaV3). Nivel e tempo de treino numa tela so (level).
+      s('birth_date', '7', 'corpo'),
       s('height', '8', 'corpo'), s('weight', '9', 'corpo'),
       s('target_weight', '10', 'corpo', (x) => x.goal === 'maintain_weight' || TF.isNoDeficitPhase(x)),
       s('pace', '11', 'corpo', (x) => !TF.hasWeightChange(x)),
       s('projection', '12', 'corpo'), s('activity', '15', 'corpo'), s('sleep', '16', 'corpo'),
     ];
     const treino = [
-      s('level', '17', 'treino'), s('pausa_nivel', '17P', 'treino'), s('experience', '18', 'treino'), s('equipment', '19', 'treino'),
+      s('level', '17', 'treino'), s('equipment', '19', 'treino'),
       s('bodyweight', '20', 'treino'), s('days', '21', 'treino'), s('did_you_know_training', '23', 'treino'), s('duration', '22', 'treino'),
-      s('cardio', '24', 'treino'), s('pain', '25', 'treino'), s('health', '26', 'treino'), s('espelho_saude', '26P', 'treino'),
+      s('cardio', '24', 'treino'), s('pain', '25', 'treino'), s('health', '26', 'treino'),
       s('focus', '27', 'treino'), s('plan_setup', '28', 'treino'), s('training_summary', '29', 'treino'),
     ];
     const ponte = s('ponte_alimentacao', '29P', 'alimentacao', (x) => x.mainDifficulty !== 'food');
-    const perguntasComida = [s('meals', '30', 'alimentacao'), s('diet', '31', 'alimentacao'), s('allergies', '32', 'alimentacao'), s('dislikes', '33', 'alimentacao'), s('pausa_alimentos', '33P', 'alimentacao')];
+    const perguntasComida = [s('meals', '30', 'alimentacao'), s('diet', '31', 'alimentacao'), s('allergies', '32', 'alimentacao'), s('dislikes', '33', 'alimentacao')];
     const resto = (sec) => [s('budget', '39', sec), s('nutritionist', '40', sec), s('supplements', '40A', sec)];
     const metas = (sec) => [s('energy', '41', sec), s('energy_reveal', '41B', sec)];
     const plano = [
@@ -274,10 +294,36 @@ window.TF = window.TF || {};
   TF.sexoEfetivo = (a) => (a && a.gender === 'female' ? 'f' : a && a.gender === 'male' ? 'm' : null);
   // Antes e depois da prova social: mulher, Jessica; homem, Daniel (Antonio se o objetivo for ganhar massa); sem sexo, null
   // (o app.js sorteia, como hoje).
-  TF.pessoaProva = (a) => {
-    const sx = TF.sexoEfetivo(a), id = sx === 'f' ? 'jessica' : sx === 'm' ? (a.goal === 'gain_muscle' ? 'antonio' : 'daniel') : null;
-    return id ? TF.T.beforeAfter.people.find((x) => x.id === id) : null;
+  // 30/11/2026: antes e depois pelo objetivo e pelo sexo (so fotos autorizadas, docs/depoimentos.md). Jessica: ja treinava
+  // e ficou mais definida e com mais musculo; Daniel: emagreceu; Antonio: perdeu gordura e ganhou musculo. Sem exemplo que
+  // combine (mulher que emagreceu; "Prefiro nao informar" com saude), null: a tela mostra so a nota e os depoimentos.
+  // 30/11/2026: Julia (autorizada; docs/depoimentos.md). Emagrecer: antes e depois; definir: o depois e a foto definida.
+  const JULIA = { id: 'julia', name: 'Julia' };
+  const FOTOS = { julia_emagrecer: ['julia-antes', 'julia-depois'], julia_definir: ['julia-depois', 'julia-definir'] };
+  const ANTES_DEPOIS = {
+    f: { lose_weight: 'julia_emagrecer', gain_muscle: 'jessica', maintain_weight: 'julia_definir', improve_health: 'jessica' },
+    m: { lose_weight: 'daniel', gain_muscle: 'antonio', maintain_weight: 'antonio', improve_health: 'daniel' },
+    x: { lose_weight: 'daniel', gain_muscle: 'antonio', maintain_weight: 'jessica' },
   };
+  TF.pessoaProva = (a) => {
+    const id = (ANTES_DEPOIS[TF.sexoEfetivo(a) || 'x'] || {})[a && a.goal];
+    if (!id) return null;
+    const base = FOTOS[id] ? JULIA : TF.T.beforeAfter.people.find((x) => x.id === id);
+    const [antes, depois] = FOTOS[id] || [`${id}-antes`, `${id}-depois`];
+    return base && { ...base, antes: `assets/antes-depois/${antes}.webp`, depois: `assets/antes-depois/${depois}.webp`, julia: !!FOTOS[id] };
+  };
+  // Depoimentos (os 4 autorizados) na ordem que combina com o objetivo, e os do mesmo sexo primeiro. Preco: os 3 primeiros.
+  const ORDEM_DEPOS = {
+    lose_weight: ['Lais M.', 'Caio T.', 'Carol B.', 'Andre C.'], gain_muscle: ['Carol B.', 'Andre C.', 'Caio T.', 'Lais M.'],
+    maintain_weight: ['Carol B.', 'Lais M.', 'Caio T.', 'Andre C.'], improve_health: ['Caio T.', 'Lais M.', 'Andre C.', 'Carol B.'],
+  };
+  const SEXO_DEPO = { 'Carol B.': 'f', 'Lais M.': 'f', 'Caio T.': 'm', 'Andre C.': 'm' };
+  TF.ordemDepoimentos = (a) => {
+    const ordem = ORDEM_DEPOS[a && a.goal] || ORDEM_DEPOS.improve_health;
+    const sx = TF.sexoEfetivo(a);
+    return sx ? [...ordem.filter((n) => SEXO_DEPO[n] === sx), ...ordem.filter((n) => SEXO_DEPO[n] !== sx)] : ordem;
+  };
+  TF.depoimentosV3 = (a) => TF.ordemDepoimentos(a).slice(0, 3);
   // "Como conheceu" pela utm_source (so no v3, que nao pergunta a quem chega com utm_source). Valores de
   // TF.ACQUISITION_OPTIONS: o anuncio da Meta (FB) entra como instagram, o valor de Instagram/Facebook da lista. Nao ha
   // valor de WhatsApp na lista: whatsapp entra como other. Sem correspondencia, other.
@@ -339,21 +385,22 @@ window.TF = window.TF || {};
   // dos 4 autores. O antes e depois sai pelo sexo (TF.pessoaProva); sem sexo, o sorteio de hoje.
   function ProvaSocial() {
     const P = TF.V3.prova;
-    const p = TF.pessoaProva(ui.a()) || beforeAfterPerson();
+    const p = TF.pessoaProva(ui.a());
+    const lista = TF.ordemDepoimentos(ui.a()).map((n) => T.reviewList.find((r) => r.name === n)).filter(Boolean);
     const primeiro = (n) => String(n || '').trim().split(/\s+/)[0];
     paint({
       body: [
         h('p', { class: 'v3-prova-tit', role: 'heading', 'aria-level': '1' }, P.titulo),
         header(P.title),
-        h('div', { class: 'card v3-ad' },
-          h('div', { class: 'photos' }, h('img', { src: `assets/antes-depois/${p.id}-antes.webp`, alt: `${primeiro(p.name)}, antes` }), h('i'), h('img', { src: `assets/antes-depois/${p.id}-depois.webp`, alt: `${primeiro(p.name)}, depois` })),
+        p && h('div', { class: 'card v3-ad' },
+          h('div', { class: `photos${p.julia ? ' fotos-altas' : ''}` }, h('img', { src: p.antes, alt: `${primeiro(p.name)}, antes` }), h('i'), h('img', { src: p.depois, alt: `${primeiro(p.name)}, depois` })),
           h('div', { class: 'who' },
-            h('div', { class: 'name-row' }, h('div', { class: 'name-group' }, h('b', null, primeiro(p.name)), icon('checkmark-circle', 18, C.verified)), h('span', null, `· ${p.city}, ${p.uf}`)),
+            h('div', { class: 'name-row' }, h('div', { class: 'name-group' }, h('b', null, primeiro(p.name)), icon('checkmark-circle', 18, C.verified)), p.city && h('span', null, `· ${p.city}, ${p.uf}`)),
             caption(T.beforeAfter.disclaimer, 'disclaimer'))),
         h('div', { class: 'v3-selo' }, seloNota(P)),
         // Fileira com as fotos dos autores dos depoimentos (autorizacao de imagem registrada em docs/depoimentos.md).
-        h('div', { class: 'v3-fotos', 'aria-hidden': 'true' }, T.reviewList.map((r) => h('img', { src: r.photo, alt: '', width: 48, height: 48, decoding: 'async' }))),
-        h('div', { class: 'reviews gap12' }, T.reviewList.map((r) => h('div', { class: 'card' },
+        h('div', { class: 'v3-fotos', 'aria-hidden': 'true' }, lista.map((r) => h('img', { src: r.photo, alt: '', width: 48, height: 48, decoding: 'async' }))),
+        h('div', { class: 'reviews gap12' }, lista.map((r) => h('div', { class: 'card' },
           h('div', { class: 'rev-head' }, h('div', { class: 'rev-who' }, h('div', { class: 'rev-name' }, primeiro(r.name)), stars(13))),
           h('p', { class: 'rev-txt' }, `"${r.text}"`)))),
       ],
@@ -453,9 +500,10 @@ window.TF = window.TF || {};
     const treinoAuto = !a.planSetupChoice || a.planSetupChoice === 'ai';
     const comidaAuto = ((TF.mealSetupOf && TF.mealSetupOf(a)) ?? 'auto') === 'auto';
     const temData = TF.hasWeightChange(a) && a.targetWeightKg != null && !!a.targetDate;
+    const imgTreino = a.gender === 'male' ? I.treinoHomem : I.treino; // homem: sem o print de "Gluteos e pernas"
     const etapas = [
-      [treinoAuto ? M.treino : M.treinoProprio, I.treino],
-      ...(lesao ? [[M.adapta.replace('{x}', lesao), I.treino]] : []),
+      [treinoAuto ? M.treino : M.treinoProprio, imgTreino],
+      ...(lesao ? [[M.adapta.replace('{x}', lesao), imgTreino]] : []),
       [comidaAuto ? M.cardapio : M.metas, comidaAuto ? I.cardapio : I.nutricao],
       [temData ? M.data : M.dia, I.progresso],
     ];
