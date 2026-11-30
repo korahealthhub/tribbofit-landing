@@ -114,10 +114,12 @@
   }
   function iniciaVariante() {
     if (SORTEIO) {
+      // Erro de rede ou pedido cortado (inclusive por recarga da pagina) nao decide nem grava nada (30/11/2026): so a espera
+      // de 0,8 s depois do toque no objetivo grava v2_timeout (no next()). Sem toque, nada fica guardado.
       pedidoFlag().then((d) => {
-        if (!d || d.errorsWhileComputingFlags) { fimVariante('v2_timeout', true); return; }
+        if (!d || d.errorsWhileComputingFlags) return;
         const f = d.flags && d.flags.quiz_v3;
-        if (f && f.enabled) carregaV3().then(() => fimVariante('v3', true), () => fimVariante('v2_timeout', true));
+        if (f && f.enabled) carregaV3().then(() => fimVariante('v3', true), () => { /* v3.js nao chegou: o limite decide */ });
         else fimVariante('control', true);
       });
     } else if (VARIANTE === 'v3') {
