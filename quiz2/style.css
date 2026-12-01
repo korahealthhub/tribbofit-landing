@@ -1095,6 +1095,8 @@ html.entrada-obj.tela1-b #pre-obj { display: none; }
 html.entrada-obj.tela1-b #pre-capa { display: block; }
 .capa-tit { font-size: 26px; line-height: 31px; }
 .capa-sub { margin-top: 8px; font-size: 16px; line-height: 22px; color: var(--t2); }
+/* 01/12/2026: o subtitulo mais longo cabe em 2 linhas em 360 px (capa sem rolar). */
+@media (max-width: 380px) { .capa-sub { font-size: 14.5px; line-height: 20px; letter-spacing: -0.01em; } }
 .capa-itens { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .capa-itens li { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; line-height: 20px; color: var(--t1); }
 .capa-n { margin-left: 1px; font-size: 10px; font-weight: 600; line-height: 0; color: var(--t3); }
