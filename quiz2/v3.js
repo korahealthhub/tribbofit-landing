@@ -62,7 +62,7 @@ window.TF = window.TF || {};
       // Igual ao rodape da tela 1 nova (TF.TELA1B.selo): App Store 4,87 e Google Play 5,00 (store_stats, 29/11/2026), as duas a partir de 4,9.
       nota: '4,9', notaTxt: 'App Store e Google Play', notaAlt: 'Nota 4,9 de 5 na App Store e no Google Play',
       // 6.298 contas no Supabase em 29/11/2026.
-      title: 'Mais de 6 mil pessoas já criaram conta', // 30/11/2026: sem "no Tribbo Fit" (3 linhas em 360)
+      title: 'Mais de 6 mil pessoas já começaram com o Tribbo Fit', // 01/12/2026 (o mesmo texto da tela de avaliacoes do control)
       button: 'Quero começar também',
     },
     pausaMedidas: 'Anotado, {nome}. Agora suas medidas, sem julgamento.',
@@ -76,9 +76,38 @@ window.TF = window.TF || {};
     // "Definir o corpo": nunca "manter" (calorias e resumo).
     definir: { metaCal: 'Para definir o corpo', explica: 'Para definir, você come na medida do seu gasto e o treino faz o trabalho.', resumo: 'Definir o corpo com mais disposição' },
     // Preco (cartoes com o total grande e o valor por dia pequeno embaixo; renovacao com o valor).
-    preco: { equivale: 'equivale a {valor} por dia', parcelas: 'ou em até 12x no cartão', porAno: 'por ano', porMes: 'por mês', porTri: 'a cada 3 meses',
+    // 01/12/2026: dor e condicoes de saude numa tela so; agua com a meta e a dica.
+    saude: { title: 'Tem dor, lesão ou condição de saúde?', subtitle: 'Pode marcar mais de uma.', nenhuma: 'Nenhuma', dor: 'Sinto dor ou tenho lesão', condicoes: 'Alguma dessas situações se aplica a você hoje?' },
+    agua: { meta: 'Sua meta: {l} L por dia', dica: 'Comece com o que você já bebe e aumente aos poucos até lá.' },
+    // Parcela do anual de R$ 129,90 (checkout 3apmxus): 12x de R$ 13,32.
+    preco: { parcelasNovo: 'ou 12x de R$ 13,32 no cartão (total R$ 159,84)', equivale: 'equivale a {valor} por dia', parcelas: 'ou em até 12x no cartão', porAno: 'por ano', porMes: 'por mês', porTri: 'a cada 3 meses',
       renova: { anual: 'Renova por {valor} por ano. Cancele quando quiser.', mensal: 'Renova por {valor} por mês. Cancele quando quiser.', trimestral: 'Renova por {valor} a cada 3 meses. Cancele quando quiser.' },
       codigo: 'Depois do pagamento, o código para entrar no app chega no seu e-mail e no WhatsApp.' },
+    // Persuasao no preco e no "Tudo pronto" (01/12/2026, resultados/PERSUASAO.md). Sem escassez, sem resultado com prazo
+    // (a data e sempre "Previsao"), sem prova inventada: so o plano da pessoa, o que ela faz no app e os casos autorizados.
+    fim: {
+      plano: '{nome}: treino de {min} min, {dias}x por semana {local}, e {comida}.', planoPrefixo: 'Seu plano', local: { academia: 'na academia', casa: 'em casa' },
+      cardapio: 'cardápio com {itens}', semCardapio: 'a meta de cada refeição',
+      previsao: 'Previsão: {kg} kg em {mes}, no ritmo que você escolheu.',
+      porqueTitulo: 'Por que desta vez é diferente',
+      // Pela dificuldade da tela 4A (main_difficulty). {voce}: "Carla, você" ou "Você".
+      porque: {
+        consistency: '{voce} contou que o difícil é não desistir no meio. Por isso seu plano não exige perfeição: saiu da rota, abre o app e segue dali. Você não perde o que já fez, e o app te lembra todo dia.',
+        training: '{voce} contou que o difícil é treinar. Seu treino já vem pronto, com cada exercício demonstrado e a carga da última vez. É só abrir e seguir.',
+        food: '{voce} contou que o difícil é a alimentação. Seu cardápio já vem pronto, com {comida} do dia a dia, e se não gostar de algo, troca mantendo as calorias.',
+        both: '{voce} contou que o difícil é treino e alimentação juntos. No seu plano um ajusta o outro, no mesmo app, com lembretes na hora certa.',
+      },
+      comidaBarata: 'comida barata', comidaComum: 'comida',
+      casoTitulo: '{nome} começou assim.', casoNota: 'Com autorização. Resultados individuais variam.',
+      // So o que a pessoa vai fazer no app (treino do dia com a demonstracao, cardapio, registro, lembretes e check-in).
+      seteTitulo: 'Seus primeiros 7 dias',
+      seteCodigo: 'Depois do pagamento, o código chega no seu e-mail e no WhatsApp, e seu plano já está no app.',
+      seteDia1: 'Dia 1: você abre o Treino A, com a demonstração de cada exercício.', seteDia1Proprio: 'Dia 1: você monta ou importa o seu treino no app.',
+      seteSemana: 'Na semana: {dias} treinos de {min} min {local} e {comida}.', seteComida: 'o seu cardápio, refeição por refeição', seteMetas: 'a meta de cada refeição',
+      seteTodoDia: 'Todo dia: um check-in rápido, o registro das refeições e os lembretes na hora certa.',
+      garantia: '7 dias de garantia: se não gostar, devolvemos seu dinheiro.', pagamento: 'Pix ou cartão · Pagamento seguro',
+      whatsapp: 'Dúvida? Fale comigo no WhatsApp, Roberto, fundador',
+    },
     // "Nunca mais" do preco para quem treina em casa ou sem equipamento.
     nuncaCasa: 'Abrir o treino sem saber o que fazer',
     sono: { title: 'E o seu sono, como anda?', subtitle: 'Dormir bem é parte do resultado.', fonte: 'Fonte: Lamon e colegas, 2021 (uma noite sem dormir reduziu a construção de músculo).' },
@@ -128,6 +157,7 @@ window.TF = window.TF || {};
       pace: { 'Tranquilo': '🐢', 'Moderado': '🚶', 'Acelerado': '🏃', 'Escolher minha data': '📅' },
       cardio: { 'Não faço': '🚫', 'Às vezes': '🚶', 'Regularmente': '🏃' },
       health: { 'Nenhuma': '🚫' },
+      pain: { 'Nenhuma': '🚫' },
       plan_setup: { 'Monte para mim': '✨', 'Quero montar do meu jeito': '✍️', 'Já tenho o treino do meu personal': '📄' },
       diet: { 'Como de tudo': '🍽️', 'Vegetariana': '🥗', 'Vegana': '🌿', 'Pescetariana': '🐟' },
       allergies: { 'Nenhuma': '🚫', 'Lactose': '🥛', 'Glúten': '🌾', 'Ovo': '🥚', 'Frutos do mar': '🦐', 'Amendoim e castanhas': '🥜' },
@@ -262,7 +292,7 @@ window.TF = window.TF || {};
     const treino = [
       s('level', '17', 'treino'), s('equipment', '19', 'treino'),
       s('bodyweight', '20', 'treino'), s('days', '21', 'treino'), s('did_you_know_training', '23', 'treino'), s('duration', '22', 'treino'),
-      s('cardio', '24', 'treino'), s('pain', '25', 'treino'), s('health', '26', 'treino'),
+      s('cardio', '24', 'treino'), s('pain', '25', 'treino'), // 01/12/2026: dor e saude na mesma tela (pain)
       s('focus', '27', 'treino'), s('plan_setup', '28', 'treino'), s('training_summary', '29', 'treino'),
     ];
     const ponte = s('ponte_alimentacao', '29P', 'alimentacao', (x) => x.mainDifficulty !== 'food');
@@ -321,9 +351,12 @@ window.TF = window.TF || {};
   TF.ordemDepoimentos = (a) => {
     const ordem = ORDEM_DEPOS[a && a.goal] || ORDEM_DEPOS.improve_health;
     const sx = TF.sexoEfetivo(a);
-    return sx ? [...ordem.filter((n) => SEXO_DEPO[n] === sx), ...ordem.filter((n) => SEXO_DEPO[n] !== sx)] : ordem;
+    const lista = (sx ? [...ordem.filter((n) => SEXO_DEPO[n] === sx), ...ordem.filter((n) => SEXO_DEPO[n] !== sx)] : ordem);
+    return lista.filter((n) => n !== 'Andre C.'); // 01/12/2026: sem o Andre
   };
-  TF.depoimentosV3 = (a) => TF.ordemDepoimentos(a).slice(0, 3);
+  // Preco (01/12/2026): Caio primeiro (a frase sobre manter a rotina), Lais depois, Carol so para quem treina em academia;
+  // Andre fora. Na prova social, a mesma regra de antes sem o Andre.
+  TF.depoimentosV3 = (a) => ['Caio T.', 'Lais M.', ...(a && (a.equipment === 'full_gym' || a.equipment === 'small_gym') ? ['Carol B.'] : [])];
   // "Como conheceu" pela utm_source (so no v3, que nao pergunta a quem chega com utm_source). Valores de
   // TF.ACQUISITION_OPTIONS: o anuncio da Meta (FB) entra como instagram, o valor de Instagram/Facebook da lista. Nao ha
   // valor de WhatsApp na lista: whatsapp entra como other. Sem correspondencia, other.
@@ -390,8 +423,9 @@ window.TF = window.TF || {};
     const primeiro = (n) => String(n || '').trim().split(/\s+/)[0];
     paint({
       body: [
-        h('p', { class: 'v3-prova-tit', role: 'heading', 'aria-level': '1' }, P.titulo),
-        header(P.title),
+        // 01/12/2026: o titulo novo ("Mais de 6 mil pessoas ja comecaram com o Tribbo Fit") daria 3 linhas no balao em 360;
+        // fica como o titulo da tela, sem o balao.
+        h('h1', { class: 'v3-prova-tit', tabindex: '-1' }, P.title),
         p && h('div', { class: 'card v3-ad' },
           h('div', { class: `photos${p.julia ? ' fotos-altas' : ''}` }, h('img', { src: p.antes, alt: `${primeiro(p.name)}, antes` }), h('i'), h('img', { src: p.depois, alt: `${primeiro(p.name)}, depois` })),
           h('div', { class: 'who' },

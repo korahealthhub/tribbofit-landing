@@ -1173,18 +1173,31 @@ const SEM_NO_CONDOMINIO = ['Leg press', 'Puxada na frente', 'Cadeira flexora'];
 // Em casa ou sem equipamento (so v3): exercicios comuns que nao precisam de nada, nesta ordem, so os que tem GIF na base
 // (exercicios.js). A prancha simples nao tem GIF equivalente e fica de fora.
 const SO_CORPO = [
-  { nome: 'Agachamento livre (peso do corpo)', evita: ['knee', 'hip'] },
-  { nome: 'Afundo (peso do corpo)', evita: ['knee', 'hip'] },
-  { nome: 'Ponte de glúteos', evita: ['lower_back'] },
-  { nome: 'Flexão de braço inclinada', evita: ['shoulder'] },
-  { nome: 'Abdominal no chão', evita: ['lower_back'] },
-  { nome: 'Polichinelo', evita: ['knee'] },
-  { nome: 'Elevação de panturrilha em pé', evita: [] },
+  { nome: 'Agachamento livre (peso do corpo)', evita: ['knee', 'hip'], regiao: 'legs' },
+  { nome: 'Afundo (peso do corpo)', evita: ['knee', 'hip'], regiao: 'legs' },
+  { nome: 'Ponte de glúteos', evita: ['lower_back'], regiao: 'legs' },
+  { nome: 'Flexão de braço inclinada', evita: ['shoulder'], regiao: 'chest' },
+  { nome: 'Abdominal no chão', evita: ['lower_back'], regiao: 'core' },
+  { nome: 'Polichinelo', evita: ['knee'], regiao: 'cardio' },
+  { nome: 'Elevação de panturrilha em pé', evita: [], regiao: 'legs' },
 ];
+// opts.foco (so o quiz v3, 01/12/2026): com foco marcado na tela 27, a previa abre num treino desse foco (ex.: "Pernas e
+// gluteos"), com os exercicios da regiao primeiro e compativeis com o local; completa com o resto se faltar.
+const FOCO_PREVIA = {
+  // extras: mais exercicios da regiao (com GIF), antes de completar com outros grupos.
+  glutes_legs: { label: 'Pernas e glúteos', ordem: ['legs', 'legs', 'legs'], extras: ['Agachamento com halteres', 'Levantamento terra romeno com halteres', 'Afundo (peso do corpo)', 'Elevação de panturrilha em pé'], corpo: ['legs'] },
+  chest_triceps: { label: 'Peito e tríceps', ordem: ['chest', 'chest', 'shoulders'], extras: ['Flexão de braço', 'Crucifixo com halteres'], corpo: ['chest'] },
+  back_biceps: { label: 'Costas e bíceps', ordem: ['back', 'back'], extras: ['Remada unilateral com halter', 'Remada curvada com halteres'], corpo: ['back'] },
+  shoulders_arms: { label: 'Ombros e braços', ordem: ['shoulders', 'chest', 'back'], extras: ['Prancha com toque no ombro', 'Flexão de braço'], corpo: ['chest'] },
+  core: { label: 'Abdômen', ordem: ['core'], extras: ['Abdominal no chão', 'Prancha com toque no ombro'], corpo: ['core'] },
+};
 function localPreview(a, opts = {}) {
   const level = a.fitnessLevel;
   const week = weeklyTemplateLocal(a.workoutDays, level);
-  const slot = week.find((s) => s.focus !== 'conditioning') ?? week[0];
+  const focoCod = opts.foco ? (a.muscleFocus || []).find((f) => FOCO_PREVIA[f]) : null;
+  const foco = focoCod ? FOCO_PREVIA[focoCod] : null;
+  const slot0 = week.find((s) => s.focus !== 'conditioning') ?? week[0];
+  const slot = foco ? { ...slot0, label: foco.label } : slot0;
   const kind = opts.porLocal
     ? (a.equipment === 'bodyweight' || a.equipment === 'home' ? 'body' : 'gym')
     : (a.equipment === 'bodyweight' ? 'body' : a.equipment === 'home' ? 'home' : 'gym');
@@ -1195,14 +1208,33 @@ function localPreview(a, opts = {}) {
   const exercises = [];
   if (opts.porLocal && kind === 'body') {
     const temGif = (n) => !TF.gifDe || !!TF.gifDe(n);
-    for (const e of SO_CORPO) {
+    const lista = foco ? [...SO_CORPO.filter((e) => foco.corpo.includes(e.regiao)), ...SO_CORPO.filter((e) => !foco.corpo.includes(e.regiao))] : SO_CORPO;
+    for (const e of lista) {
       if (exercises.length >= count) break;
       if (!temGif(e.nome) || e.evita.some((r) => pain.includes(r))) continue;
       exercises.push({ id: e.nome, name: e.nome, sets: level === 'advanced' ? 4 : 3, reps: level === 'advanced' ? '12 a 15' : '10 a 12' });
     }
-    return { week, session: { letter: slot.letter, label: slot.label, minutes: a.workoutDuration ?? 45 }, exercises };
+    // Sem 2 exercicios da regiao do foco so com o corpo (costas, por exemplo), o treino fica com o nome de antes.
+    const daRegiao = foco ? SO_CORPO.filter((e) => foco.corpo.includes(e.regiao) && exercises.some((x) => x.name === e.nome)).length : 0;
+    return { week, session: { letter: slot.letter, label: daRegiao >= 2 ? slot.label : slot0.label, minutes: a.workoutDuration ?? 45 }, exercises };
   }
-  for (const group of ORDER[slot.focus] ?? ORDER.full) {
+  const grupos = foco ? [...foco.ordem, ...(ORDER[slot0.focus] ?? ORDER.full)] : (ORDER[slot.focus] ?? ORDER.full);
+  // Evita dos extras do foco pela regiao (como o POOL): joelho e quadril nas pernas, ombro no peito, lombar nas costas e no abdomen.
+  const EVITA_EXTRA = { 'Agachamento com halteres': ['knee', 'hip'], 'Levantamento terra romeno com halteres': ['lower_back'], 'Afundo (peso do corpo)': ['knee', 'hip'],
+    'Flexão de braço': ['shoulder'], 'Crucifixo com halteres': ['shoulder'], 'Remada curvada com halteres': ['lower_back'], 'Prancha com toque no ombro': ['shoulder'], 'Abdominal no chão': ['lower_back'] };
+  for (let gi = 0; gi < grupos.length; gi++) {
+    const group = grupos[gi];
+    if (exercises.length >= count) break;
+    // Depois dos grupos do foco: os extras da regiao, antes de completar com o resto.
+    if (foco && gi === foco.ordem.length) {
+      for (const n of foco.extras) {
+        if (exercises.length >= count) break;
+        if (used.has(n) || (TF.gifDe && !TF.gifDe(n)) || (EVITA_EXTRA[n] || []).some((r) => pain.includes(r))) continue;
+        used.add(n);
+        exercises.push({ id: n, name: n, sets: level === 'advanced' ? 4 : 3, reps: level === 'advanced' ? '8 a 10' : '10 a 12' });
+      }
+      if (exercises.length >= count) break;
+    }
     const ex = POOL[group].find((e) => !used.has(nome(e)) && !e.evita.some((r) => pain.includes(r)));
     if (!ex) continue;
     used.add(nome(ex));

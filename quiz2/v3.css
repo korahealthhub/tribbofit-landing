@@ -130,3 +130,17 @@
 .fx-plano.fx-v3total .fx-plano-txt span.fx-total { font-size: 12.5px; line-height: 1.4; }
 @media (max-width: 380px) { .fx-plano.fx-v3total .fx-plano-preco b.fx-grande { font-size: 22px; } }
 .photos.fotos-altas img { object-position: center 30%; } /* Julia: fotos em 9:16, o corte 3:4 mais para cima (rosto e corpo) */
+/* 01/12/2026: meta de agua em texto (sem copos) e a tela de dor e saude. */
+.reveal-num.v3-agua { font-size: 21px; line-height: 27px; }
+@media (max-width: 380px) { .reveal-num.v3-agua { font-size: 18px; line-height: 24px; } }
+/* Preco e "Tudo pronto" (01/12/2026): o plano dela no topo, garantia e WhatsApp colados no botao, o caso e os 7 dias. */
+.fx-plano-dela { margin: 4px 0 0; font-size: 13.5px; line-height: 19px; color: var(--fx-t2, #5F6B69); text-align: center; text-wrap: balance; }
+.fx-garantia-linha { margin: 2px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--fx-txt, #121417); text-align: center; text-wrap: balance; }
+.fx-caso { display: flex; flex-direction: column; gap: 10px; }
+.fx-caso-fotos { max-width: 260px; align-self: center; width: 100%; }
+.fx-caso-nota { margin: 0; text-align: center; }
+.fx-sete-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fx-sete-lista li { position: relative; padding-left: 20px; font-size: 14.5px; line-height: 20px; color: var(--fx-txt, #121417); }
+.fx-sete-lista li::before { content: ''; position: absolute; left: 4px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--fx-roxo, #5B34D6); }
+.fx-cta .fx-fundador { text-align: center; text-wrap: balance; }
+@media (max-width: 380px) { .fx-plano-dela { font-size: 12.5px; line-height: 18px; } }

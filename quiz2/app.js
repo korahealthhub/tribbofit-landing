@@ -127,7 +127,7 @@
       // v3 de 29/11 parado na pergunta do sexo (que agora e a capa): reabre na capa (sem sexo) ou na tela seguinte ao objetivo.
       if (d.tela === 'gender' && window.TF_VARIANTE === 'v3') d.tela = d.a && d.a.gender ? 'meta_shape' : 'capa';
       // 30/11/2026: telas que sairam do v3 reabrem na pergunta que veio no lugar (a tela antes de cada uma ja foi respondida).
-      const SAIU_V3 = { pausa_medidas: 'height', pausa_nivel: 'level', experience: 'level', espelho_saude: 'focus', pausa_alimentos: 'dislikes', o_que_muda: 'plan_summary' };
+      const SAIU_V3 = { health: 'pain', pausa_medidas: 'height', pausa_nivel: 'level', experience: 'level', espelho_saude: 'focus', pausa_alimentos: 'dislikes', o_que_muda: 'plan_summary' };
       if (window.TF_VARIANTE === 'v3' && SAIU_V3[d.tela]) d.tela = SAIU_V3[d.tela];
       if ((d.tela === PRIMEIRA && !(PRIMEIRA === 'capa' && d.a && d.a.goal)) || indice(d.tela) < 0 || indice(d.tela) >= indice('lead_form')) return null;
       return d;
@@ -224,7 +224,7 @@
   // Quiz v3 (29/11/2026): o texto inteiro ja montado no tamanho final, com as quebras de linha definitivas e as letras
   // invisiveis, que aparecem no proprio lugar, da esquerda para a direita (34 ms por letra). Nada muda de posicao.
   // Tocar em qualquer lugar da tela mostra tudo; com "reduzir movimento", a frase aparece inteira (v3.css, .lt).
-  const MS_V3 = 34;
+  const MS_V3 = 20; // 01/12/2026: era 34 ms
   function digitaNoLugar(el, texto, fim) {
     let i = 0, acabou = false;
     const letras = Array.from(texto, (c) => { const s = document.createElement('span'); s.className = 'lt'; s.textContent = c; return s; });
@@ -291,7 +291,11 @@
     const ant = TF.prevStep(current, a);
     if (!ant) return null;
     if (ant.id === 'level' && current === 'equipment') return a.fitnessLevel === 'beginner' ? TF.V3.pausaNivel.beginner : TF.V3.pausaNivel.outros;
-    if (ant.id === 'health' && current === 'focus') return comNomeV3(TF.V3.espelhoSaude.join(' '));
+    // So para quem marcou alguma dor ou condicao de saude (01/12/2026). No v3, dor e saude sao a tela "pain".
+    if ((ant.id === 'health' || ant.id === 'pain') && current === 'focus') {
+      const marcou = (a.hasPain && a.injuries.length > 0) || a.conditions.some((c) => c !== 'none');
+      return marcou ? comNomeV3(TF.V3.espelhoSaude.join(' ')) : null;
+    }
     if (ant.id === 'dislikes') return textoPausaAlimentos();
     return null;
   }
@@ -1465,8 +1469,10 @@
           mode === 'weekend' && tipSlot,
           textLink(T.sleep.custom, () => setMode('custom', a.sleepSchedules)),
         ];
+        // v3 (01/12/2026): so o horario de dormir e de acordar (sem "fim de semana diferente" e "personalizar por dia").
+        if (V3()) rest = rest[0];
       }
-      paint({ body: [V3() ? header(TF.V3.sono.title, TF.V3.sono.subtitle) : header(T.sleep.title), goalCard, rest, V3() && caption(TF.V3.sono.fonte, 'gap16')], footer: [primary('Continuar', () => next())] });
+      paint({ body: [V3() ? header(TF.V3.sono.title, TF.V3.sono.subtitle) : header(T.sleep.title), goalCard, rest, !V3() && null], footer: [primary('Continuar', () => next())] });
     };
     draw();
   }
@@ -1617,6 +1623,7 @@
   }
 
   function Pain() {
+    if (V3()) { SaudeV3(); return; }
     const toggleRegion = (c) => { a.injuries = a.injuries.includes(c) ? a.injuries.filter((r) => r !== c) : [...a.injuries, c]; };
     const draw = () => {
       const ok = a.hasPain === false || (a.hasPain === true && a.injuries.length > 0);
@@ -1644,6 +1651,65 @@
     draw();
   }
 
+  // Quiz v3 (01/12/2026): dor e condicoes de saude na mesma tela, com "Nenhuma" em cima. Grava como antes: hasPain (true
+  // so com "Sinto dor ou tenho lesao"), injuries e injuryNote (as regioes, como na tela da dor) e conditions (as condicoes
+  // marcadas; sem nenhuma marcada, ['none'], o mesmo valor do "Nenhuma" da tela de saude).
+  function SaudeV3() {
+    const S3 = TF.V3.saude;
+    const idade = idadeV3();
+    const semGestacao = a.gender === 'male' || (idade != null && idade > 50);
+    const codigos = semGestacao ? TF.HEALTH_CONDITION_CODES.filter((c) => c !== 'pregnant' && c !== 'breastfeeding') : TF.HEALTH_CONDITION_CODES;
+    if (semGestacao) a.conditions = a.conditions.filter((c) => c !== 'pregnant' && c !== 'breastfeeding');
+    const toggleRegion = (c) => { a.injuries = a.injuries.includes(c) ? a.injuries.filter((r) => r !== c) : [...a.injuries, c]; };
+    const nenhuma = () => a.hasPain === false && a.conditions.length === 1 && a.conditions[0] === 'none';
+    const draw = () => {
+      const conds = a.conditions.filter((c) => c !== 'none');
+      const ok = nenhuma() || ((a.hasPain === true ? a.injuries.length > 0 : true) && (a.hasPain === true || conds.length > 0));
+      const note = conditionsNote(a.conditions, a.goal);
+      paint({
+        body: [
+          header(S3.title, S3.subtitle),
+          opts([
+            optionCard({ label: S3.nenhuma, multi: true, selected: nenhuma(), onPress: () => { a.hasPain = false; a.injuries = []; a.injuryNote = ''; a.conditions = ['none']; draw(); } }),
+            optionCard({ label: S3.dor, multi: true, selected: a.hasPain === true, onPress: () => {
+              if (a.hasPain === true) { a.hasPain = null; a.injuries = []; a.injuryNote = ''; } else { a.hasPain = true; }
+              a.conditions = a.conditions.filter((c) => c !== 'none'); draw();
+            } }),
+          ]),
+          a.hasPain === true && h('div', { class: 'sub-q' },
+            h('p', { class: 'sub-title' }, T.pain.where),
+            h('div', { class: 'compact-grid' }, TF.INJURY_CODES.map((c) => compact({
+              label: TF.restrictionLabel(c), mci: iconOf('injury', c), selected: a.injuries.includes(c),
+              onPress: () => { const adding = !a.injuries.includes(c); toggleRegion(c); draw(); if (adding && c === 'other') scrollToEnd(); },
+            }))),
+            bodyMap({ map: TF.INJURY_BODY_MAP, selected: a.injuries, highlight: C.bodyInjury, onToggle: (c) => { toggleRegion(c); draw(); } }),
+            a.injuries.includes('other') && h('input', { class: 'input note-input', style: { marginTop: 0 }, type: 'text', maxlength: 80, value: a.injuryNote, placeholder: T.pain.placeholder, 'aria-label': 'Outra dor ou lesão, em poucas palavras', oninput: (e) => { a.injuryNote = e.target.value.slice(0, 80); } }),
+            a.injuries.length > 0 && reactionCard('pain', T.pain.reaction, 'bandage-outline')),
+          h('p', { class: 'v3-pergunta2' }, S3.condicoes),
+          opts(codigos.map((c) => optionCard({
+            label: TF.restrictionLabel(c), multi: true, selected: a.conditions.includes(c),
+            onPress: () => {
+              if (a.hasPain === false && !a.injuries.length && nenhuma()) a.hasPain = null;
+              const nextList = TF.toggleExclusive(a.conditions.filter((x) => x !== 'none'), c);
+              const newlySerious = nextList.some((x) => TF.isSeriousCondition(x) && !a.conditions.includes(x));
+              a.conditions = nextList;
+              draw();
+              if (newlySerious) {
+                shellSheet({ ic: 'medkit-outline', title: T.sheets.ackTitle, body: T.sheets.ackBody, actions: (close) => primary(T.sheets.ackButton, () => { close(); a.healthClearanceAckAt = new Date().toISOString(); }) });
+              }
+            },
+          }))),
+          note && h('div', { class: 'gap16' }, banner({ ic: 'nutrition-outline', text: note, key: 'note' })),
+        ],
+        footer: [primary('Continuar', () => {
+          const dor = a.hasPain === true;
+          const conds2 = a.conditions.filter((c) => c !== 'none');
+          next({ hasPain: dor, injuries: dor ? a.injuries : [], injuryNote: dor ? a.injuryNote : '', conditions: conds2.length ? conds2 : ['none'] });
+        }, !ok)],
+      });
+    };
+    draw();
+  }
   function conditionsNote(value, goal) {
     const lose = goal === 'lose_weight';
     if (lose && value.includes('pregnant')) return T.health.pregnantLose;
@@ -1713,7 +1779,7 @@
                   actions: (close) => [
                     primary(T.sheets.lockedManual, () => { close(); next({ planSetupChoice: 'manual' }); }),
                     h('button', { type: 'button', class: 'btn-2', onclick: () => { close(); next({ planSetupChoice: 'pdf' }); } }, T.sheets.lockedImport),
-                    h('button', { type: 'button', class: 'link-plain', onclick: () => { close(); goTo('health'); } }, T.sheets.lockedUpdate),
+                    h('button', { type: 'button', class: 'link-plain', onclick: () => { close(); goTo(V3() ? 'pain' : 'health'); } }, T.sheets.lockedUpdate),
                   ],
                 });
                 return;
@@ -1738,7 +1804,7 @@
   }
   function TrainingSummary() {
     const S = T.trainingSummary;
-    const preview = TF.localPreview(a, { porLocal: V3() }); // regra local: ver calculos.js (v3: so exercicios do local marcado)
+    const preview = TF.localPreview(a, { porLocal: V3(), foco: V3() }); // regra local: ver calculos.js (v3: local e foco marcados)
     const edit = (id) => goTo(id, { returnTo: 'training_summary' });
     const level = TF.optionLabel(TF.FITNESS_LEVELS, a.fitnessLevel);
     const place = TF.optionLabel(TF.EQUIPMENT_OPTIONS, a.equipment);
@@ -2010,8 +2076,9 @@
     const CARD = 450;
     const n1 = h('p', { class: 'reveal-num' });
     const n2 = h('p', { class: 'reveal-num' });
-    countUp(n1, e.tdee, kcalDay);
-    countUp(n2, e.kcal, (n) => `${R.goalPrefix} ${kcalDay(n)}`, CARD);
+    // v3 (01/12/2026): os valores finais direto, sem os numeros subindo.
+    if (V3()) { n1.textContent = kcalDay(e.tdee); n2.textContent = `${R.goalPrefix} ${kcalDay(e.kcal)}`; }
+    else { countUp(n1, e.tdee, kcalDay); countUp(n2, e.kcal, (n) => `${R.goalPrefix} ${kcalDay(n)}`, CARD); }
     const openHow = () => openSheet((close) => [
       h('div', { class: 'sheet-handle' }),
       h('div', { class: 'sheet-scroll' }, h('h2', { class: 'sheet-title' }, R.howTitle), h('div', { class: 'how-list' }, R.howItems.map(([ic, text]) => h('div', { class: 'how-item' }, bubble(ic, 36), h('span', null, text))))),
@@ -2021,12 +2088,15 @@
     paint({
       body: [
         header(R.title),
-        card('reveal', 0, [emojiBubble('🔥', 44), h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead' }, R.spend), n1, h('p', { class: 'reveal-small' }, R.basis))]),
+        // v3 (01/12/2026): em "Definir o corpo" a meta e o gasto sao o mesmo numero; so a meta aparece.
+        !(V3() && a.goal === 'maintain_weight' && Math.abs(diff) < 10) && card('reveal', 0, [emojiBubble('🔥', 44), h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead' }, R.spend), n1, h('p', { class: 'reveal-small' }, R.basis))]),
         card('reveal gap12', CARD, [V3() ? (() => { const e = emojiBubble('🎯', 44); e.classList.add('alvo-anim'); return e; })() : bubble('locate-outline', 44), h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead white' }, heading[0], heading[1] && h('b', null, heading[1])), n2, h('p', { class: 'reveal-small' }, diffLine))]),
         card('macros gap12', CARD * 2, macros(e, CARD * 2 + 200)),
         card('reveal gap12', CARD * 3, [
           waterCup(t.waterMl / 4000, 112, CARD * 3 + 200),
-          h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead' }, h('span', { class: 'emo-i', 'aria-hidden': 'true' }, '💧'), R.water), h('p', { class: 'reveal-num' }, `${TF.formatLiters(t.waterMl)} ${R.litersDay}`),
+          V3() ? h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead' }, h('span', { class: 'emo-i', 'aria-hidden': 'true' }, '💧'), R.water),
+            h('p', { class: 'reveal-num v3-agua' }, TF.V3.agua.meta.replace('{l}', TF.formatLiters(t.waterMl))), h('p', { class: 'reveal-small' }, TF.V3.agua.dica))
+          : h('div', { class: 'reveal-body' }, h('p', { class: 'reveal-lead' }, h('span', { class: 'emo-i', 'aria-hidden': 'true' }, '💧'), R.water), h('p', { class: 'reveal-num' }, `${TF.formatLiters(t.waterMl)} ${R.litersDay}`),
             plan.cups > 1 && [h('p', { class: 'reveal-small' }, `${plan.cups} ${R.cups}`), h('p', { class: 'reveal-small' }, `${R.every[0]} ${TF.formatInterval(plan.intervalMin)}, ${R.every[1]} ${TF.formatClock(plan.firstMin)} ${R.every[2]} ${TF.formatClock(plan.lastMin)}`)]),
         ]),
         h('div', { class: 'gap8' }, textLink(R.how, openHow, { soft: true })),
@@ -2458,7 +2528,7 @@
     const serious = TF.hasSerious(a);
     const noAiPlan = !(a.planSetupChoice === 'ai' && !serious); // wantsGeneratedPlan (workoutGeneration.ts)
     const edit = (id, chain) => goTo(id, { returnTo: 'plan_summary', chain });
-    const preview = noAiPlan ? null : TF.localPreview(a, { porLocal: V3() });
+    const preview = noAiPlan ? null : TF.localPreview(a, { porLocal: V3(), foco: V3() });
     const weight = a.weightKg ?? 0;
     const change = TF.hasWeightChange(a);
     const goalValue = change && a.targetWeightKg != null && a.targetDate
@@ -2555,6 +2625,7 @@
           desire && h('p', { class: 'fx-sub' }, desire),
           V3() && a.mainDifficulty && h('p', { class: 'fx-foco' }, `${TF.V3.dificuldade.focoTxt} `, h('b', null, TF.V3.dificuldade.foco[a.mainDifficulty]))),
         previsao,
+        V3() && seteDiasV3(true),
         alimentacao,
         treino,
       ],
@@ -2697,6 +2768,29 @@
     return linhas;
   }
 
+  // Quiz v3 (01/12/2026): o plano da pessoa em palavras curtas, para o preco e o "Tudo pronto".
+  const localV3 = () => (a.equipment === 'home' || a.equipment === 'bodyweight' ? TF.V3.fim.local.casa : TF.V3.fim.local.academia);
+  // 2 ou 3 alimentos do almoco do cardapio dela (o mesmo da foto do prato), em palavras do dia a dia; sem cardapio, null.
+  function alimentosV3(max = 3) {
+    const menu = cardapioDeHoje();
+    if (!menu || !menu.lunch) return null;
+    const REGRAS = [[/^arroz/i, 'arroz'], [/^feij/i, 'feijão'], [/frango/i, 'frango'], [/gr[aã]o-de-bico/i, 'grão-de-bico'], [/tofu/i, 'tofu'], [/lentilha/i, 'lentilha'],
+      [/^ovo|ovos/i, 'ovo'], [/peixe|til[aá]pia|merluza|pescada|salm[aã]o|sardinha|atum/i, 'peixe'], [/patinho|carne|bovin|alcatra/i, 'carne'], [/macarr/i, 'macarrão'], [/batata/i, 'batata'], [/mandioca|aipim/i, 'mandioca']];
+    const out = [];
+    for (const it of menu.lunch.items) { const r = REGRAS.find(([re]) => re.test(it.name)); if (r && !out.includes(r[1])) out.push(r[1]); if (out.length === max) break; }
+    return out.length >= 2 ? joinPt(out) : null;
+  }
+  // "Seus primeiros 7 dias": so o que ela faz no app. completo: com a linha do codigo (no "Tudo pronto").
+  function seteDiasV3(completo) {
+    const FV = TF.V3.fim;
+    const ia = a.planSetupChoice === 'ai' && !TF.hasSerious(a);
+    const comida = (TF.mealSetupOf(a) ?? 'auto') === 'auto' ? FV.seteComida : FV.seteMetas;
+    const itens = [completo && FV.seteCodigo, ia ? FV.seteDia1 : FV.seteDia1Proprio,
+      FV.seteSemana.replace('{dias}', String(a.workoutDays ?? 3)).replace('{min}', String(a.workoutDuration ?? 45)).replace('{local}', localV3()).replace('{comida}', comida),
+      FV.seteTodoDia].filter(Boolean);
+    return h('div', { class: 'fx-card fx-gap8 fx-sete' }, h('h2', { class: 'fx-h2b' }, FV.seteTitulo), h('ul', { class: 'fx-sete-lista' }, itens.map((t) => h('li', null, t))));
+  }
+
   // ─── Tela 49B, so na web: o preco (prototipos Preco e PrecoOferta). Um destaque por tela, Anual sempre em cima.
   // Sem oferta: Anual pre-selecionado (selo da Black ou "Recomendado"). Com oferta (so a confirmada pelo servidor no link curto,
   // lead.cupom): faixa com o prazo e o Mensal pre-selecionado com o 1o mes em destaque. Valores de preco.js (TF.PRECO).
@@ -2814,7 +2908,7 @@
       const seloAnual = (fimAnual || novoAnual) && h('span', { class: 'fx-selo-black' }, (fimAnual ? BF.etiqueta : X2.economizeAnual).replace('{valor}', inteiro(P.anual - precoAnual)));
       const cartaoAnual = novoCard
         ? plano('anual', seloAnual || h('span', { class: 'fx-selo-eco' }, X2.recomendado.replace('{valor}', inteiro(P.mensal * 12 - precoAnual))),
-          X.annual, totalGrande(precoAnual, PV.porAno, novoAnual ? P.anual : null), porDiaPequeno(precoAnual, 365, PV.parcelas))
+          X.annual, totalGrande(precoAnual, PV.porAno, novoAnual ? P.anual : null), porDiaPequeno(precoAnual, 365, novoAnual ? PV.parcelasNovo : PV.parcelas))
         : fimAnual || novoAnual
         ? plano('anual', seloAnual,
           X.annual, porDiaDe(precoAnual, 365), [h('s', null, brl(P.anual)), ' ', totalAnual])
@@ -2828,10 +2922,17 @@
       const acessoEl = escolhe && lead && lead.email ? acesso() : null;
       // Embaixo do botao: a renovacao do plano marcado (muda com a escolha), a confianca (com o
       // cadeado e os 7 dias do reembolso), o WhatsApp do fundador e o selo da nota.
+      const linkWhats = `https://wa.me/${(window.TF_FUNIL || {}).whatsapp || '5511949268402'}`;
       const seguro = escolhe && [h('p', { class: 'fx-confia' }, icon('lock-closed', 13, '#5B34D6'), X2.confiaLinha),
-        h('a', { class: 'fx-fundador', href: `https://wa.me/${(window.TF_FUNIL || {}).whatsapp || '5511949268402'}`, target: '_blank', rel: 'noopener' }, X2.fundador),
+        h('a', { class: 'fx-fundador', href: linkWhats, target: '_blank', rel: 'noopener' }, X2.fundador),
         seloNota(X2)];
-      const e = { cartoes, btn, hoje, el: [h('div', { class: 'fx-planos', role: escolhe ? 'radiogroup' : null, 'aria-label': X.choose }, cartoes), h('div', { class: 'fx-cta' }, acessoEl, btn, escolhe && hoje, seguro)] };
+      // v3 (01/12/2026): logo abaixo do botao, a garantia e o WhatsApp do fundador; depois a renovacao, o pagamento e a nota.
+      const FV = V3() && TF.V3.fim;
+      const colado = escolhe && FV && [h('p', { class: 'fx-garantia-linha' }, '🛡️ ', FV.garantia),
+        h('a', { class: 'fx-fundador', href: linkWhats, target: '_blank', rel: 'noopener' }, FV.whatsapp)];
+      const seguroV3 = escolhe && FV && [h('p', { class: 'fx-confia' }, icon('lock-closed', 13, '#5B34D6'), FV.pagamento), seloNota(X2)];
+      const e = { cartoes, btn, hoje, el: [h('div', { class: 'fx-planos', role: escolhe ? 'radiogroup' : null, 'aria-label': X.choose }, cartoes),
+        FV ? h('div', { class: 'fx-cta' }, acessoEl, btn, colado, escolhe && hoje, seguroV3) : h('div', { class: 'fx-cta' }, acessoEl, btn, escolhe && hoje, seguro)] };
       escolhas.push(e);
       return e.el;
     }
@@ -2932,14 +3033,33 @@
     // /quiz2/ (preco limpo): a primeira tela, sem rolar, tem o titulo curto, a previsao numa linha, os planos,
     // o botao, a confianca e a prova social. Abaixo: os depoimentos, como funciona, o que voce recebe (7 itens), nunca mais e personalizado
     // num bloco so, a garantia, as perguntas e os planos de novo.
-    const previsaoLinha = (m.kind === 'lose' || m.kind === 'gain') && m.alvo && m.mes && m.dif >= 1
-      ? h('p', { class: 'fx-prev-linha' }, icon(m.kind === 'gain' ? 'trending-up-outline' : 'trending-down-outline', 16, '#5B34D6'), X2.previsao.replace('{alvo}', m.alvo).replace('{mes}', m.mes)) : null;
+    const temPrevisao = (m.kind === 'lose' || m.kind === 'gain') && m.alvo && m.mes && m.dif >= 1;
+    const previsaoLinha = temPrevisao
+      ? h('p', { class: 'fx-prev-linha' }, icon(m.kind === 'gain' ? 'trending-up-outline' : 'trending-down-outline', 16, '#5B34D6'),
+        V3() ? TF.V3.fim.previsao.replace('{kg}', m.alvo).replace('{mes}', m.mes) : X2.previsao.replace('{alvo}', m.alvo).replace('{mes}', m.mes)) : null;
+    // v3 (01/12/2026): o plano dela em cima dos planos; embaixo do botao, por que desta vez e diferente, o mesmo caso de
+    // antes e depois da prova social, os primeiros 7 dias e os depoimentos (Caio primeiro, Andre fora).
+    const FV = V3() && TF.V3.fim;
+    // No maximo 2 linhas em 360 px: acima de 104 caracteres, so 2 alimentos.
+    const fraseDoPlano = (max) => FV.plano.replace('{nome}', m.nome ? `${FV.planoPrefixo}, ${m.nome}` : FV.planoPrefixo)
+      .replace('{min}', String(min)).replace('{dias}', String(a.workoutDays ?? 3)).replace('{local}', localV3())
+      .replace('{comida}', alimentosV3(max) ? FV.cardapio.replace('{itens}', alimentosV3(max)) : FV.semCardapio);
+    const planoLinha = FV && h('p', { class: 'fx-plano-dela' }, fraseDoPlano(3).length > 104 ? fraseDoPlano(2) : fraseDoPlano(3));
+    const porqueTxt = FV && FV.porque[a.mainDifficulty];
+    const porque = porqueTxt && h('div', { class: 'fx-card fx-gap8' }, h('h2', { class: 'fx-h2b' }, FV.porqueTitulo),
+      h('p', { class: 'fx-txt15' }, porqueTxt.replace('{voce}', m.nome ? `${m.nome}, você` : 'Você').replace('{comida}', a.foodBudget === 'economic' ? FV.comidaBarata : FV.comidaComum)));
+    const caso = FV && TF.pessoaProva && TF.pessoaProva(a);
+    const casoEl = caso && h('div', { class: 'fx-card fx-caso' }, h('p', { class: 'fx-txt15' }, h('b', null, FV.casoTitulo.replace('{nome}', String(caso.name).split(' ')[0]))),
+      h('div', { class: `photos fx-caso-fotos${caso.julia ? ' fotos-altas' : ''}` }, h('img', { src: caso.antes, alt: 'antes', loading: 'lazy', decoding: 'async' }), h('i'), h('img', { src: caso.depois, alt: 'depois', loading: 'lazy', decoding: 'async' })),
+      caption(FV.casoNota, 'fx-caso-nota'));
+    const sete = FV && seteDiasV3(false);
     paint({
       body: [
         h('div', { class: 'fx-topo-preco' },
           h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
-          previsaoLinha),
+          planoLinha, previsaoLinha),
         escolhaTopo,
+        porque, casoEl, sete,
         // Prova social: 3 depoimentos da tela de avaliacoes (V2.preco.depoimentos), cada um no seu cartao.
         h('div', { class: 'fx-depos' }, h('h2', { class: 'fx-h2b' }, (X2.provaTitulo || '').replace('{n}', T.reviews.peopleLabel)),
           ((V3() && TF.depoimentosV3 ? TF.depoimentosV3(a) : X2.depoimentos) || []).map((nome) => T.reviewList.find((r) => r.name === nome)).filter(Boolean).map((r) => h('div', { class: 'fx-card' }, depoimento(r)))),
