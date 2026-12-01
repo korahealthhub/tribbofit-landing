@@ -339,7 +339,7 @@ window.TF = window.TF || {};
     { value: 'egg', label: 'Ovo' },
     { value: 'seafood', label: 'Frutos do mar' },
     { value: 'nuts', label: 'Amendoim e castanhas' },
-    { value: 'none', label: 'Nenhuma' },
+    { value: 'none', label: 'Não tenho alergia' }, // 01/12/2026: era "Nenhuma" (mesmo valor)
   ];
   TF.FOOD_DISLIKE_OPTIONS = [
     { value: 'fish', label: 'Peixe' },
@@ -351,7 +351,7 @@ window.TF = window.TF || {};
     { value: 'cilantro', label: 'Coentro' },
     { value: 'beet', label: 'Beterraba' },
     { value: 'other', label: 'Outro' },
-    { value: 'none', label: 'Nenhum' },
+    { value: 'none', label: 'Como de tudo' }, // 01/12/2026: era "Nenhum" (mesmo valor)
   ];
   TF.MEAL_LOCATION_OPTIONS = [
     { value: 'home', label: 'Em casa' },

@@ -1874,7 +1874,8 @@
         opts(nenhumaPrimeiro(TF.FOOD_DISLIKE_OPTIONS).map((o) => optionCard({ label: o.label, multi: true, selected: a.foodDislikes.includes(o.value), onPress: () => { a.foodDislikes = TF.toggleExclusive(a.foodDislikes, o.value); draw(); } }))),
         a.foodDislikes.includes('other') && h('input', { class: 'input note-input', type: 'text', maxlength: 80, value: a.foodDislikesNote, placeholder: T.dislikes.placeholder, 'aria-label': 'Outro alimento que você não come', oninput: (e) => { a.foodDislikesNote = e.target.value.slice(0, 80); } }),
       ],
-      footer: [primary('Continuar', () => next()), textLink(T.dislikes.skip, () => next({ foodDislikes: [], foodDislikesNote: '' }))],
+      // 01/12/2026: sem "Pular"; o Continuar libera com "Como de tudo" ou ao menos um alimento.
+      footer: [primary('Continuar', () => next(), a.foodDislikes.length === 0)],
     });
     draw();
   }
