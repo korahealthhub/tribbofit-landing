@@ -559,26 +559,42 @@ window.TF = window.TF || {};
     const caixa = h('div', { class: 'mont' }, h('div', { class: 'mont-topo' }, titulo, h('p', { class: 'mont-sub' }, M.sub)), celular, h('div', { class: 'mont-prog' }, barra, pct), msg);
     paint({ fill: true, body: [caixa] });
     mostra(etapas[0][1]);
-    let mostrada = 0, raf = 0;
+    let mostrada = 0, raf = 0, acabou = false;
     const inicio = performance.now();
-    const tick = (t) => {
-      const e = t - inicio;
-      const p = Math.min(1, e / TOTAL) * 100;
-      fill.style.width = `${p}%`; pct.textContent = `${Math.round(p)}%`; barra.setAttribute('aria-valuenow', Math.round(p));
-      const cur = Math.min(etapas.length - 1, Math.floor((e / TOTAL) * etapas.length));
-      if (cur !== mostrada) { mostrada = cur; mostra(etapas[cur][1]); const m = h('p', { class: 'build-msg', 'aria-live': 'polite' }, etapas[cur][0]); msg.replaceWith(m); msg = m; }
-      if (e >= TOTAL) {
+    // Fim da barra, uma vez so (01/12/2026): a tela inicial do app, o check, a frase e avanca em 2,6 s. motivo e err so
+    // quando o fim veio de um erro ou do limite de tempo (vai o web_quiz_step_error).
+    const termina = (motivo, err) => {
+      if (acabou) return;
+      acabou = true;
+      cancelAnimationFrame(raf);
+      if (motivo && ui.medirErro) ui.medirErro(motivo, err);
+      try {
+        fill.style.width = '100%'; pct.textContent = '100%'; barra.setAttribute('aria-valuenow', 100);
         mostra(I.inicio);
         celular.append(h('div', { class: 'mont-ok' }, icon('checkmark', 30, ui.C.onAccent)));
         const fim = h('p', { class: 'ready mont-pronto', role: 'status' }, M.pronto);
         msg.replaceWith(fim); barra.parentNode.classList.add('feito');
         ui.confetti(70, 0);
-        later(() => next(), 2600);
-        return;
-      }
-      raf = requestAnimationFrame(tick);
+      } catch (e2) { /* o avanco abaixo sai mesmo assim */ }
+      later(() => next(), 2600);
+    };
+    const tick = (t) => {
+      try {
+        // 01/12/2026: o 1o quadro pode chegar com horario um pouco anterior ao inicio (Chrome e Safari). Negativo, a etapa
+        // virava -1, etapas[-1][1] dava erro e a tela parava em 0%. Nunca abaixo de 0.
+        const e = Math.max(0, t - inicio);
+        const p = Math.min(1, e / TOTAL) * 100;
+        fill.style.width = `${p}%`; pct.textContent = `${Math.round(p)}%`; barra.setAttribute('aria-valuenow', Math.round(p));
+        const cur = Math.max(0, Math.min(etapas.length - 1, Math.floor((e / TOTAL) * etapas.length)));
+        if (cur !== mostrada) { mostrada = cur; mostra(etapas[cur][1]); const m = h('p', { class: 'build-msg', 'aria-live': 'polite' }, etapas[cur][0]); msg.replaceWith(m); msg = m; }
+        if (e >= TOTAL) { termina(); return; }
+        raf = requestAnimationFrame(tick);
+      } catch (err) { termina('tick', err); }
     };
     raf = requestAnimationFrame(tick);
+    // Limite de tempo (01/12/2026): avanca mesmo se a animacao parar (navegador sem quadros ou erro fora do tick), 3 s depois
+    // do fim previsto da barra; com o "pronto", ate ~12,6 s. Com a aba escondida, o tipo e limite_oculta.
+    later(() => termina(document.hidden ? 'limite_oculta' : 'limite'), TOTAL + 3000);
     ui.limpa(() => cancelAnimationFrame(raf));
   }
 

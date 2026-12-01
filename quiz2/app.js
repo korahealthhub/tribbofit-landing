@@ -96,6 +96,26 @@
   const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: VARIANTE, ...(a && a.mainDifficulty ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
   const telaInfo = (id) => { const s = TF.STEPS.find((x) => x.id === id); return { step_number: s ? s.code : '', step_name: id }; };
   let comecou = false;
+  // Erro numa tela (01/12/2026, hoje so a building do v3): web_quiz_step_error com a tela, o tipo (montar, tick, limite ou
+  // limite_oculta), a mensagem tecnica (ate 120 letras, sem dado pessoal) e, so neste evento, o aparelho e o navegador de
+  // forma grosseira, tirados do user agent.
+  function aparelhoNavegador() {
+    const ua = String((navigator && navigator.userAgent) || '');
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const aparelho = ios ? 'ios' : /Android/.test(ua) ? 'android' : 'outro';
+    const navegador = /Instagram/.test(ua) ? 'instagram'
+      : /FBAN|FBAV|FB_IAB|FBIOS|FB4A/.test(ua) ? 'facebook'
+        : /EdgA?\/|EdgiOS|OPR\/|SamsungBrowser|FxiOS|Firefox\/|; wv\)/.test(ua) ? 'outro'
+          : /CriOS|Chrome\//.test(ua) ? 'chrome'
+            : ios && /Safari\//.test(ua) ? 'safari' : 'outro';
+    return { aparelho, navegador };
+  }
+  function medirErro(tipo, err) {
+    try {
+      const msg = err ? String((err && err.message) || err).slice(0, 120) : null;
+      medir('web_quiz_step_error', { ...telaInfo(current), erro: tipo, ...(msg ? { erro_msg: msg } : {}), ...aparelhoNavegador() });
+    } catch (e) { /* a medicao nunca segura a tela */ }
+  }
 
   // Progresso na aba (15/11/2026): se a pagina recarregar (o navegador do Instagram faz isso), o quiz reabre na mesma
   // tela com as respostas. sessionStorage: vale so enquanto a aba estiver aberta; nada de localStorage nem cookie.
@@ -2338,7 +2358,11 @@
     return el;
   }
   function Building() {
-    if (V3() && VIEWS.montandoV3) { VIEWS.montandoV3(); return; } // v3: o celular com as telas do app (v3.js)
+    // v3: o celular com as telas do app (v3.js). Se der erro ao montar (01/12/2026), manda o evento e segue com a animacao
+    // de sempre, logo abaixo, que avanca sozinha.
+    if (V3() && VIEWS.montandoV3) {
+      try { VIEWS.montandoV3(); return; } catch (err) { medirErro('montar', err); resetScreen(); }
+    }
     const B = T.building;
     const injury = TF.injuryPhrase(a);
     const items = [B.calc, TF.hasSerious(a) ? B.workoutSerious : B.workout, ...(injury ? [`${B.adapt} ${injury}`] : []), B.meals, B.day];
@@ -3648,7 +3672,7 @@
   const ui = {
     a: () => a, h, svg, icon, paint, header, opts, optionCard, autoNext, primary, pausa, caption, legend, yoYoChart, seloNota, stars,
     beforeAfterPerson, metaFim, later, next, update, limpa: (f) => cleanups.push(f), REDUCED, C, T, singleChoice, lineChart,
-    emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom, confetti,
+    emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom, confetti, medirErro,
   };
 
   // Com ?retomar= valido, abre direto na revelacao do preco; senao, o quiz do comeco.
