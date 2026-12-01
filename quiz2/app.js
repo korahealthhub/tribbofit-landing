@@ -2752,17 +2752,19 @@
   // Enquanto vale: faixa preta no topo com o contador e o Anual marcado. Depois do prazo, volta tudo ao normal sozinho
   // (link normal do anual). Nao vale junto do cupom do suporte.
   const OFERTA_BLACK_URL = 'https://pay.cakto.com.br/37fuap8';
-  const BLACK = { ativa: true, fim: Date.parse('2026-12-01T00:00:00-03:00'), preco: 99.90, url: OFERTA_BLACK_URL };
+  // 01/12/2026: Black desligada no codigo (nem com a data do celular errada aparece a faixa ou a 37fuap8).
+  const BLACK = { ativa: false, fim: Date.parse('2026-12-01T00:00:00-03:00'), preco: 99.90, url: OFERTA_BLACK_URL };
   // Anual novo (01/12/2026 00:00, Brasilia, sozinho pela hora): R$ 129,90 por ano na oferta 3apmxus da Cakto (R$ 129,90 no
   // total, conferido pelo Roberto), com o R$ 229,90 riscado e o selo "Economize R$ 100" no lugar do selo da Black (mesmo
   // estilo), sem faixa nem contador. R$ 0,36 por dia. ?preco=novo mostra o anual novo antes da hora (teste).
   // Mensal (6fxjnt9) e trimestral (358bsew) nao mudam. Nao vale junto do cupom do suporte (como a Black).
   const ANUAL_NOVO = { inicio: Date.parse('2026-12-01T00:00:00-03:00'), preco: 129.90, url: 'https://pay.cakto.com.br/3apmxus' };
-  const PRECO_NOVO_TESTE = URL_PARAMS.get('preco') === 'novo';
+  // ?preco=novo (teste do anual novo antes de 01/12) nao e mais preciso: o anual novo vale sempre.
   delete TF.utm.preco; // nao e UTM
   function anualNovo() {
     if (!TF.PAGAMENTO_ATIVO || (lead && lead.cupom)) return false;
-    return PRECO_NOVO_TESTE || Date.now() >= ANUAL_NOVO.inicio;
+    // 01/12/2026: vale em qualquer data (com o relogio do celular atrasado, caia no anual antigo de R$ 229,90).
+    return true;
   }
   // Fim da Black em ms, ou 0 se ela nao vale agora (nem com o anual novo, inclusive no teste ?preco=novo).
   function fimOfertaAnual() {

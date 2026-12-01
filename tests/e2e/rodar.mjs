@@ -1,0 +1,98 @@
+// Roda o robo de teste do /quiz2/ e diz se pode fazer o push.
+//   node rodar.mjs             -> os 48 percursos ponta a ponta (quiz.mjs)
+//   node rodar.mjs --building  -> as 48 checagens da tela "montando o plano" (building.mjs)
+//   node rodar.mjs --tudo      -> os dois (o que rodar antes de todo push no quiz)
+// Sobe a previa local sozinho (servidor.mjs). Sai com codigo 1 se qualquer percurso falhar.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { sobeServidor } from './servidor.mjs';
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const PORTA = Number(process.env.PORTA || 8799);
+const PARALELO = Number(process.env.PARALELO || 6);
+const arg = process.argv[2] || '';
+const fazQuiz = arg !== '--building', fazBuilding = arg === '--building' || arg === '--tudo';
+
+// ---- Os 48 percursos ----
+function percursos() {
+  const UAS = ['ios_safari', 'ios_ig', 'ios_fb', 'and_chrome', 'and_ig', 'and_fb'];
+  const eng = (ua) => (ua.startsWith('ios') ? 'webkit' : 'chromium');
+  const W = [320, 360, 390, 414], NETS = ['normal', '3g', 'img6'];
+  const PF = Array.from({ length: 12 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`);
+  const C = [];
+  // Base: 12 perfis x v3 e control, girando navegador, largura e rede.
+  PF.forEach((perfil, i) => ['v3', 'control'].forEach((variant, vi) => { const k = i * 2 + vi; const ua = UAS[k % 6]; C.push({ grupo: 'base', variant, perfil, ua, engine: eng(ua), w: W[(i + vi) % 4], net: NETS[(i + vi) % 3] }); }));
+  let k = 0;
+  // Falhas: quadro de animacao 4 ms antes, erro no 1o temporizador de cada tela, imagens que nao carregam.
+  for (const fault of ['skew', 'timerthrow', 'noimg']) for (const variant of ['v3', 'control']) for (const ua of ['ios_ig', 'and_chrome']) { C.push({ grupo: 'falha', fault, variant, ua, engine: eng(ua), perfil: PF[k % 12], w: W[k % 4], net: 'normal' }); k++; }
+  // Navegacao: voltar e trocar resposta; recarregar no meio.
+  for (const nav of ['voltar', 'recarregar']) for (const variant of ['v3', 'control']) for (const ua of ['ios_fb', 'and_ig']) { C.push({ grupo: 'navegacao', nav, variant, ua, engine: eng(ua), perfil: PF[k % 12], w: W[k % 4], net: 'normal' }); k++; }
+  // Retomada: link ?retomar= direto no preco.
+  const lead = (v) => JSON.parse(fs.readFileSync(path.join(AQUI, 'fixtures', `retomada_${v}.json`), 'utf8'));
+  for (const variant of ['v3', 'control']) for (const ua of ['ios_safari', 'and_chrome']) { C.push({ grupo: 'retomada', variant, ua, engine: eng(ua), perfil: 'P02', w: W[k % 4], net: 'normal', resumeAnswers: lead(variant) }); k++; }
+  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
+}
+
+// ---- As 48 checagens da building ----
+function buildings() {
+  const C = [];
+  for (const e of ['webkit', 'chromium']) for (const w of ['360', '390']) for (const s of ['fast', 'slow']) for (const pf of ['f_lose_gym', 'f_lose_home_pain', 'm_gain_gym', 'f_def_body']) C.push({ MODE: 'normal', VAR: '1', a: [e, w, s, pf] });
+  for (const e of ['webkit', 'chromium']) {
+    C.push({ MODE: 'skew', VAR: '1', a: [e, '360', 'fast', 'f_lose_gym'] }, { MODE: 'stop', VAR: '1', a: [e, '390', 'fast', 'f_lose_gym'] }, { MODE: 'montar', VAR: '1', a: [e, '360', 'fast', 'f_lose_home_pain'] },
+      { MODE: 'normal', VAR: '0', a: [e, '360', 'fast', 'f_lose_gym'] }, { MODE: 'skew', VAR: '0', a: [e, '360', 'fast', 'f_lose_gym'] });
+  }
+  for (const u of ['ios_ig', 'ios_fb', 'ios_safari']) C.push({ MODE: 'nan', VAR: '1', UA: u, a: ['webkit', '390', 'fast', 'f_lose_gym'] });
+  for (const u of ['and_chrome', 'and_ig', 'and_fb']) C.push({ MODE: 'nan', VAR: '1', UA: u, a: ['chromium', '360', 'fast', 'f_lose_gym'] });
+  return C.map((c) => ({
+    rotulo: `building ${c.MODE} ${c.VAR === '1' ? 'v3' : 'control'} ${c.UA || ''} ${c.a.join(' ')}`,
+    args: ['building.mjs', ...c.a], env: { MODE: c.MODE, VAR: c.VAR, UA: c.UA || '' },
+    avalia: (j) => {
+      const espera = { nan: 'tick', stop: 'limite', montar: 'montar' }[c.MODE];
+      const max = c.MODE === 'stop' ? 13.5 : c.MODE === 'nan' ? 4 : 11;
+      const erros = j.erros || [];
+      const p = [];
+      if (j.lead_form_vezes !== 1) p.push(`formulario aberto ${j.lead_form_vezes} vez(es)`);
+      if (!(+j.ate_form_s <= max)) p.push(`${j.ate_form_s} s ate o formulario (max ${max})`);
+      if (espera ? !(erros.length === 1 && erros[0].erro === espera) : erros.length) p.push(`evento de erro: ${JSON.stringify(erros)}`);
+      if ((j.log || []).length) p.push(j.log.join(' ; '));
+      return p.length ? p.join(' | ') : null;
+    },
+  }));
+}
+
+const lista = [...(fazQuiz ? percursos() : []), ...(fazBuilding ? buildings() : [])];
+const srv = await sobeServidor(PORTA);
+fs.mkdirSync(path.join(AQUI, 'saida'), { recursive: true });
+const arqSaida = path.join(AQUI, 'saida', `resultados-${new Date().toISOString().replace(/[:.]/g, '-')}.jsonl`);
+console.log(`Robo do /quiz2/: ${lista.length} percursos, ${PARALELO} de cada vez, previa em http://127.0.0.1:${PORTA}/quiz2/`);
+const t0 = Date.now();
+const res = [];
+let i = 0;
+await new Promise((fim) => {
+  let ativos = 0;
+  const proximo = () => {
+    while (ativos < PARALELO && i < lista.length) {
+      const c = lista[i++]; ativos++;
+      const pr = spawn(process.execPath, c.args, { cwd: AQUI, env: { ...process.env, ...c.env, PORTA: String(PORTA) } });
+      let out = '';
+      pr.stdout.on('data', (d) => (out += d)); pr.stderr.on('data', (d) => (out += d));
+      pr.on('close', () => {
+        let j = null; try { j = JSON.parse(out.trim().split('\n').pop()); } catch (e) { /* */ }
+        const falha = j ? c.avalia(j) : `saida invalida: ${out.slice(-300)}`;
+        const r = { rotulo: c.rotulo, ok: !falha, falha, tempo_s: j && j.tempo_s };
+        res.push(r); fs.appendFileSync(arqSaida, JSON.stringify({ ...r, detalhe: j }) + '\n');
+        console.log(`${r.ok ? 'OK   ' : 'FALHA'} ${c.rotulo}${falha ? '  -> ' + falha.slice(0, 300) : ''}`);
+        ativos--;
+        if (i < lista.length) proximo(); else if (!ativos) fim();
+      });
+    }
+  };
+  proximo();
+});
+srv.close();
+const falhas = res.filter((r) => !r.ok);
+console.log(`\n${res.length - falhas.length} de ${res.length} passaram em ${Math.round((Date.now() - t0) / 60000)} min. Detalhes: ${path.relative(process.cwd(), arqSaida)}`);
+console.log(falhas.length ? 'NAO FACA O PUSH: corrija as falhas acima e rode de novo.' : 'Tudo passou: pode fazer o push.');
+process.exit(falhas.length ? 1 : 0);

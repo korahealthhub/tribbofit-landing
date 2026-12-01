@@ -1,0 +1,87 @@
+{
+ "fullName": "Carla Teste",
+ "displayName": "Carla",
+ "goal": "gain_muscle",
+ "triedBefore": "first",
+ "mainMotivation": "energy",
+ "acquisitionSource": "instagram",
+ "gender": "male",
+ "birthDate": "10/05/1992",
+ "heightCm": 175,
+ "weightKg": 80,
+ "targetWeightKg": 84,
+ "pace": "recommended",
+ "targetDate": "2027-04-20",
+ "activityLevel": "sedentary",
+ "sleepGoalHours": 8,
+ "sleepMode": "same",
+ "sleepSchedules": [
+  {
+   "id": "all",
+   "days": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    0
+   ],
+   "bedtime": "23:00",
+   "waketime": "07:00"
+  }
+ ],
+ "fitnessLevel": "beginner",
+ "trainingExperience": "never",
+ "equipment": "small_gym",
+ "bodyweightMoves": [
+  "squat"
+ ],
+ "workoutDays": 2,
+ "workoutDuration": 30,
+ "doesCardio": "no",
+ "cardioTypes": [],
+ "hasPain": true,
+ "injuries": [
+  "knee"
+ ],
+ "injuryNote": "",
+ "conditions": [
+  "none"
+ ],
+ "healthClearanceAckAt": null,
+ "muscleFocus": [
+  "chest_triceps"
+ ],
+ "planSetupChoice": "ai",
+ "mealCount": 2,
+ "dietType": "omnivore",
+ "foodRestrictions": [
+  "lactose"
+ ],
+ "foodDislikes": [
+  "offal"
+ ],
+ "foodDislikesNote": "",
+ "mealLocations": [
+  "home"
+ ],
+ "cookingTime": "none",
+ "kitchenEquipment": [],
+ "householdSize": 1,
+ "foodBudget": "economic",
+ "hasNutritionist": false,
+ "mealSetupChoice": "auto",
+ "supplementsUsage": "supplements",
+ "calorieKnowledge": "yes",
+ "mainObstacle": "time",
+ "commitmentSignedAt": "2026-12-01T15:27:35.821Z",
+ "targets": {
+  "kcal": 2290,
+  "proteinG": 160,
+  "carbsG": 269,
+  "fatG": 64,
+  "waterMl": 2850
+ },
+ "quizVersion": "v2"
+}

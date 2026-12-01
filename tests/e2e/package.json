@@ -1,0 +1,15 @@
+{
+  "name": "tribbofit-quiz2-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Robo de teste ponta a ponta do /quiz2/ (rodar antes de todo push no quiz)",
+  "scripts": {
+    "test": "node rodar.mjs",
+    "building": "node rodar.mjs --building",
+    "tudo": "node rodar.mjs --tudo",
+    "instalar": "npm install && npx playwright install chromium webkit"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

@@ -1,0 +1,288 @@
+// QA ponta a ponta do /quiz2/ (control e v3), na previa local. PostHog, Supabase e Cakto presos no teste (nada sai).
+// Uso: node quiz.mjs '<json do cenario>'  -> imprime uma linha JSON com o resultado.
+import { chromium, webkit } from 'playwright';
+
+const C = JSON.parse(process.argv[2] || '{}');
+const cen = {
+  engine: 'webkit', ua: 'ios_ig', w: 390, net: 'normal', variant: 'v3', perfil: 'P01', fault: 'none', nav: 'none', explore: false, ...C,
+};
+const UAS = {
+  ios_ig: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 360.0.0.0 (iPhone14,5; iOS 18_1; pt_BR)',
+  ios_fb: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [FBAN/FBIOS;FBAV/480.0.0;FBBV/1;FBDV/iPhone14,5;FBMD/iPhone;FBSN/iOS;FBSV/18.1;FBLC/pt_BR]',
+  ios_safari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  and_chrome: 'Mozilla/5.0 (Linux; Android 14; SM-A145M) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  and_ig: 'Mozilla/5.0 (Linux; Android 14; SM-A145M Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 Instagram 360.0.0.0 Android (34/14; 450dpi; 1080x2340; samsung; SM-A145M; a14; mt6769; pt_BR)',
+  and_fb: 'Mozilla/5.0 (Linux; Android 14; SM-A145M Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0.0.0;]',
+};
+const ALTURA = { 320: 568, 360: 740, 390: 844, 414: 896 };
+
+// Perfis: sexo (f, m, x), objetivo, local, dor/condicao, cardapio, foco, alergia/alimento. pick: regex por tela.
+const PERFIS = {
+  P01: { sexo: 'f', goal: /emagrec|perder/i, equip: /completa/i, dor: false, cond: false, cardapio: /para mim|Monte meu/i, foco: /gl[uú]teo|pernas/i, alergia: null, naoCome: null },
+  P02: { sexo: 'm', goal: /massa/i, equip: /pequena|condom/i, dor: true, cond: false, cardapio: /para mim|Monte meu/i, foco: /peito/i, alergia: /lactose/i, naoCome: /f[ií]gado/i },
+  P03: { sexo: 'x', goal: /definir|manter/i, equip: /casa/i, dor: false, cond: true, cardapio: /mesmo monto/i, foco: null, alergia: null, naoCome: null },
+  P04: { sexo: 'f', goal: /sa[uú]de/i, equip: /sem equipamento/i, dor: true, cond: true, cardapio: /nutricionista/i, foco: /abd/i, alergia: /gl[uú]ten/i, naoCome: /peixe/i },
+  P05: { sexo: 'm', goal: /emagrec|perder/i, equip: /casa/i, dor: false, cond: false, cardapio: /nutricionista/i, foco: null, alergia: null, naoCome: /quiabo/i },
+  P06: { sexo: 'f', goal: /massa/i, equip: /completa/i, dor: false, cond: false, cardapio: /mesmo monto/i, foco: /costas/i, alergia: /ovo/i, naoCome: null },
+  P07: { sexo: 'x', goal: /emagrec|perder/i, equip: /sem equipamento/i, dor: true, cond: false, cardapio: /para mim|Monte meu/i, foco: null, alergia: null, naoCome: null },
+  P08: { sexo: 'm', goal: /definir|manter/i, equip: /completa/i, dor: false, cond: true, cardapio: /para mim|Monte meu/i, foco: /ombro/i, alergia: /amendoim/i, naoCome: /berinjela/i },
+  P09: { sexo: 'f', goal: /definir|manter/i, equip: /pequena|condom/i, dor: true, cond: false, cardapio: /nutricionista/i, foco: null, alergia: null, naoCome: /coentro/i },
+  P10: { sexo: 'm', goal: /sa[uú]de/i, equip: /casa/i, dor: false, cond: false, cardapio: /mesmo monto/i, foco: null, alergia: /frutos/i, naoCome: null },
+  P11: { sexo: 'x', goal: /massa/i, equip: /pequena|condom/i, dor: false, cond: false, cardapio: /para mim|Monte meu/i, foco: /pernas|gl[uú]teo/i, alergia: null, naoCome: /porco/i },
+  P12: { sexo: 'f', goal: /emagrec|perder/i, equip: /casa/i, dor: false, cond: false, cardapio: /para mim|Monte meu/i, foco: null, alergia: null, naoCome: null, ritmo: /escolher minha data/i },
+};
+const P = PERFIS[cen.perfil];
+
+const res = { ...cen, ok: false, chegou_preco: false, passos: [], falhas: [], avisos: [], ofertas: {}, eventos_tela: 0, tempo_s: 0 };
+const falha = (m) => { if (!res.falhas.includes(m)) res.falhas.push(m); };
+const t0 = Date.now();
+
+const br = await (cen.engine === 'webkit' ? webkit : chromium).launch();
+const ctx = await br.newContext({ viewport: { width: cen.w, height: ALTURA[cen.w] || 780 }, hasTouch: true, deviceScaleFactor: 2, userAgent: UAS[cen.ua], ...(cen.engine === 'chromium' ? { isMobile: true } : {}) });
+const p = await ctx.newPage();
+const eventos = []; let leadCorpo = null; const ofertas = [];
+const consoleErros = [];
+p.on('pageerror', (e) => consoleErros.push('PAGEERROR ' + e.message));
+p.on('console', (m) => { if (m.type() === 'error') consoleErros.push('CONSOLE ' + m.text()); });
+
+// Rede presa no teste.
+await p.route(/posthog\.com/, (r) => { try { const j = JSON.parse(r.request().postData() || '{}'); if (j.event) eventos.push({ ev: j.event, t: Date.now(), pr: j.properties || {} }); } catch (e) { /* flags */ } r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
+await p.route(/supabase\.co/, (r) => {
+  const u = r.request().url();
+  if (/web-lead-resume/.test(u) && cen.resumeAnswers) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Carla Teste', email: 'carla.teste@exemplo.com', whatsapp: '11987654321', plan: 'anual', answers: cen.resumeAnswers, handoff_token: 'tok123' }) });
+  if (/web-lead$/.test(u)) { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lead_id: '11111111-2222-3333-4444-555555555555', handoff_token: 'tok123', resume_token: 'x.0123456789abcdef' }) }); }
+  return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+});
+// Cakto: 204 (o navegador nao sai da pagina) e o endereco fica anotado.
+await p.route(/cakto\.com\.br/, (r) => { ofertas.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
+// Rede: 3G (latencia em tudo e imagens mais lentas), imagens com 6 s, ou imagens que nao carregam.
+if (cen.net === '3g') await p.route(/127\.0\.0\.1/, async (r) => { const img = /\.(webp|png|jpe?g|gif|svg)(\?|$)/.test(r.request().url()); await new Promise((ok) => setTimeout(ok, img ? 1500 : 400)); r.continue().catch(() => {}); });
+if (cen.net === 'img6' || cen.fault === 'img6') await p.route(/\.(webp|png|jpe?g|gif|svg)(\?|$)/, async (r) => { await new Promise((ok) => setTimeout(ok, 6000)); r.continue().catch(() => {}); });
+if (cen.fault === 'noimg') await p.route(/\.(webp|png|jpe?g|gif|svg)(\?|$)/, (r) => r.abort());
+
+// Falhas injetadas no navegador.
+await p.addInitScript((fault) => {
+  if (fault === 'skew') {
+    // Todo quadro de animacao com horario 4 ms antes do pedido (o caso que travava a building).
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => { const pedido = performance.now(); return raf((t) => cb(Math.min(t, pedido - 4))); };
+  }
+  if (fault === 'timerthrow') {
+    // Erro forcado: o 1o disparo de cada temporizador de tela (setTimeout com 200 ms ou mais, criado pelo quiz) da erro
+    // em vez de rodar. A tela precisa ter outra saida (botao ou limite de tempo).
+    // Em cada tela, o 1o temporizador (200 ms ou mais) que DISPARA da erro em vez de rodar; os outros rodam normal.
+    // A tela atual vem do proprio evento de tela vista (lido no fetch para o PostHog, que esta preso no teste).
+    const st = window.setTimeout.bind(window);
+    const f0 = window.fetch.bind(window);
+    window.__tela = null; const falhou = new Set();
+    window.fetch = (u, o) => { try { if (/posthog/.test(String(u)) && o && o.body) { const j = JSON.parse(o.body); if (j.event === 'web_quiz_step_viewed') window.__tela = j.properties.step_name + '#' + Math.random(); } } catch (e) { /* */ } return f0(u, o); };
+    window.setTimeout = (fn, ms, ...r) => {
+      if (typeof fn !== 'function' || !(ms >= 200)) return st(fn, ms, ...r);
+      return st(() => {
+        const tela = window.__tela;
+        if (tela && !falhou.has(tela)) { falhou.add(tela); throw new Error('falha forcada no temporizador ' + ms + 'ms em ' + tela.split('#')[0]); }
+        return fn(...r);
+      }, ms);
+    };
+  }
+}, cen.fault);
+
+const base = `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
+const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${cen.variant === "v3" ? 1 : 0}`
+  : `${base}?quiz_v3=${cen.variant === 'v3' ? 1 : 0}&utm_source=teste&utm_campaign=teste_qa`;
+
+const atual = () => { const v = eventos.filter((e) => e.ev === 'web_quiz_step_viewed'); return v.length ? v[v.length - 1].pr.step_name : null; };
+const nViews = () => eventos.filter((e) => e.ev === 'web_quiz_step_viewed').length;
+const textoRuim = async () => p.evaluate(() => {
+  const t = (document.querySelector('#scroll') || document.body).innerText + '\n' + ((document.querySelector('#foot') || {}).innerText || '') + '\n' + ((document.querySelector('.sheet-wrap') || {}).innerText || '');
+  const m = t.match(/\bundefined\b|\bNaN\b|\bnull\b|\{[a-zA-Z_]+\}/);
+  return m ? t.slice(Math.max(0, m.index - 50), m.index + 30).replace(/\s+/g, ' ') : null;
+});
+const clica = async (el) => { try { await el.scrollIntoViewIfNeeded({ timeout: 2000 }); await el.click({ timeout: 3000 }); return true; } catch (e) { return false; } };
+const segura = async (sel, ms) => { const el = await p.$(sel); if (!el) return false; await el.scrollIntoViewIfNeeded(); const b = await el.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up(); return true; };
+const footBtn = async () => { const b = await p.$('#foot .btn:not([disabled])'); return b; };
+async function opcoes() {
+  return p.$$eval('#scroll .opt, #scroll .compact, #scroll .shape-card, #scroll .capa-card', (els) => els.map((e, i) => ({ i, txt: e.innerText.replace(/\s+/g, ' ').trim(), sel: e.getAttribute('aria-checked') === 'true' || e.classList.contains('sel'), multi: e.getAttribute('role') === 'checkbox' })));
+}
+async function marca(re) {
+  const els = await p.$$('#scroll .opt, #scroll .compact, #scroll .shape-card, #scroll .capa-card');
+  for (const el of els) {
+    const txt = (await el.innerText()).replace(/\s+/g, ' ').trim();
+    if (re.test(txt)) { const s = await el.getAttribute('aria-checked'); if (s !== 'true') await clica(el); return true; }
+  }
+  return false;
+}
+
+// Escolhas por tela (pelo texto da opcao). Sem regra: a primeira opcao.
+function escolhas(step) {
+  switch (step) {
+    case 'goal': return [P.goal];
+    case 'gender': return [P.sexo === 'f' ? /feminino|mulher/i : P.sexo === 'm' ? /masculino|homem/i : /prefiro/i];
+    case 'equipment': return [P.equip];
+    case 'nutritionist': return [P.cardapio];
+    case 'focus': return P.foco ? [P.foco] : [/nenhum|equilibr|todo|corpo todo|sem foco|n[aã]o/i];
+    case 'allergies': return P.alergia ? [P.alergia] : [/n[aã]o tenho|nenhuma/i];
+    case 'dislikes': return P.naoCome ? [P.naoCome] : [/como de tudo|nenhum/i];
+    case 'pace': return P.ritmo ? [/moderado/i] : [/moderado/i];
+    case 'plan_setup': return [/monte para mim/i];
+    case 'health': return P.cond ? [/hipertens|press[aã]o|diabet/i] : [/nenhuma/i];
+    case 'pain': {
+      const r = [];
+      if (cen.variant === 'v3') { if (P.dor) r.push(/sinto dor/i, /joelho/i); if (P.cond) r.push(/condi[cç][aã]o de sa[uú]de/i, /hipertens|press[aã]o|diabet/i); if (!r.length) r.push(/nenhuma$/i); return r; }
+      return P.dor ? [/sim/i, /joelho/i] : [/n[aã]o$|nenhuma$/i];
+    }
+    case 'diet': return [/como de tudo|onív|omn/i];
+    default: return [];
+  }
+}
+
+const vistos = []; let preso = 0; let ultimo = null; let desdeMudou = Date.now(); let voltou = false, recarregou = false;
+const LIMITE_TELA = 15000;
+try {
+  await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  for (let volta = 0; volta < 400; volta++) {
+    if (Date.now() - t0 > 420000) { falha('tempo total acima de 7 min'); break; }
+    await p.waitForTimeout(450);
+    const step = atual();
+    if (!step) {
+      // Tela inicial do HTML (#pre-obj) antes do app.js: espera o app desenhar.
+      if (Date.now() - t0 > 30000) { falha('quiz nao abriu em 30 s'); break; }
+      continue;
+    }
+    const n = nViews();
+    if (step !== ultimo || n !== preso) { ultimo = step; preso = n; desdeMudou = Date.now(); vistos.push(step); const ruim = await textoRuim(); if (ruim) falha(`texto ruim em ${step}: "${ruim}"`); }
+    if (Date.now() - desdeMudou > 45000) { falha(`travou em ${step} (45 s sem mudar)`); break; }
+    if (step === 'price_reveal') { await p.waitForTimeout(1500); break; }
+
+    // Navegacao extra: voltar e trocar resposta; recarregar no meio.
+    if (cen.nav === 'voltar' && !voltou && step === 'activity') {
+      voltou = true;
+      for (let k = 0; k < 3; k++) { await p.click('#back').catch(() => {}); await p.waitForTimeout(700); }
+      continue;
+    }
+    if (cen.nav === 'recarregar' && !recarregou && step === 'sleep') { recarregou = true; await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1500); continue; }
+
+    // Folha aberta (confirmacao de valor incomum, aviso de condicao): confirma.
+    const folha = await p.$('.sheet-wrap .sheet-actions .btn');
+    if (folha) { await clica(folha); continue; }
+
+    const telaParadaMs = Date.now() - desdeMudou;
+    if (step === 'name') { if (!(await p.$('#nome'))) continue; await p.fill('#nome', 'Carla Teste'); const b = await footBtn(); if (b) await clica(b); continue; }
+    if (step === 'birth_date') { const i = await p.$('input.date'); if (i) { await i.fill(''); await i.type('10051992'); } const b = await footBtn(); if (b) await clica(b); continue; }
+    if (step === 'capa') {
+      if (P.sexo === 'x') { const b = await p.$('.capa-prefiro'); if (b) await clica(b); }
+      else if (telaParadaMs > 2500) { const s = await p.$('#scroll .capa-card[aria-checked="true"]'); if (s) await clica(s); else await marca(P.sexo === 'f' ? /mulher/i : /homem/i); }
+      else await marca(P.sexo === 'f' ? /mulher/i : /homem/i);
+      await p.waitForTimeout(1800); continue;
+    }
+    if (step === 'commitment') {
+      if (await p.$('.comb-btn:not([disabled])')) { await segura('.comb-btn', 1800); await p.waitForTimeout(1500); continue; }
+      if (await p.$('.hold-circle')) { await segura('.hold-circle', 2900); await p.waitForTimeout(2200); continue; }
+      continue;
+    }
+    if (step === 'lead_form') {
+      if (!(await p.$('#f-email'))) continue;
+      await p.fill('#f-nome', 'Carla Teste'); await p.fill('#f-email', 'carla.teste@exemplo.com'); await p.fill('#f-whats', '11987654321');
+      const cbs = await p.$$('.lead-cb');
+      for (const k of [0, 1]) if (cbs[k] && (await cbs[k].getAttribute('aria-checked')) !== 'true') await clica(cbs[k]);
+      const b = await footBtn(); if (b) await clica(b);
+      await p.waitForTimeout(2500); continue;
+    }
+    if (['building', 'plan_summary_wait'].includes(step)) { if (telaParadaMs > LIMITE_TELA) falha(`${step} nao avancou sozinha em 15 s`); continue; }
+
+    // Generico: marca as escolhas do perfil; sem escolha marcada, a primeira opcao; depois o botao.
+    const ops = await opcoes();
+    if (ops.length) {
+      const quer = escolhas(step);
+      for (const re of quer) { await marca(re); await p.waitForTimeout(250); if (atual() !== step) break; }
+      if (atual() !== step) continue;
+      // Cada grupo de opcoes (ex.: nivel e tempo de treino na mesma tela) precisa de uma marcada.
+      const grupos = await p.$$('#scroll .opts, #scroll .shape-grade, #scroll .compact-grid');
+      for (const g of (step === 'pain' ? [] : grupos)) {
+        if (atual() !== step) break;
+        const temSel = await g.$('[aria-checked="true"], .sel');
+        if (temSel) continue;
+        if ((await g.getAttribute('class')).includes('compact-grid')) continue; // regioes so com a dor marcada (ja pelo perfil)
+        const prim = await g.$('.opt, .shape-card');
+        if (prim) { await clica(prim); await p.waitForTimeout(600); }
+      }
+      if (atual() !== step) continue;
+    }
+    const b = await footBtn();
+    if (b) { await clica(b); continue; }
+    // Opcao ja marcada e a tela parada (o avanco de um toque nao saiu): toca de novo na marcada, como a pessoa faria.
+    if (ops.length && telaParadaMs > 2500) { const s = await p.$('#scroll .opt[aria-checked="true"], #scroll .shape-card[aria-checked="true"], #scroll .capa-card[aria-checked="true"]'); if (s) { await clica(s); continue; } }
+    // Sem botao e sem opcao: tela que avanca sozinha.
+    if (telaParadaMs > LIMITE_TELA) falha(`${step} sem saida: sem botao e nao avancou em 15 s`);
+  }
+  res.passos = vistos;
+  res.chegou_preco = atual() === 'price_reveal';
+  if (!res.chegou_preco) falha(`nao chegou ao preco (parou em ${atual()})`);
+
+  // Preco: o botao visivel sem rolar e a oferta de cada plano.
+  if (res.chegou_preco) {
+    const ruim = await textoRuim(); if (ruim) falha(`texto ruim no preco: "${ruim}"`);
+    const vis = await p.evaluate(() => {
+      const b = [...document.querySelectorAll('#scroll .fx-cta .btn, #foot .btn')].find((x) => x.offsetParent);
+      if (!b) return { ok: false, motivo: 'sem botao' };
+      const r = b.getBoundingClientRect(); return { ok: r.top >= 0 && r.bottom <= innerHeight, bottom: Math.round(r.bottom), h: innerHeight, scroll: (document.querySelector('#scroll') || {}).scrollTop };
+    });
+    if (!vis.ok) falha(`botao do preco fora da tela sem rolar (${JSON.stringify(vis)})`);
+    for (const plano of ['anual', 'mensal', 'trimestral']) {
+      const n0 = ofertas.length;
+      const card = await p.evaluateHandle((pl) => {
+        const nomes = { anual: /anual/i, mensal: /mensal/i, trimestral: /trimestral/i };
+        return [...document.querySelectorAll('.fx-planos [role=radio], .fx-planos .fx-plano')].find((e) => nomes[pl].test(e.innerText)) || null;
+      }, plano);
+      const el = card.asElement();
+      if (!el) { falha(`preco sem o plano ${plano}`); continue; }
+      await clica(el); await p.waitForTimeout(300);
+      const btn = await p.$('#scroll .fx-cta .btn');
+      if (!btn) { falha('preco sem botao de compra'); break; }
+      await clica(btn); await p.waitForTimeout(1200);
+      res.ofertas[plano] = ofertas.length > n0 ? ofertas[ofertas.length - 1].split('?')[0].split('/').pop() : null;
+      await p.evaluate(() => window.scrollTo(0, 0)); await p.$eval('#scroll', (s) => { s.scrollTop = 0; }).catch(() => {});
+    }
+    const ESPERADO = { anual: '3apmxus', mensal: '6fxjnt9', trimestral: '358bsew' };
+    for (const [k, v] of Object.entries(ESPERADO)) if (res.ofertas[k] !== v) falha(`oferta ${k}: ${res.ofertas[k]} (esperado ${v})`);
+  }
+} catch (e) {
+  falha('erro do robo: ' + String(e.message).split('\n')[0]);
+}
+
+// Eventos: toda tela vista com o quiz_variant certo.
+const views = eventos.filter((e) => e.ev === 'web_quiz_step_viewed');
+res.eventos_tela = views.length;
+const esperadoVar = cen.resumeAnswers ? null : cen.variant;
+const errados = views.filter((e) => esperadoVar && e.pr.quiz_variant !== esperadoVar).map((e) => `${e.pr.step_name}:${e.pr.quiz_variant}`);
+if (errados.length) falha(`quiz_variant errado: ${[...new Set(errados)].slice(0, 6).join(', ')}`);
+res.erros_evento = eventos.filter((e) => e.ev === 'web_quiz_step_error').map((e) => `${e.pr.step_name}:${e.pr.erro}`);
+
+// Lead: os campos de hoje.
+if (!cen.resumeAnswers) {
+  if (!leadCorpo) falha('lead nao foi montado');
+  else {
+    const faltam = ['name', 'email', 'whatsapp', 'plan', 'answers', 'utm', 'consents', 'tf_hp_campo'].filter((k) => !(k in leadCorpo));
+    const ans = leadCorpo.answers || {};
+    const faltamAns = ['goal', 'gender', 'birthDate', 'heightCm', 'weightKg', 'activityLevel', 'fitnessLevel', 'equipment', 'workoutDays', 'workoutDuration', 'hasPain', 'conditions', 'planSetupChoice', 'mealCount', 'dietType', 'foodRestrictions', 'foodDislikes', 'foodBudget', 'mealSetupChoice', 'commitmentSignedAt', 'fullName', 'quizVersion', 'targets'].filter((k) => !(k in ans));
+    if (faltam.length) falha('lead sem: ' + faltam.join(','));
+    if (faltamAns.length) falha('lead.answers sem: ' + faltamAns.join(','));
+    if (ans.quizVersion !== (cen.variant === 'v3' ? 'v3' : 'v2')) falha(`quizVersion ${ans.quizVersion}`);
+    if (cen.variant === 'v3' && !ans.mainDifficulty) falha('lead v3 sem mainDifficulty');
+    if ('metaShape' in ans) falha('lead com metaShape');
+    if (!leadCorpo.consents || !leadCorpo.consents.terms_accepted_at || !leadCorpo.consents.health_data_consent_at) falha('lead sem aceites');
+    res.lead_chaves = Object.keys(ans).length;
+    if (cen.guardaLead) res.lead_answers = ans;
+  }
+}
+
+// Console: sem erro (menos as imagens barradas de proposito).
+const erros = consoleErros.filter((x) => !(cen.fault === 'noimg' && /Failed to load resource|ERR_FAILED|cancel/i.test(x)) && !/net::ERR_ABORTED/.test(x));
+const forcados = erros.filter((x) => /falha forcada/.test(x));
+if (erros.length - forcados.length) falha('console: ' + [...new Set(erros.filter((x) => !/falha forcada/.test(x)))].slice(0, 3).join(' | '));
+res.falhas_forcadas = forcados.length;
+res.tempo_s = Math.round((Date.now() - t0) / 1000);
+res.ok = res.falhas.length === 0;
+if (!cen.explore) delete res.passos;
+console.log(JSON.stringify(res));
+await br.close();
