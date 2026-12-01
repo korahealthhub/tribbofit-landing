@@ -2764,7 +2764,7 @@
     const ob = a.mainObstacle === 'quit_before' ? 'motivation' : a.mainObstacle === 'money' && oferta ? 'moneyOffer' : a.mainObstacle;
     if (X.obstacle[ob]) linhas.push(X.obstacle[ob].map((s) => s.replace('{dia}', porDia).replace('{oferta}', oferta || '').replace('{min}', String(min))));
     const mot = X.motivation[a.mainMotivation];
-    if (mot) linhas.push([mot, m.mes && m.alvo && (m.kind === 'lose' || m.kind === 'gain') ? X.goal.replace('{kg}', m.alvo).replace('{mes}', m.mes) : X.noGoal]);
+    if (mot) linhas.push([mot, m.mes && m.alvo && (m.kind === 'lose' || m.kind === 'gain') ? (V3() ? TF.V3.fim.metaPrevisao : X.goal).replace('{kg}', m.alvo).replace('{mes}', m.mes) : X.noGoal]);
     return linhas;
   }
 

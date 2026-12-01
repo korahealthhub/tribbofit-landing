@@ -90,6 +90,8 @@ window.TF = window.TF || {};
       cardapio: 'cardápio com {itens}', semCardapio: 'a meta de cada refeição',
       previsao: 'Previsão: {kg} kg em {mes}, no ritmo que você escolheu.',
       porqueTitulo: 'Por que desta vez é diferente',
+      // "Personalizado pra voce" (01/12/2026): a data como previsao, nunca como prazo.
+      metaPrevisao: 'Seu plano tem meta e previsão: {kg} kg em {mes}, seguindo o plano no ritmo que você escolheu.',
       // Pela dificuldade da tela 4A (main_difficulty). {voce}: "Carla, você" ou "Você".
       porque: {
         consistency: '{voce} contou que o difícil é não desistir no meio. Por isso seu plano não exige perfeição: saiu da rota, abre o app e segue dali. Você não perde o que já fez, e o app te lembra todo dia.',
