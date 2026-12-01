@@ -2630,7 +2630,6 @@
           desire && h('p', { class: 'fx-sub' }, desire),
           V3() && a.mainDifficulty && h('p', { class: 'fx-foco' }, `${TF.V3.dificuldade.focoTxt} `, h('b', null, TF.V3.dificuldade.foco[a.mainDifficulty]))),
         previsao,
-        V3() && seteDiasV3(true),
         alimentacao,
         treino,
       ],
@@ -2913,7 +2912,7 @@
       const seloAnual = (fimAnual || novoAnual) && h('span', { class: 'fx-selo-black' }, (fimAnual ? BF.etiqueta : X2.economizeAnual).replace('{valor}', inteiro(P.anual - precoAnual)));
       const cartaoAnual = novoCard
         ? plano('anual', seloAnual || h('span', { class: 'fx-selo-eco' }, X2.recomendado.replace('{valor}', inteiro(P.mensal * 12 - precoAnual))),
-          X.annual, totalGrande(precoAnual, PV.porAno, novoAnual ? P.anual : null), porDiaPequeno(precoAnual, 365, novoAnual ? PV.parcelasNovo : PV.parcelas))
+          X.annual, totalGrande(precoAnual, PV.porAno, novoAnual ? P.anual : null), porDiaPequeno(precoAnual, 365))
         : fimAnual || novoAnual
         ? plano('anual', seloAnual,
           X.annual, porDiaDe(precoAnual, 365), [h('s', null, brl(P.anual)), ' ', totalAnual])
@@ -2933,11 +2932,15 @@
         seloNota(X2)];
       // v3 (01/12/2026): logo abaixo do botao, a garantia e o WhatsApp do fundador; depois a renovacao, o pagamento e a nota.
       const FV = V3() && TF.V3.fim;
-      const colado = escolhe && FV && [h('p', { class: 'fx-garantia-linha' }, '🛡️ ', FV.garantia),
-        h('a', { class: 'fx-fundador', href: linkWhats, target: '_blank', rel: 'noopener' }, FV.whatsapp)];
-      const seguroV3 = escolhe && FV && [h('p', { class: 'fx-confia' }, icon('lock-closed', 13, '#5B34D6'), FV.pagamento), seloNota(X2)];
+      // v3 (01/12/2026, simples): embaixo do botao, uma linha com a nota, o selo da garantia e o de compra segura; o botao
+      // pequeno do WhatsApp do fundador; e a renovacao.
+      const selos = escolhe && FV && h('div', { class: 'fx-selos' }, h('div', { class: 'fx-selos-nota' }, seloNota(X2)),
+        h('img', { class: 'fx-selo-img', src: 'assets/selos/garantia-7-dias.svg', alt: FV.seloGarantia, width: 64, height: 64, decoding: 'async' }),
+        h('img', { class: 'fx-selo-img', src: 'assets/selos/compra-segura.webp', alt: FV.seloCompra, width: 64, height: 64, decoding: 'async' }));
+      const zap = escolhe && FV && h('a', { class: 'fx-zap', href: linkWhats, target: '_blank', rel: 'noopener' },
+        svg('svg', { width: 18, height: 18, viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { fill: '#25D366', d: 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z' })), FV.zap);
       const e = { cartoes, btn, hoje, el: [h('div', { class: 'fx-planos', role: escolhe ? 'radiogroup' : null, 'aria-label': X.choose }, cartoes),
-        FV ? h('div', { class: 'fx-cta' }, acessoEl, btn, colado, escolhe && hoje, seguroV3) : h('div', { class: 'fx-cta' }, acessoEl, btn, escolhe && hoje, seguro)] };
+        FV ? h('div', { class: 'fx-cta' }, acessoEl, btn, selos, zap, escolhe && hoje) : h('div', { class: 'fx-cta' }, acessoEl, btn, escolhe && hoje, seguro)] };
       escolhas.push(e);
       return e.el;
     }
@@ -3045,11 +3048,6 @@
     // v3 (01/12/2026): o plano dela em cima dos planos; embaixo do botao, por que desta vez e diferente, o mesmo caso de
     // antes e depois da prova social, os primeiros 7 dias e os depoimentos (Caio primeiro, Andre fora).
     const FV = V3() && TF.V3.fim;
-    // No maximo 2 linhas em 360 px: acima de 104 caracteres, so 2 alimentos.
-    const fraseDoPlano = (max) => FV.plano.replace('{nome}', m.nome ? `${FV.planoPrefixo}, ${m.nome}` : FV.planoPrefixo)
-      .replace('{min}', String(min)).replace('{dias}', String(a.workoutDays ?? 3)).replace('{local}', localV3())
-      .replace('{comida}', alimentosV3(max) ? FV.cardapio.replace('{itens}', alimentosV3(max)) : FV.semCardapio);
-    const planoLinha = FV && h('p', { class: 'fx-plano-dela' }, fraseDoPlano(3).length > 104 ? fraseDoPlano(2) : fraseDoPlano(3));
     const porqueTxt = FV && FV.porque[a.mainDifficulty];
     const porque = porqueTxt && h('div', { class: 'fx-card fx-gap8' }, h('h2', { class: 'fx-h2b' }, FV.porqueTitulo),
       h('p', { class: 'fx-txt15' }, porqueTxt.replace('{voce}', m.nome ? `${m.nome}, você` : 'Você').replace('{comida}', a.foodBudget === 'economic' ? FV.comidaBarata : FV.comidaComum)));
@@ -3062,7 +3060,7 @@
       body: [
         h('div', { class: 'fx-topo-preco' },
           h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
-          planoLinha, previsaoLinha),
+          previsaoLinha),
         escolhaTopo,
         porque, casoEl, sete,
         // Prova social: 3 depoimentos da tela de avaliacoes (V2.preco.depoimentos), cada um no seu cartao.

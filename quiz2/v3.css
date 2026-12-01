@@ -144,3 +144,9 @@
 .fx-sete-lista li::before { content: ''; position: absolute; left: 4px; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--fx-roxo, #5B34D6); }
 .fx-cta .fx-fundador { text-align: center; text-wrap: balance; }
 @media (max-width: 380px) { .fx-plano-dela { font-size: 12.5px; line-height: 18px; } }
+/* Preco simples (01/12/2026): nota, garantia e compra segura numa linha; o botao pequeno do WhatsApp. */
+.fx-selos { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; }
+.fx-selos-nota .fx-nota { margin: 0; transform: scale(.78); transform-origin: center; }
+.fx-selo-img { display: block; width: 58px; height: 58px; object-fit: contain; }
+.fx-zap { align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #D9F2E1;
+  font-size: 14px; font-weight: 700; color: var(--fx-txt, #121417); text-decoration: none; box-shadow: 0 1px 4px rgba(14,26,29,.06); }

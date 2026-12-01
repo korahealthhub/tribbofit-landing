@@ -109,6 +109,7 @@ window.TF = window.TF || {};
       seteTodoDia: 'Todo dia: um check-in rápido, o registro das refeições e os lembretes na hora certa.',
       garantia: '7 dias de garantia: se não gostar, devolvemos seu dinheiro.', pagamento: 'Pix ou cartão · Pagamento seguro',
       whatsapp: 'Dúvida? Fale comigo no WhatsApp, Roberto, fundador',
+      zap: 'Fale com o fundador', seloGarantia: 'Garantia de 7 dias', seloCompra: 'Compra segura',
     },
     // "Nunca mais" do preco para quem treina em casa ou sem equipamento.
     nuncaCasa: 'Abrir o treino sem saber o que fazer',
