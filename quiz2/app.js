@@ -192,6 +192,9 @@
     return s;
   }
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  // Avanco automatico de tela sem botao (01/12/2026): o temporizador e mais uma reserva 4 s depois. Se o primeiro avancar,
+  // a troca de tela (resetScreen) cancela a reserva; se ele falhar, a reserva avanca. A pessoa nunca fica sem saida.
+  const avancaEm = (ms) => { later(() => next(), ms); later(() => next(), ms + 4000); };
   const once = (key) => { if (seen.has(key)) return false; seen.add(key); return true; };
   const joinPt = (items) => (items.length <= 1 ? items[0] ?? '' : `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`);
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -233,6 +236,7 @@
   // As opcoes de resposta aparecem e aceitam toque desde o primeiro instante: o texto nao segura nada.
   const MS_PERGUNTA = 18, MS_FALA = 30;
   function digita(el, texto, fim, ms = MS_FALA) {
+    texto = String(texto ?? ''); // 01/12/2026: sem texto, nunca da erro no temporizador
     if (V3()) return digitaNoLugar(el, texto, fim);
     let i = 0, acabou = false;
     const termina = () => { if (acabou) return; acabou = true; el.textContent = texto; if (fim) fim(); };
@@ -247,6 +251,7 @@
   const MS_V3 = 20; // 01/12/2026: era 34 ms
   function digitaNoLugar(el, texto, fim) {
     let i = 0, acabou = false;
+    texto = String(texto ?? '');
     const letras = Array.from(texto, (c) => { const s = document.createElement('span'); s.className = 'lt'; s.textContent = c; return s; });
     el.replaceChildren(...letras);
     // 30/11/2026: o texto invisivel que da o tamanho ao balao tambem letra a letra. Inteiro, ele sai um pouco mais estreito
@@ -262,7 +267,7 @@
       document.removeEventListener('pointerdown', toque, true);
       if (fim) fim();
     };
-    if (REDUCED) { termina(); return termina; }
+    if (REDUCED || !letras.length) { termina(); return termina; } // 01/12/2026: texto vazio termina na hora
     document.addEventListener('pointerdown', toque, true);
     cleanups.push(() => document.removeEventListener('pointerdown', toque, true));
     const passo = () => { if (acabou) return; letras[i].classList.add('on'); i += 1; if (i >= letras.length) termina(); else later(passo, MS_V3); };
@@ -572,7 +577,21 @@
   // Comemoracao media (so no /quiz2/): nas revelacoes do treino, das metas e do cardapio, confete leve por 1 s.
   const CELEBRA_MEDIA = new Set(['training_summary', 'energy_reveal', 'food_summary']);
   function render(id) {
-    VIEWS[id]();
+    // 01/12/2026: se a tela der erro ao desenhar, a pessoa nunca fica presa na tela anterior (o botao dela ja aponta para
+    // a tela nova): manda o web_quiz_step_error e mostra uma tela com saida (seguir ou tentar de novo; no preco, tentar de
+    // novo ou falar com o fundador).
+    try { VIEWS[id](); }
+    catch (err) {
+      medirErro('render', err);
+      resetScreen();
+      const zap = `https://wa.me/${(window.TF_FUNIL || {}).whatsapp || '5511949268402'}`;
+      paint({
+        body: [h('div', { class: 'q-head' }, h('h1', { class: 'q-title', tabindex: '-1' }, 'Algo deu errado'), h('p', { class: 'q-sub' }, id === 'price_reveal' ? 'Toque em tentar de novo.' : 'Toque para seguir.'))],
+        footer: id === 'price_reveal'
+          ? [primary('Tentar de novo', () => show(id, false)), h('a', { class: 'link', href: zap, target: '_blank', rel: 'noopener' }, 'Falar com o fundador no WhatsApp')]
+          : [primary('Continuar', () => next()), textLink('Tentar de novo', () => show(id, false))],
+      });
+    }
     if (CELEBRA_MEDIA.has(id)) confetti(36, 150, 1000);
     const title = scrollEl.querySelector('h1');
     if (title) title.focus({ preventScroll: true });
@@ -583,15 +602,21 @@
   // ─── Carregamento sob demanda (so na web) ───────────────────────────────────
   // Os arquivos pesados so baixam perto da tela que usa, para a primeira tela abrir rapido.
   const LAZY = { pain: ['corpo.js'], focus: ['corpo.js'], food_summary: ['alimentos.js', 'cardapio.js'], plan_summary: ['alimentos.js', 'cardapio.js', 'exercicios.js'],
-    bodyweight: ['exercicios.js'], training_summary: ['exercicios.js'], how_it_works: ['exercicios.js'] };
+    bodyweight: ['exercicios.js'], training_summary: ['exercicios.js'], how_it_works: ['exercicios.js'],
+    // 01/12/2026: o preco do v3 usa o cardapio ("Seus primeiros 7 dias", TF.mealSetupOf). Pelo link ?retomar= o preco abre
+    // direto, sem passar pelo resumo: sem isto dava erro (TF.mealSetupOf is not a function).
+    price_reveal: ['alimentos.js', 'cardapio.js', 'exercicios.js'] };
   const scripts = {};
   function loadScript(src) {
     if (!scripts[src]) {
+      // 01/12/2026: limite de 15 s. Pedido pendurado no 4G (sem onload nem onerror) conta como falha: o v3 segue como control
+      // e as telas que esperam o arquivo mostram "Sem conexao" com "Tentar de novo", nunca "Carregando..." para sempre.
       scripts[src] = new Promise((ok, fail) => {
         const el = document.createElement('script');
+        const limite = setTimeout(() => { el.onload = el.onerror = null; delete scripts[src]; fail(new Error(`${src} limite`)); }, 15000);
         el.src = src;
-        el.onload = () => { scripts[src].done = true; ok(); };
-        el.onerror = () => { el.remove(); delete scripts[src]; fail(new Error(src)); };
+        el.onload = () => { clearTimeout(limite); scripts[src].done = true; ok(); };
+        el.onerror = () => { clearTimeout(limite); el.remove(); delete scripts[src]; fail(new Error(src)); };
         document.head.append(el);
       });
     }
@@ -841,6 +866,7 @@
       const cv = h('canvas', { id: 'confetti' });
       document.body.append(cv);
       const ctx = cv.getContext('2d');
+      if (!ctx) { cv.remove(); return; } // 01/12/2026: sem canvas, sem confete (nada mais depende dele)
       const W = cv.width = innerWidth, H = cv.height = innerHeight;
       const colors = [C.teal, C.t1, C.barGreen];
       const parts = Array.from({ length: count }, () => ({
@@ -2065,7 +2091,7 @@
     let tilt = 1, vel = 0, last = performance.now(), raf = 0;
     const t0 = last + delay;
     const frame = (t) => {
-      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
       const k = REDUCED ? 1 : Math.min(1, Math.max(0, (t - t0) / 1400));
       const fill = target * (1 - Math.pow(1 - k, 3));
       if (t >= t0 && !REDUCED) { const acc = -28 * tilt - 2.2 * vel; vel += acc * dt; tilt += vel * dt; }
@@ -2315,10 +2341,10 @@
       const fill = h('div', { class: 'done-fill' }, icon('checkmark-circle', 56, C.onAccent), h('p', { 'aria-live': 'polite' }, name ? `${M.done}, ${name}!` : `${M.done}!`));
       document.body.append(fill);
       cleanups.push(() => fill.remove());
-      later(() => next(), 1700);
+      avancaEm(1700);
     };
     const tick = (t) => {
-      const dt = t - lastT; lastT = t;
+      const dt = Math.max(0, t - lastT); lastT = t; // 01/12/2026: 1o quadro pode vir antes de lastT
       progress = holding ? Math.min(1, progress + dt / HOLD_MS) : Math.max(0, progress - dt / 250);
       render();
       if (holding && progress >= 1) { complete(); return; }
@@ -2373,21 +2399,32 @@
     let msg2 = msg;
     const start = performance.now();
     paint({ fill: true, body: [h('div', { class: 'center' }, imgMascote('carregando', 'construindo', true), ring, msg)] });
-    let raf = 0;
-    const tick = (t) => {
-      const e = t - start;
-      ring.set(Math.min(1, e / TOTAL) * 100);
-      const cur = Math.min(items.length - 1, Math.floor((e / TOTAL) * items.length));
-      if (cur !== shown) { shown = cur; const m = h('p', { class: 'build-msg', 'aria-live': 'polite' }, items[cur]); msg2.replaceWith(m); msg2 = m; }
-      if (e >= TOTAL) {
+    let raf = 0, acabou = false;
+    // 01/12/2026: o mesmo padrao da building do v3 (esta tambem e a reserva dela): tempo nunca negativo, erro no tick pula
+    // para o "pronto", e um limite de tempo avanca mesmo se a animacao parar. Uma vez so.
+    const fim = (motivo, err) => {
+      if (acabou) return;
+      acabou = true;
+      cancelAnimationFrame(raf);
+      if (motivo) medirErro(motivo, err);
+      try {
         paint({ fill: true, body: [h('div', { class: 'center' }, h('div', { class: 'done-badge' }, icon('checkmark', 44, C.onAccent)), h('h1', { class: 'ready', tabindex: '-1' }, B.ready))] });
         confetti(70, 0);
-        later(() => next(), 2600);
-        return;
-      }
-      raf = requestAnimationFrame(tick);
+      } catch (e2) { /* o avanco abaixo sai mesmo assim */ }
+      avancaEm(2600);
+    };
+    const tick = (t) => {
+      try {
+        const e = Math.max(0, t - start);
+        ring.set(Math.min(1, e / TOTAL) * 100);
+        const cur = Math.max(0, Math.min(items.length - 1, Math.floor((e / TOTAL) * items.length)));
+        if (cur !== shown) { shown = cur; const m = h('p', { class: 'build-msg', 'aria-live': 'polite' }, items[cur]); msg2.replaceWith(m); msg2 = m; }
+        if (e >= TOTAL) { fim(); return; }
+        raf = requestAnimationFrame(tick);
+      } catch (err) { fim('tick', err); }
     };
     raf = requestAnimationFrame(tick);
+    later(() => fim(document.hidden ? 'limite_oculta' : 'limite'), TOTAL + 3000);
     cleanups.push(() => cancelAnimationFrame(raf));
   }
 
@@ -3235,11 +3272,12 @@
         // text/plain: pedido simples, sem consulta previa de CORS (a funcao le o corpo como texto).
         const res = await fetch(F.leadEmail, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', signal: ctl.signal,
           body: JSON.stringify({ callback: `${lead.id}.${lead.token}`, email }) });
-        clearTimeout(limite);
         if (res.status === 400) {
           const d = await res.json().catch(() => ({}));
+          clearTimeout(limite);
           if (d && d.error === 'invalid_email') return { erro: typeof d.message === 'string' && d.message ? d.message.slice(0, 200) : T.leadForm.errors.email };
         }
+        clearTimeout(limite);
       } catch (e) { /* rede: segue so com a pagina e a Cakto */ }
     }
     lead.email = email;
@@ -3352,7 +3390,9 @@
     // /quiz2/ (control e v3, 30/11/2026): titulo, destaque, texto e botao do "salvar o plano no app" (T.leadForm.salvar).
     const S = L.salvar;
     whats.input.after(h('p', { class: 'field-dica' }, S.whatsDica));
-    const btn = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => enviar() }, S.button);
+    const btn = h('button', { type: 'button', class: 'btn', disabled: true, onclick: () => enviar().catch((err) => { // 01/12/2026: erro no envio nunca deixa o botao desligado
+      medirErro('enviar', err); st.enviando = false; btn.textContent = S.button; refresh(); erroGeral.textContent = 'Não deu certo. Toque de novo.';
+    }) }, S.button);
     const erroGeral = h('p', { class: 'error lead-erro', role: 'alert' });
     // O botao fica sempre ligado: em tela baixa os aceites ficam abaixo da dobra, e um botao apagado sem motivo visivel trava a pessoa.
     // Sem os dois aceites, o toque leva ate eles e mostra o aviso.
@@ -3438,10 +3478,14 @@
       let res = null, dados = {};
       // Uma nova tentativa automatica se a rede falhar (comum no 4G).
       for (let tentativa = 0; tentativa < 2 && !res; tentativa++) {
+        // 01/12/2026: limite de 12 s por tentativa (pedido pendurado no 4G deixava o botao em "Um instante..." sem fim).
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        const limite = setTimeout(() => { if (ctl) ctl.abort(); }, 12000);
         try {
-          res = await fetch(F.webLead, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'omit' });
+          res = await fetch(F.webLead, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), credentials: 'omit', ...(ctl ? { signal: ctl.signal } : {}) });
           dados = await res.json().catch(() => ({}));
         } catch (err) { res = null; if (tentativa === 0) await new Promise((ok) => setTimeout(ok, 1200)); }
+        finally { clearTimeout(limite); }
       }
       const erro = res && !res.ok ? (dados && dados.error) : null;
       if (erro === 'invalid_email') { falhou(''); mostraErro(email, L.errors.email); email.input.focus(); return; }
@@ -3467,7 +3511,7 @@
         imgMascote('comemora-pequena', 'prazer', true),
         h('h1', { class: 'ready', tabindex: '-1' }, L.saved.replace('{nome}', primeiro)))], footer: [] });
       const t = scrollEl.querySelector('h1'); if (t) t.focus({ preventScroll: true });
-      later(() => next(), 2000);
+      avancaEm(2000);
     }
 
     const [t1, t2, t3, t4] = L.terms;
@@ -3516,7 +3560,10 @@
         clearTimeout(limite);
       }
       if (!res || !res.ok) return false;
-      const d = await res.json();
+      // 01/12/2026: corpo da resposta com limite de 8 s (pendurado, vale como link invalido: quiz do comeco).
+      let limiteJson = 0;
+      const d = await Promise.race([res.json(), new Promise((_, f) => { limiteJson = setTimeout(() => f(new Error('json')), 8000); })])
+        .finally(() => clearTimeout(limiteJson));
       if (!d || !d.answers || typeof d.answers !== 'object' || !d.email) return false;
       const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       if (curto && !(typeof d.lead_id === 'string' && UUID.test(d.lead_id))) return false;
@@ -3638,7 +3685,7 @@
   function Capa() {
     const K = TF.TELA1B.capa;
     // Trocou o sexo voltando: a meta de shape de antes (fotos do outro sexo) deixa de valer e e perguntada de novo.
-    const escolhe = (v) => { if (a.gender !== v) a.metaShape = null; a.gender = v; draw(); if (v === K.prefiro.value) later(() => next(), 1500); else autoNext(); };
+    const escolhe = (v) => { if (a.gender !== v) a.metaShape = null; a.gender = v; draw(); if (v === K.prefiro.value) avancaEm(1500); else autoNext(); };
     const draw = () => paint({
       body: [h('div', { class: 'capa' },
         h('h1', { class: 'q-title capa-tit', tabindex: '-1' }, K.title),
@@ -3672,7 +3719,7 @@
   const ui = {
     a: () => a, h, svg, icon, paint, header, opts, optionCard, autoNext, primary, pausa, caption, legend, yoYoChart, seloNota, stars,
     beforeAfterPerson, metaFim, later, next, update, limpa: (f) => cleanups.push(f), REDUCED, C, T, singleChoice, lineChart,
-    emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom, confetti, medirErro,
+    emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom, confetti, medirErro, avancaEm,
   };
 
   // Com ?retomar= valido, abre direto na revelacao do preco; senao, o quiz do comeco.

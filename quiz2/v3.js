@@ -576,7 +576,7 @@ window.TF = window.TF || {};
         msg.replaceWith(fim); barra.parentNode.classList.add('feito');
         ui.confetti(70, 0);
       } catch (e2) { /* o avanco abaixo sai mesmo assim */ }
-      later(() => next(), 2600);
+      if (ui.avancaEm) ui.avancaEm(2600); else later(() => next(), 2600); // com reserva 4 s depois (app.js)
     };
     const tick = (t) => {
       try {
@@ -691,10 +691,10 @@ window.TF = window.TF || {};
         rabisco.setAttribute('opacity', 1);
         if (!REDUCED) { rabisco.getBoundingClientRect(); rabisco.style.transition = 'stroke-dashoffset 650ms ease-out'; rabisco.style.strokeDashoffset = '0'; }
       });
-      later(() => next(), 1300);
+      if (ui.avancaEm) ui.avancaEm(1300); else later(() => next(), 1300); // com reserva 4 s depois (app.js)
     };
     const tick = (tm) => {
-      const dt = tm - lastT; lastT = tm;
+      const dt = Math.max(0, tm - lastT); lastT = tm; // 01/12/2026: 1o quadro pode vir antes de lastT
       progress = holding ? Math.min(1, progress + dt / HOLD_MS) : Math.max(0, progress - dt / 250);
       if (holding && !vibrouMeio && progress >= 0.5) { vibrouMeio = true; vibra(12); }
       desenha();

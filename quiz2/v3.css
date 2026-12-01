@@ -150,3 +150,15 @@
 .fx-selo-img { display: block; width: 58px; height: 58px; object-fit: contain; }
 .fx-zap { align-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: #FFFFFF; border: 1.5px solid #D9F2E1;
   font-size: 14px; font-weight: 700; color: var(--fx-txt, #121417); text-decoration: none; box-shadow: 0 1px 4px rgba(14,26,29,.06); }
+/* Preco em tela estreita (01/12/2026): abaixo de 340 px (8% de quem chega ao preco) o botao de compra ficava 43 px abaixo
+   da tela em 320x568. Titulo, previsao e cartoes um pouco mais baixos; o resto igual. So o v3 baixa este arquivo. */
+@media (max-width: 339px) {
+  .fx-topo-preco { gap: 4px; }
+  .fx-topo-preco .fx-h1.fx-h1-curto { font-size: 20px; line-height: 1.12; }
+  .fx-topo-preco .fx-prev-linha { font-size: 13px; line-height: 17px; }
+  .fx-topo-preco + .fx-planos { margin-top: 12px; gap: 8px; }
+  .fx-planos .fx-plano.fx-v3total { padding: 12px 12px 9px; }
+  .fx-plano.fx-v3total .fx-plano-preco b.fx-grande { font-size: 21px; }
+  .fx-cta { padding-top: 8px; }
+  .fx-cta .fx-acesso { margin-bottom: 0; }
+}
