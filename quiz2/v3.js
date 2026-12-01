@@ -77,7 +77,7 @@ window.TF = window.TF || {};
     definir: { metaCal: 'Para definir o corpo', explica: 'Para definir, você come na medida do seu gasto e o treino faz o trabalho.', resumo: 'Definir o corpo com mais disposição' },
     // Preco (cartoes com o total grande e o valor por dia pequeno embaixo; renovacao com o valor).
     // 01/12/2026: dor e condicoes de saude numa tela so; agua com a meta e a dica.
-    saude: { title: 'Tem dor, lesão ou condição de saúde?', subtitle: 'Pode marcar mais de uma.', nenhuma: 'Nenhuma', dor: 'Sinto dor ou tenho lesão', condicoes: 'Alguma dessas situações se aplica a você hoje?' },
+    saude: { title: 'Tem dor, lesão ou condição de saúde?', subtitle: 'Pode marcar mais de uma.', nenhuma: 'Nenhuma', dor: 'Sinto dor ou tenho lesão', condOpcao: 'Tenho alguma condição de saúde', qual: 'Qual?', condicoes: 'Alguma dessas situações se aplica a você hoje?' },
     agua: { meta: 'Sua meta: {l} L por dia', dica: 'Comece com o que você já bebe e aumente aos poucos até lá.' },
     // Parcela do anual de R$ 129,90 (checkout 3apmxus): 12x de R$ 13,32.
     preco: { parcelasNovo: 'ou 12x de R$ 13,32 no cartão (total R$ 159,84)', equivale: 'equivale a {valor} por dia', parcelas: 'ou em até 12x no cartão', porAno: 'por ano', porMes: 'por mês', porTri: 'a cada 3 meses',

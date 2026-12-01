@@ -1662,18 +1662,26 @@
     if (semGestacao) a.conditions = a.conditions.filter((c) => c !== 'pregnant' && c !== 'breastfeeding');
     const toggleRegion = (c) => { a.injuries = a.injuries.includes(c) ? a.injuries.filter((r) => r !== c) : [...a.injuries, c]; };
     const nenhuma = () => a.hasPain === false && a.conditions.length === 1 && a.conditions[0] === 'none';
+    // 01/12/2026: 3 opcoes; "Tenho alguma condicao de saude" abre a lista (aberta tambem ao voltar com condicao marcada).
+    let condAberta = a.conditions.some((c) => c !== 'none');
     const draw = () => {
       const conds = a.conditions.filter((c) => c !== 'none');
-      const ok = nenhuma() || ((a.hasPain === true ? a.injuries.length > 0 : true) && (a.hasPain === true || conds.length > 0));
+      const dor = a.hasPain === true;
+      // Libera com "Nenhuma", ou com cada opcao marcada completa (dor com regiao, condicao com ao menos uma).
+      const ok = nenhuma() || ((dor || condAberta) && (!dor || a.injuries.length > 0) && (!condAberta || conds.length > 0));
       const note = conditionsNote(a.conditions, a.goal);
       paint({
         body: [
           header(S3.title, S3.subtitle),
           opts([
-            optionCard({ label: S3.nenhuma, multi: true, selected: nenhuma(), onPress: () => { a.hasPain = false; a.injuries = []; a.injuryNote = ''; a.conditions = ['none']; draw(); } }),
+            optionCard({ label: S3.nenhuma, multi: true, selected: nenhuma(), onPress: () => { a.hasPain = false; a.injuries = []; a.injuryNote = ''; a.conditions = ['none']; condAberta = false; draw(); } }),
             optionCard({ label: S3.dor, multi: true, selected: a.hasPain === true, onPress: () => {
               if (a.hasPain === true) { a.hasPain = null; a.injuries = []; a.injuryNote = ''; } else { a.hasPain = true; }
               a.conditions = a.conditions.filter((c) => c !== 'none'); draw();
+            } }),
+            optionCard({ label: S3.condOpcao, multi: true, selected: condAberta, onPress: () => {
+              if (condAberta) { condAberta = false; a.conditions = []; } else { condAberta = true; a.conditions = a.conditions.filter((c) => c !== 'none'); if (a.hasPain === false) a.hasPain = null; }
+              draw();
             } }),
           ]),
           a.hasPain === true && h('div', { class: 'sub-q' },
@@ -1685,11 +1693,9 @@
             bodyMap({ map: TF.INJURY_BODY_MAP, selected: a.injuries, highlight: C.bodyInjury, onToggle: (c) => { toggleRegion(c); draw(); } }),
             a.injuries.includes('other') && h('input', { class: 'input note-input', style: { marginTop: 0 }, type: 'text', maxlength: 80, value: a.injuryNote, placeholder: T.pain.placeholder, 'aria-label': 'Outra dor ou lesão, em poucas palavras', oninput: (e) => { a.injuryNote = e.target.value.slice(0, 80); } }),
             a.injuries.length > 0 && reactionCard('pain', T.pain.reaction, 'bandage-outline')),
-          h('p', { class: 'v3-pergunta2' }, S3.condicoes),
-          opts(codigos.map((c) => optionCard({
+          condAberta && h('div', { class: 'sub-q' }, h('p', { class: 'sub-title' }, S3.qual), opts(codigos.map((c) => optionCard({
             label: TF.restrictionLabel(c), multi: true, selected: a.conditions.includes(c),
             onPress: () => {
-              if (a.hasPain === false && !a.injuries.length && nenhuma()) a.hasPain = null;
               const nextList = TF.toggleExclusive(a.conditions.filter((x) => x !== 'none'), c);
               const newlySerious = nextList.some((x) => TF.isSeriousCondition(x) && !a.conditions.includes(x));
               a.conditions = nextList;
@@ -1698,12 +1704,11 @@
                 shellSheet({ ic: 'medkit-outline', title: T.sheets.ackTitle, body: T.sheets.ackBody, actions: (close) => primary(T.sheets.ackButton, () => { close(); a.healthClearanceAckAt = new Date().toISOString(); }) });
               }
             },
-          }))),
+          })))),
           note && h('div', { class: 'gap16' }, banner({ ic: 'nutrition-outline', text: note, key: 'note' })),
         ],
         footer: [primary('Continuar', () => {
-          const dor = a.hasPain === true;
-          const conds2 = a.conditions.filter((c) => c !== 'none');
+          const conds2 = condAberta ? a.conditions.filter((c) => c !== 'none') : [];
           next({ hasPain: dor, injuries: dor ? a.injuries : [], injuryNote: dor ? a.injuryNote : '', conditions: conds2.length ? conds2 : ['none'] });
         }, !ok)],
       });
