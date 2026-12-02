@@ -97,7 +97,7 @@ Registro conferido pela ANVISA (gov.br) e pelas bulas dos fabricantes. O Bulári
 - Na lista: Mounjaro, Ozempic, Wegovy, Rybelsus, Trulicity, Saxenda, Victoza, Olire (EMS), Manipulado, Outro.
 - Fora: Zepbound (sem registro no Brasil; a tirzepatida da Lilly é vendida como Mounjaro); Retatrutida, TG e Lipoless (proibidos pela ANVISA, RE 214/2026 e RE 690/2026).
 - Também registradas e fora da lista do Monju (decidir se entram): Ozivy, Lirux, Povitztra, Extensior, Owozy, Seemasun, Zempneo, Semavy, Orsema, Loryvia, Moduclick, Conlira.
-- Marcas do Monjamy (conferido em 02/12/2026 por notícias, DOU e farmácias; a ANVISA bloqueia consulta automática). **Não entram agora: quem usa marca "Outro" até a versão do app que também as tenha** (decisão do Roberto, 02/12):
+- Marcas do Monjamy (conferido em 02/12/2026 por notícias, DOU e farmácias; a ANVISA bloqueia consulta automática). **Ozivy, Poviztra, Extensior e Semavy entram no quiz junto com a 1.2.10 do app (o Claude do app avisa); até lá, "Outro"** (decisão do Roberto, 02/12):
   - Ozivy: semaglutida sintética, EMS. Registrada (RE 2.122/2026), para diabetes tipo 2. À venda desde 06/2026.
   - Poviztra: semaglutida (a do Wegovy), Novo Nordisk, distribuída pela Eurofarma. Registrada, para obesidade. À venda desde 10/2025.
   - Extensior: semaglutida (a do Ozempic), Novo Nordisk, distribuída pela Eurofarma. Registrada, para diabetes tipo 2. À venda desde 10/2025.
