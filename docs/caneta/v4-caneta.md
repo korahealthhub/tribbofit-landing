@@ -208,12 +208,30 @@ Sem as telas educativas ("Você sabia?"): o molde não tem.
 
 ## No dia de publicar o V4 (só com o OK do Roberto, depois da aprovação do app nas lojas)
 
-Nada disto foi feito. Cada item só com o OK do Roberto.
+Atualizado em 02/12/2026. No ar, o V4 abre sozinho para quem chega com `utm_campaign` contendo "caneta" (ou `publico=caneta`), sem `quiz_v4=1`. Quem não vem desse anúncio continua no funil de hoje (sorteio v3 x control), sem baixar o caneta.js (o robô confere).
 
-1. **web-lead no PROD** (`_shared/webAnswers.ts`, `sanitizeWebAnswers`): passa a gravar os campos `glp1*`, `medicationCategories`, `specialEvent`, `specialEventDate`, `refCode`, `routineDropoff`, `quizVersion` e `entryPath` (proposta acima). Sem isso:
-   - o lead chega sem nada da caneta;
-   - o link de retomada abre o preço comum, porque o ramo da caneta vem do `entryPath`.
-2. **Link do e-mail de retomada** (lembretes): leva `quiz_v4=1` enquanto o V4 depender desse parâmetro. Sem isso, quem volta pelo e-mail cai no v3/control.
-3. **Robô antes do push:** `cd tests/e2e && npm run tudo`. Só segue se passar tudo.
-4. **Push da branch `v4-caneta` e deploy** do site (o push na `main` publica na hora).
-5. **Depois do deploy:** abrir o link do anúncio de caneta no celular (Instagram e Safari) até o preço, sem pagar.
+**Antes do push**
+1. web-lead no PROD com os campos da caneta. O Claude do app publica (commit 6a3bfbc no Kora) e confirma.
+2. Link do e-mail de retomada (Kora, `supabase/functions/web-lead-reminder/index.ts`, linha do `resumeUrl`). Para quem veio do anúncio de caneta, acrescentar `&publico=caneta`:
+   ```ts
+   const resumeUrl = `${resumeUrlBase()}${await resumeToken(secret, lead.id)}${lead.answers?.entryPath === 'caneta_anuncio' ? '&publico=caneta' : ''}`;
+   ```
+   Sem isso, quem volta pelo e-mail vê o preço comum (não quebra nada). A volta da Cakto já leva a campanha e o `publico=caneta` (quiz2/app.js).
+3. Robô: `cd tests/e2e && npm run tudo`. Só segue se passar tudo.
+4. Nome da campanha no Meta: o `utm_campaign` do anúncio de caneta precisa ter "caneta".
+
+**O que sobe** (merge da `v4-caneta` na `main`; o push na `main` publica pelo GitHub Pages em cerca de 1 minuto):
+- `js/funil.js` (chave `v4Caneta: true`) e `js/medida.js` (propriedades novas do PostHog).
+- `quiz2/retomar.js`, `quiz2/app.js`, `quiz2/v3.js`: os ganchos do V4. Fora do anúncio de caneta não muda nada.
+- `quiz2/caneta.js`, `quiz2/caneta.css` e `quiz2/assets/caneta/` (vídeos e recortes): só baixam no V4.
+- Mais docs e o robô (não vão para a tela). O `.DS_Store` fica de fora.
+
+**Testar no ar sem pagar** (cria lead de teste no PROD, com `utm_source=teste`):
+1. Anúncio de caneta: `https://tribbofit.com.br/plano/?utm_source=teste&utm_campaign=teste_caneta_publicacao`. Ir até o preço e parar. Não tocar em "Começar meu plano".
+2. Funil de hoje: `https://tribbofit.com.br/plano/?utm_source=teste&utm_campaign=teste_geral`. A 1ª tela é a capa de hoje, sem nada da caneta.
+3. No PostHog: os eventos do teste 1 com `quiz_variant` v4 e `ramo` caneta_anuncio; os do teste 2 com v3 ou control.
+4. No Supabase: o lead do teste 1 com `entryPath` caneta_anuncio e os campos glp1*.
+
+**Desfazer em 1 minuto**
+- Rápido: `v4Caneta: false` em `js/funil.js`, commit e push na `main`. Todo mundo volta ao funil de hoje; `?quiz_v4=1` continua abrindo o V4 para teste. O GitHub Pages guarda os arquivos até 10 minutos no celular de quem já abriu.
+- Completo: `git revert -m 1 <commit do merge>` e push.

@@ -70,8 +70,11 @@ if (cen.net === 'img6' || cen.fault === 'img6') await p.route(/\.(webp|png|jpe?g
 if (cen.fault === 'noimg') await p.route(/\.(webp|png|jpe?g|gif|svg)(\?|$)/, (r) => r.abort());
 
 // Chave do V4 desligada (/js/funil.js, v4Caneta: false): o desfazer em 1 minuto.
-if (cen.v4Desligado) await p.addInitScript(() => {
-  let f; Object.defineProperty(window, 'TF_FUNIL', { configurable: true, get: () => f, set: (v) => { f = v; if (f) f.v4Caneta = false; } });
+// Serve o /js/funil.js com v4Caneta: false (o mesmo arquivo que iria ao ar).
+if (cen.v4Desligado) await p.route(/\/js\/funil\.js(\?|$)/, async (r) => {
+  const resp = await r.fetch(); const txt = await resp.text();
+  if (!/v4Caneta: true/.test(txt)) throw new Error('funil.js sem v4Caneta: true');
+  await r.fulfill({ response: resp, body: txt.replace('v4Caneta: true', 'v4Caneta: false') });
 });
 // O caneta.js so pode baixar no V4.
 const baixouCaneta = [];
