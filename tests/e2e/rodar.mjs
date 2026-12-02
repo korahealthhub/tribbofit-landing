@@ -46,7 +46,7 @@ function percursos() {
     { caneta: 'vai', entrada: 'anuncio', perfil: 'P09', ua: 'ios_safari', w: 360, remedio: 'manipulado', alem: 'treinar' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P10', ua: 'and_fb', w: 360, remedio: 'saxenda', desafio: 'efeitos', preoc: ['efeitos', 'esquecer', 'gastar'] },
     { caneta: 'vai', entrada: 'anuncio', perfil: 'P12', ua: 'ios_fb', w: 414, remedio: 'olire', semApp: true, preoc: ['efeitos', 'massa magra'] },
-    { caneta: 'ja', entrada: 'anuncio', perfil: 'P03', ua: 'and_ig', w: 390, alem: 'os dois', evento: 'ver[aã]o' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P03', ua: 'and_ig', w: 390, alem: 'os dois', evento: 'ver[aã]o', semData: true },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P02', ua: 'and_chrome', w: 390, ref: 'AFIL10' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P11', ua: 'and_chrome', w: 320, preoc: ['efeitos', 'esquecer', 'gastar'] },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'and_ig', w: 390, nav: 'recarregar' },

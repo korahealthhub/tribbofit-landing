@@ -73,7 +73,8 @@ window.TF = window.TF || {};
   const VIDEOS_RESOLVIDO = { training: ['assets/caneta/resolvido_treino.mp4', 'assets/caneta/resolvido_treino.jpg'], food: ['assets/caneta/resolvido_cardapio.mp4', 'assets/caneta/resolvido_cardapio.jpg'] };
   // Recortes legiveis do app (Kora/docs/caneta/prints/), em quiz2/assets/caneta/.
   const RECORTES = {
-    musculo: 'assets/caneta/musculo_card.jpg', // o cartao inteiro, de um quadro do video c_tela_tratamento (o print 3_salvar... tem o titulo cortado) pesoGrafico: 'assets/caneta/peso_grafico.jpg', pesoSoGrafico: 'assets/caneta/peso_so_grafico.jpg',
+    // musculo: o cartao inteiro, de um quadro do video c_tela_tratamento (no print 3_salvar... o titulo fica atras da barra de status).
+    musculo: 'assets/caneta/musculo_card.jpg', pesoGrafico: 'assets/caneta/peso_grafico.jpg', pesoSoGrafico: 'assets/caneta/peso_so_grafico.jpg',
     pesoDesde: 'assets/caneta/peso_desde_inicio.jpg', sintomasCard: 'assets/caneta/sintomas_card.jpg', sintomasFolha: 'assets/caneta/sintomas_folha.jpg',
     homeCaneta: 'assets/caneta/home_card_caneta.jpg',
   };
@@ -143,7 +144,7 @@ window.TF = window.TF || {};
       nomes: { wedding: ['Quando é o casamento?', 'Até o casamento', 'antes do casamento'], trip: ['Quando é a viagem?', 'Até a viagem', 'antes da viagem'],
         birthday: ['Quando é o aniversário?', 'Até o aniversário', 'antes do aniversário'], summer: ['Quando começa o verão pra você?', 'Até o verão', 'antes do verão'],
         other: ['Quando é a sua data especial?', 'Até a sua data especial', 'antes da sua data especial'] },
-      dataSub: 'Você pode mudar isso depois no app.', erro: 'Confira a data: de amanhã até 3 anos.',
+      dataSub: 'Você pode mudar isso depois no app.', naoSei: 'Ainda não sei a data', erro: 'Confira a data: de amanhã até 3 anos.',
       cardAte: '{ate}, em {data}, a estimativa é você estar perto de {kg} kg.', cardAntes: 'Você chega à meta {antes}, previsto para {data}.', varia: 'Resultados variam.',
     },
     inicio: { title: 'Quando você começou o tratamento?', sub: 'Você pode mudar isso depois no app.', naoLembro: 'Não lembro a data', erro: 'Confira a data: de 2018 até hoje.' },
@@ -165,16 +166,17 @@ window.TF = window.TF || {};
         { value: 'side_effects', label: 'Efeitos colaterais', emo: '🤢' }, { value: 'dose_errors', label: 'Esquecer ou errar doses', emo: '💉' },
         { value: 'cost', label: 'Gastar com o remédio sem resultado', emo: '💸' },
       ],
-      infoTitle: 'Preocupações válidas, e o que fazer', infoSub: 'O que o seu plano faz por cada uma.',
-      // [titulo, texto, imagem do app que resolve: print (img) ou cartao de exemplo (mock)]. Sem prometer resultado.
-      // [titulo, texto, o recorte do app que resolve (ou a notificacao)]. Sem prometer resultado.
+      // C7B "Seu plano cuida disso" (02/12/2026, pedido do Roberto): por cartao, o icone e a preocupacao pequenos em cinza,
+      // a SOLUCAO em negrito, uma linha de explicacao e o recorte do app ao lado. Sem prometer resultado.
+      infoTitle: 'Seu plano cuida disso', infoSub: 'O que o Tribbo faz por cada preocupação que você marcou.',
+      // [solucao, uma linha, recorte do app]; a preocupacao e o icone vem de options.
       cartoes: {
-        lean_mass: ['Perder massa magra', 'Seu treino de força vem pronto pro seu nível, e você tem uma meta de proteína por dia. Treino de força e proteína ajudam a manter o músculo enquanto você emagrece.', { recorte: 'musculo' }],
-        regain: ['Efeito sanfona: recuperar o peso quando parar', 'O treino e o jeito de comer que você monta agora continuam no app depois da caneta, e o seu peso fica à vista. Quando e como parar o remédio, você combina com o seu médico.', { recorte: 'pesoSoGrafico' }],
-        side_effects: ['Efeitos colaterais', 'Anote como você se sente e veja como muda semana a semana. Se for forte ou não passar, leve o histórico do app para quem te acompanha.', { recorte: 'sintomasCard' }],
-        dose_errors: ['Esquecer ou errar doses', 'O app te lembra na véspera e no dia da aplicação e guarda o histórico. A dose é sempre a que o seu médico indicou.', { notif: true }],
-        cost: ['Gastar com o remédio sem resultado', 'O remédio faz a parte dele. O seu plano cuida do resto, e a sua evolução fica à vista, semana a semana.', { recorte: 'pesoDesde' }],
-        geral: ['Anotado', 'Converse sobre isso com quem te acompanha no tratamento. O seu plano cuida do treino e da comida.', { recorte: 'pesoDesde' }],
+        lean_mass: ['Treino de força pronto e proteína todo dia', 'Ajudam a manter o músculo enquanto você emagrece.', 'musculo'],
+        regain: ['O hábito de treino e comida fica depois da caneta', 'Quando parar o remédio, você combina com o médico.', 'pesoSoGrafico'],
+        side_effects: ['Anote como se sente e leve para a consulta', 'Veja como cada sintoma muda semana a semana.', 'sintomasCard'],
+        dose_errors: ['Lembrete na véspera e na hora', 'E o histórico de cada aplicação guardado no app.', 'homeCaneta'],
+        cost: ['Seu progresso à vista, semana a semana', 'O remédio faz a parte dele; o plano cuida do resto.', 'pesoDesde'],
+        geral: ['Seu plano cuida do treino e da comida', 'O resto, converse com quem te acompanha.', 'pesoDesde'],
       },
       soApp: ['side_effects', 'dose_errors'],
       rodape: 'O Tribbo não substitui o seu médico.',
@@ -378,8 +380,19 @@ window.TF = window.TF || {};
     const imgApp = (nome, a) => { const I = TF.V3.montando.imgs; return nome === 'treino' ? (a.gender === 'male' ? I.treinoHomem : I.treino) : I[nome]; };
     const celular = (src) => h('div', { class: 'k4-cel', 'aria-hidden': 'true' }, h('img', { src, alt: '', decoding: 'async' }));
     // Video curto em loop, sem som, no celular (VIDEOS); sem video, o print.
-    const celularVideo = (video, poster) => h('div', { class: 'k4-cel', 'aria-hidden': 'true' },
-      h('video', { src: video, poster, autoplay: true, muted: true, loop: true, playsinline: true, preload: 'metadata' }));
+    // Video do app: H.264 de quiz2/assets/caneta/, sem som, em loop, com capa (poster). muted e playsInline tambem como
+    // propriedade (o Safari do iPhone so toca sozinho assim); se o video falhar, fica a capa.
+    const celularVideo = (video, poster) => {
+      const v = h('video', { poster, autoplay: true, muted: true, loop: true, playsinline: true, 'webkit-playsinline': true, preload: 'auto', disablepictureinpicture: true });
+      v.muted = true; v.defaultMuted = true; v.playsInline = true;
+      const capa = () => { if (v.parentNode) v.replaceWith(h('img', { src: poster, alt: '', decoding: 'async' })); };
+      v.addEventListener('error', capa, { once: true });
+      v.src = video;
+      const toca = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+      v.addEventListener('loadeddata', toca, { once: true });
+      requestAnimationFrame(toca);
+      return h('div', { class: 'k4-cel', 'aria-hidden': 'true' }, v);
+    };
     const nomeRemedio = (a) => { const r = remedioDe(a); return r && r.value !== 'outro' && r.value !== 'manipulado' ? r.label : null; };
     // Notificacao no formato da de verdade (icone do app, "Hora da sua aplicacao", "agora"), sem o nome do remedio.
     const notif = () => { const N = T4.notif; return h('div', { class: 'k4-notif', 'aria-hidden': 'true' },
@@ -572,7 +585,9 @@ window.TF = window.TF || {};
       const btn = primary(T4.continuar, () => { const v = iso(); if (!v) { erro.hidden = false; erro.textContent = X.erro; return; } a.specialEventDate = v; next(); }, !iso());
       input.addEventListener('input', (e) => { e.target.value = TF.formatBirthDate(e.target.value); erro.hidden = true; btn.disabled = !iso(); });
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && iso()) { a.specialEventDate = iso(); next(); } });
-      paint({ body: [header(nomes[0], X.dataSub), input, erro], footer: [btn] });
+      // Sem data: segue sem o cartao do evento na projecao (specialEvent fica, specialEventDate vai nulo).
+      const naoSei = h('button', { type: 'button', class: 'link k4-link', onclick: () => { a.specialEventDate = null; next(); } }, X.naoSei);
+      paint({ body: [header(nomes[0], X.dataSub), input, erro, naoSei], footer: [btn] });
     }
     // Cartao do evento na projecao (como o Monjamy): onde a pessoa pode estar na data, pela mesma reta da meta.
     const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -619,17 +634,24 @@ window.TF = window.TF || {};
       });
       draw();
     }
-    // C7B. "Preocupacoes validas, e o que fazer": ilustracao no topo e um cartao por resposta, com a tela do app que resolve.
+    // C7B. "Seu plano cuida disso": um cartao compacto por preocupacao marcada (icone e preocupacao em cinza, solucao em
+    // negrito, uma linha) com o recorte do app pequeno ao lado.
     function PreocupacoesInfo() {
       const a = ui.a();
       const X = T4.preocupacoes;
       const marcadas = X.options.map((o) => o.value).filter((v) => a.glp1Concerns.includes(v) && (CHAVES.telasApp || !X.soApp.includes(v)));
       const lista = marcadas.length ? marcadas : ['geral'];
-      const visual = (m) => (m.notif ? notif() : recorte(m.recorte));
+      const cartao = (v) => {
+        const [sol, linha, rec] = X.cartoes[v];
+        const o = X.options.find((x) => x.value === v);
+        return h('div', { class: 'card k4-pc' },
+          h('div', { class: 'k4-pc-txt' },
+            o ? h('span', { class: 'k4-pc-medo' }, h('span', { class: 'k4-pc-emo', 'aria-hidden': 'true' }, o.emo), o.label) : null,
+            h('b', null, sol), h('p', null, linha)),
+          h('div', { class: 'k4-pc-img', 'aria-hidden': 'true' }, h('img', { src: RECORTES[rec], alt: '', decoding: 'async' })));
+      };
       paint({
-        body: [h('div', { class: 'k4-preoc-topo' }, imgMascote('comemora-media', 'k4-preoc-masc', true), titulo(X.infoTitle)), h('p', { class: 'k4-sub' }, X.infoSub),
-          h('div', { class: 'k4-cartoes' }, lista.map((v) => { const [tit, txt, m] = X.cartoes[v]; return h('div', { class: 'card k4-cartao' }, h('div', { class: 'k4-cartao-txt' }, h('b', null, tit), h('p', null, txt)), visual(m)); })),
-          caption(X.rodape, 'k4-rodape')],
+        body: [titulo(X.infoTitle), h('p', { class: 'k4-sub' }, X.infoSub), h('div', { class: 'k4-pcs' }, lista.map(cartao)), caption(X.rodape, 'k4-rodape')],
         footer: continuar(),
       });
     }

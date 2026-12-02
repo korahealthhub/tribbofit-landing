@@ -150,3 +150,14 @@
 
 /* Notificacao da vespera: titulo em negrito e o corpo normal. */
 .k4-notif-txt p.k4-notif-corpo { font-weight: 400; font-size: 13px; line-height: 18px; color: var(--t2); }
+
+/* 02/12/2026. C7B "Seu plano cuida disso": cartao compacto, texto a esquerda e o recorte do app pequeno a direita. */
+.k4-pcs { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.card.k4-pc { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; align-items: center; padding: 12px 12px 12px 14px; }
+.k4-pc-medo { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 17px; color: var(--t3, #6B7478); margin-bottom: 3px; }
+.k4-pc-emo { font-size: 15px; line-height: 1; }
+.k4-pc-txt b { display: block; font-size: 15px; line-height: 20px; color: var(--t1); }
+.k4-pc-txt p { margin: 3px 0 0; font-size: 13px; line-height: 18px; color: var(--t2); }
+.k4-pc-img { width: 96px; height: 72px; border-radius: 12px; overflow: hidden; background: #0E1116; box-shadow: 0 4px 12px rgba(14,26,29,.14); }
+.k4-pc-img img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+@media (max-width: 339px) { .card.k4-pc { grid-template-columns: minmax(0, 1fr) 76px; } .k4-pc-img { width: 76px; height: 60px; } }
