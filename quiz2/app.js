@@ -3317,9 +3317,22 @@
 
   // Checkout da Cakto ja preenchido. callback = lead_id.assinatura (so letras, numeros, - e .; 69 caracteres).
   // Cupom (so do link curto, validado pelo servidor): vai so no Mensal, em &coupon=.
+  function avisoDemo() {
+    const velho = document.getElementById('tf-demo-aviso'); if (velho) velho.remove();
+    const fecha = () => caixa.remove();
+    const txt = h('p', null, 'Modo demonstração: aqui abriria o pagamento');
+    const cartao = h('div', null, txt, primary('Ok', fecha));
+    const caixa = h('div', { id: 'tf-demo-aviso', role: 'dialog', 'aria-modal': 'true', onclick: (e) => { if (e.target === caixa) fecha(); } }, cartao);
+    caixa.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.45);';
+    cartao.style.cssText = 'max-width:320px;padding:20px;border-radius:18px;background:#fff;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);';
+    txt.style.cssText = 'margin:0 0 14px;font-size:17px;line-height:23px;font-weight:700;color:#111;';
+    document.body.append(caixa);
+  }
   function irParaCakto() {
     const F = window.TF_FUNIL;
     if (!lead) { goTo('lead_form'); return; }
+    // ?demo=1 (/js/funil.js): no lugar da Cakto, o aviso. Nada sai da pagina.
+    if (window.TF_DEMO) { avisoDemo(); return; }
     const plano = F.cakto[planoWeb] ? planoWeb : 'anual';
     const cupom = plano === 'mensal' && lead.cupom ? lead.cupom.codigo : null;
     // Black Friday: o anual vai para a oferta propria da Cakto (sem cupom), com os mesmos parametros.

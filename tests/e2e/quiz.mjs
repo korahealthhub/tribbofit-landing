@@ -34,6 +34,7 @@ const PERFIS = {
 };
 const P = PERFIS[cen.perfil];
 
+const DEMO = !!cen.demo; // ?demo=1: nada sai para PostHog, Supabase, Meta ou Cakto
 const res = { ...cen, ok: false, chegou_preco: false, passos: [], falhas: [], avisos: [], ofertas: {}, eventos_tela: 0, tempo_s: 0 };
 const falha = (m) => { if (!res.falhas.includes(m)) res.falhas.push(m); };
 const t0 = Date.now();
@@ -90,6 +91,26 @@ if (cen.v4Desligado) await p.route(/\/js\/funil\.js(\?|$)/, async (r) => {
 const baixouCaneta = [];
 p.on('request', (r) => { if (/\/quiz2\/caneta\.(js|css)/.test(r.url())) baixouCaneta.push(r.url()); });
 
+// ?demo=1: o funil.js troca o fetch por um que responde sozinho. O robo le os eventos antes dele (sem rede) e confere que
+// nenhum pedido sai para o PostHog, o Supabase, a Meta ou a Cakto.
+const saidas = [];
+// Os GIFs publicos dos exercicios (Storage do Supabase, so leitura de imagem) nao contam: nao gravam nada.
+p.on('request', (r) => { const u = r.url(); if (/posthog\.com|supabase\.co|facebook\.(com|net)|cakto\.com\.br/.test(u) && !/supabase\.co\/storage\/v1\/object\/public\//.test(u)) saidas.push(u.slice(0, 80)); });
+if (DEMO) {
+  await p.exposeFunction('__tfEv', (j) => { if (j && j.event) eventos.push({ ev: j.event, t: Date.now(), pr: j.properties || {} }); });
+  await p.exposeFunction('__tfLead', (txt) => { try { leadCorpo = JSON.parse(txt); } catch (e) { /* */ } });
+  await p.addInitScript(() => {
+    const orig = window.fetch.bind(window); let alvo = orig; let dentro = false;
+    const wrap = function (u, o) {
+      const s = String((u && u.url) || u);
+      try { if (/posthog/.test(s) && o && o.body) window.__tfEv(JSON.parse(o.body)); if (/web-lead$/.test(s) && o && o.body) window.__tfLead(o.body); } catch (e) { /* */ }
+      if (dentro) return orig(u, o);
+      dentro = true; try { return alvo(u, o); } finally { dentro = false; }
+    };
+    Object.defineProperty(window, 'fetch', { configurable: true, get: () => wrap, set: (v) => { alvo = v; } });
+  });
+}
+
 // Falhas injetadas no navegador.
 await p.addInitScript((fault) => {
   if (fault === 'skew') {
@@ -129,8 +150,9 @@ const extraV4 = V4 ? `${viaLink ? (resumeCaneta ? '&publico=caneta' : '') : '&qu
 // V4: so o anuncio de caneta (campanha com "caneta") muda alguma coisa; o resto e o v3. cen.campanha: forca a campanha
 // (a chave v4Caneta desligada com campanha de caneta tem de dar o funil de hoje).
 const campanha = cen.campanha || (V4 && cen.entrada === 'anuncio' ? 'teste_caneta_qa' : 'teste_qa');
-const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
+const urlBase = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
   : `${base}?quiz_v3=${tipoV3 ? 1 : 0}&utm_source=teste&utm_campaign=${campanha}${extraV4}`;
+const url = DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
 
 const atual = () => { const v = eventos.filter((e) => e.ev === 'web_quiz_step_viewed'); return v.length ? v[v.length - 1].pr.step_name : null; };
 const nViews = () => eventos.filter((e) => e.ev === 'web_quiz_step_viewed').length;
@@ -360,7 +382,14 @@ try {
       const r = b.getBoundingClientRect(); return { ok: r.top >= 0 && r.bottom <= innerHeight, bottom: Math.round(r.bottom), h: innerHeight, scroll: (document.querySelector('#scroll') || {}).scrollTop };
     });
     if (!vis.ok) falha(`botao do preco fora da tela sem rolar (${JSON.stringify(vis)})`);
-    for (const plano of ['anual', 'mensal', 'trimestral']) {
+    if (DEMO) {
+      const btn = await p.$('#scroll .fx-cta .btn');
+      if (btn) { await clica(btn); await p.waitForTimeout(800); }
+      const aviso = await p.$eval('#tf-demo-aviso', (e) => e.innerText).catch(() => null);
+      if (!aviso || !/Modo demonstra[cç][aã]o: aqui abriria o pagamento/.test(aviso)) falha('demo: sem o aviso no lugar do pagamento');
+      if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${cen.w}_${cen.tag || 'demo'}_aviso.png` });
+    }
+    for (const plano of DEMO ? [] : ['anual', 'mensal', 'trimestral']) {
       const n0 = ofertas.length;
       const card = await p.evaluateHandle((pl) => {
         const nomes = { anual: /anual/i, mensal: /mensal/i, trimestral: /trimestral/i };
@@ -376,7 +405,7 @@ try {
       await p.evaluate(() => window.scrollTo(0, 0)); await p.$eval('#scroll', (s) => { s.scrollTop = 0; }).catch(() => {});
     }
     const ESPERADO = { anual: '3apmxus', mensal: '6fxjnt9', trimestral: '358bsew' };
-    for (const [k, v] of Object.entries(ESPERADO)) if (res.ofertas[k] !== v) falha(`oferta ${k}: ${res.ofertas[k]} (esperado ${v})`);
+    if (!DEMO) for (const [k, v] of Object.entries(ESPERADO)) if (res.ofertas[k] !== v) falha(`oferta ${k}: ${res.ofertas[k]} (esperado ${v})`);
   }
 } catch (e) {
   falha('erro do robo: ' + String(e.message).split('\n')[0]);
@@ -497,6 +526,10 @@ res.falhas_forcadas = forcados.length;
 res.tempo_s = Math.round((Date.now() - t0) / 1000);
 res.ok = res.falhas.length === 0;
 if (!cen.explore) delete res.passos;
+if (DEMO) {
+  if (saidas.length) falha(`demo: ${saidas.length} pedidos sairam (${[...new Set(saidas)].slice(0, 3).join(' | ')})`);
+  if (!(await p.$('#tf-demo'))) falha('demo: sem a faixa "Demonstracao"');
+}
 if (process.env.DUMP_LEAD && leadCorpo) fs.writeFileSync(process.env.DUMP_LEAD, JSON.stringify(leadCorpo, null, 1));
 console.log(JSON.stringify(res));
 await br.close();
