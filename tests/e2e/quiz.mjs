@@ -177,7 +177,7 @@ try {
       ultimoPrint = step; await p.waitForTimeout(1100);
       const nome = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_${String(vistos.filter((x) => x !== step).length).padStart(2, '0')}_${step}`;
       await p.screenshot({ path: `${nome}.png` });
-      if (step === 'caneta_remedio') { await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_fim.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+      if (step === 'caneta_remedio' || step === 'caneta_preocupacoes_info') { await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_fim.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
     }
     if (step === 'price_reveal') {
       await p.waitForTimeout(1500);

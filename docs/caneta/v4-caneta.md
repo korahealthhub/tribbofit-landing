@@ -4,14 +4,14 @@ Aprovado por Roberto Rosa em 01/12/2026 (proposta: https://claude.ai/artifact/3T
 
 ## Como abrir (só teste)
 
-- `/quiz2/?quiz_v4=1`: o V4 no tráfego comum. Fora do sorteio v3 x control: nada é gravado no aparelho e a flag não é pedida (quiz2/retomar.js).
-- `&utm_campaign=..._caneta_...` ou `&publico=caneta`: entrada pelo anúncio de caneta (o ramo abre logo depois da capa).
+- `/quiz2/?quiz_v4=1&utm_campaign=..._caneta_...` (ou `&publico=caneta`): o funil do anúncio de caneta. Abre direto na fase do tratamento, sem capa.
+- `/quiz2/?quiz_v4=1` sem a campanha de caneta: o v3 de hoje, sem nenhuma mudança (02/12/2026: a caneta só existe para quem vem do anúncio de caneta).
+- Fora do sorteio v3 x control: nada é gravado no aparelho e a flag não é pedida (quiz2/retomar.js).
 - `&ref=CODIGO`: código de indicação pelo link (vai para a Cakto como `coupon`).
 - Chaves (quiz2/caneta.js, `CHAVES`), com parâmetro de teste:
-  - `entradaAnuncio`: ligada. `&v4_entrada=0` desliga (a caneta só aparece na tela de medicamentos).
-  - `telasApp`: desligada. `&v4_app=1` liga as telas que dependem do app (lembrete da aplicação, efeitos colaterais).
-  - `ancora`: ligada para quem usa caneta (02/12/2026). `&v4_ancora=0` desliga, para o teste A/B.
-  - `caminhoCurto`: ligada. O anúncio de caneta segue o molde do Monju e do Monjamy (31 telas). `&v4_curto=0` volta ao caminho longo (o v3 inteiro com o ramo).
+  - `telasApp`: ligada (o quiz só vai ao ar com o app pronto). `&v4_app=0` desliga o lembrete da aplicação e o registro de sintomas.
+  - `ancora`: ligada. `&v4_ancora=0` desliga, para o teste A/B.
+- Vídeos da tela da solução: `VIDEOS` em quiz2/caneta.js (mp4 em loop, sem som, em quiz2/assets/caneta/). Sem vídeo, a tela usa o print do app.
 
 Eventos do V4 saem com `quiz_variant: 'v4'` e o lead com `quizVersion: 'v4'`: não entram na leitura v3 x control.
 
@@ -31,20 +31,21 @@ Eventos do V4 saem com `quiz_variant: 'v4'` e o lead com `quizVersion: 'v4'`: n�
 | Campo | Tipo e valores | De onde vem |
 | --- | --- | --- |
 | `quizVersion` | `'v4'` | Todo lead do V4 |
-| `medicationCategories` | lista de `'medication'`, `'supplement'`, `'glp1'` (vazia = Nenhum) | Tela 40A |
-| `supplementsUsage` | o de hoje (`none`, `supplements`, `medications`, `both`), calculado da lista acima; caneta conta como medicamento | Tela 40A |
-| `glp1Status` | `'using'` (já aplica), `'planning'` (ainda não começou) ou `'none'` (não marcou caneta) | C1 |
+| `medicationCategories` | `['glp1']` no anúncio de caneta; vazia fora dele | Calculado |
+| `supplementsUsage` | `'medications'` no anúncio de caneta (a 40A não aparece nele) | Calculado |
+| `glp1Status` | `'using'` (já aplica), `'planning'` (ainda não começou) ou `'none'` (fora do anúncio de caneta) | C1 |
 | `glp1Medication` | `mounjaro`, `ozempic`, `wegovy`, `rybelsus`, `trulicity`, `saxenda`, `victoza`, `olire`, `manipulado`, `outro`; ou `null` | C2 |
 | `glp1DoseChoice` | `'lista'` (dose da lista), `'personalizada'` (digitada), `'nao_sei'`; ou `null` | C3 |
 | `glp1DoseMg` | número em mg (ex.: `2.5`, `0.75`), ou `null` com "Ainda não sei" | C3 |
 | `glp1Frequency` | `daily`, `weekly`, `biweekly`, `monthly`, `custom`, `unknown`; ou `null` | C4 |
 | `glp1FrequencyDays` | inteiro de 1 a 90, só com `custom`; senão `null` | C4 |
+| `glp1Challenge` | maior dificuldade do tratamento: `food` (alimentação e dieta), `doses` (registro e aplicação de doses), `progress` (visualizar o progresso), `side_effects` (efeitos colaterais e sintomas) | C5 |
 | `glp1Weekday` | inteiro de 0 (domingo) a 6 (sábado), só com `weekly` ou `biweekly`; senão `null` | C4D |
 | `glp1Concerns` | lista de `lean_mass` (perder massa magra), `regain` (recuperar o peso), `side_effects`, `dose_errors`, `cost` (gastar sem resultado); vazia sem caneta | C7 |
-| `glp1StartDate` | `'AAAA-MM-DD'`, só quem já aplica; `null` com "Não lembro a data" ou se ainda não começou | C5 |
-| `glp1StartWeightKg` | número (kg, 1 casa), só quem já aplica; senão `null` | C6 |
-| `mainDifficulty` | os 4 de hoje (`training`, `food`, `both`, `consistency`) e mais `side_effects` e `dose_routine` (só anúncio de caneta, com a chave `telasApp`) | 4A |
-| `entryPath` | `'sem_caneta'`, `'caneta_quiz'` (marcou na 40A) ou `'caneta_anuncio'` (entrou pela campanha) | Calculado |
+| `glp1StartDate` | `'AAAA-MM-DD'`, só quem já aplica; `null` com "Não lembro a data" ou se ainda não começou | C6 |
+| `glp1StartWeightKg` | número (kg, 1 casa), só quem já aplica; senão `null` | C6B |
+| `mainDifficulty` | no anúncio de caneta, "Além da caneta": `training`, `food` ou `both` (os mesmos valores do v3) | C10 |
+| `entryPath` | `'sem_caneta'` ou `'caneta_anuncio'` | Calculado |
 | `refCode` | texto em maiúsculas (letras, números, `_` e `-`, até 40), ou `null` | `?ref=` ou o campo do preço |
 
 Regras para o app pré-preencher o controle da caneta:
@@ -54,14 +55,15 @@ Regras para o app pré-preencher o controle da caneta:
 
 ## Mudança proposta no web-lead (NÃO publicada)
 
-Hoje o web-lead descarta toda chave que não conhece (_shared/webAnswers.ts, `sanitizeWebAnswers`). Sem esta mudança, o lead do V4 chega sem nada da caneta, e o `quizVersion` 'v4' e as 2 dificuldades novas também são descartados. Proposta (só medição: fica em web_leads.answers e não vai para o perfil do app, que lê uma lista fixa, nem para a Meta):
+Hoje o web-lead descarta toda chave que não conhece (_shared/webAnswers.ts, `sanitizeWebAnswers`). Sem esta mudança, o lead do V4 chega sem nada da caneta, e o `quizVersion` 'v4' também é descartado. Proposta (só medição: fica em web_leads.answers e não vai para o perfil do app, que lê uma lista fixa, nem para a Meta):
 
 ```ts
 const MEASURE_ENUMS: Record<string, readonly string[]> = {
   quizVersion: ['v1', 'v2', 'v3', 'v4'],
-  mainDifficulty: ['training', 'food', 'both', 'consistency', 'side_effects', 'dose_routine'],
+  mainDifficulty: ['training', 'food', 'both', 'consistency'],
   // 01/12/2026: quiz V4 (ramo da caneta). Dado de saúde: só no lead, com o aceite de dados de saúde.
-  entryPath: ['sem_caneta', 'caneta_quiz', 'caneta_anuncio'],
+  entryPath: ['sem_caneta', 'caneta_anuncio'],
+  glp1Challenge: ['food', 'doses', 'progress', 'side_effects'],
   glp1Status: ['using', 'planning', 'none'],
   glp1Medication: ['mounjaro', 'ozempic', 'wegovy', 'rybelsus', 'trulicity', 'saxenda', 'victoza', 'olire', 'manipulado', 'outro'],
   glp1DoseChoice: ['lista', 'personalizada', 'nao_sei'],
@@ -100,46 +102,87 @@ Registro conferido pela ANVISA (gov.br) e pelas bulas dos fabricantes. O Bulári
 
 Título, autores, revista e ano conferidos pela API oficial do PubMed. As páginas do PubMed e o Bulário bloqueiam robô: clicar em cada link no navegador antes de ir ao ar.
 
-## Caminho curto do anúncio de caneta (02/12/2026)
+## O funil do anúncio de caneta (02/12/2026, segunda versão)
 
-Molde comum do Monju e do Monjamy, com as perguntas que a ficha de treino e o cardápio precisam. 31 telas para quem já aplica com frequência semanal; 29 para quem ainda não começou; 30 com frequência diária.
+Cópia do molde comum do Monju e do Monjamy (docs/caneta/pesquisa/2026-12-02_monju_x_monjamy_funil.md), tela por tela, com o visual do Tribbo; depois uma transição clara e o plano completo. 47 telas até o preço para quem já aplica com frequência semanal: 20 da caneta, 1 de transição, 21 do plano e 5 de fechamento. Quem ainda não começou não vê C6 e C6B (45); com frequência diária, não vê C4D.
 
-1. Capa (sexo)
-2. Fase do tratamento (C1)
-3. Remédio (C2)
-4. Dose (C3)
-5. Frequência (C4)
-6. Dia da semana (C4D, só semanal ou a cada duas semanas)
-7. Maior dificuldade (4A)
-8. Tela da solução (4B)
-9. Data de nascimento
+**A. A caneta (20)**
+1. C1 Em que momento do tratamento você está?
+2. C2 Qual medicação você usa?
+3. C3 Qual é a sua dose atual?
+4. C4 Com que frequência você aplica?
+5. C4D Em que dia da semana você aplica?
+6. C5 Qual sua maior dificuldade hoje? (a do tratamento: alimentação e dieta, registro e aplicação de doses, visualizar meu progresso, efeitos colaterais e sintomas)
+7. C5B A solução da resposta (título, vídeo ou print do app, 3 pontos)
+8. Data de nascimento
+9. Como você se identifica? (sexo)
 10. Altura
 11. Peso, com o IMC ao vivo
-12. Início do tratamento (C5, só quem já aplica)
-13. Peso do início (C6, só quem já aplica)
+12. C6 Quando você começou o tratamento? (só quem já aplica)
+13. C6B Qual era o seu peso quando começou? (só quem já aplica)
 14. Meta de peso
 15. Ritmo
-16. Projeção "Perder {X} kg é totalmente possível" (12C)
+16. 12C "Perder {X} kg é totalmente possível"
 17. Nível de atividade
-18. Nível e tempo de treino
-19. Onde treina
-20. Exercícios com o peso do corpo
-21. Dias de treino
-22. Dor, lesão ou condição de saúde
-23. Dieta
-24. Alergias
-25. Preocupações (C7)
-26. "Preocupações válidas, e o que fazer" (C7B)
-27. Vitrine "Vamos te ajudar a chegar lá" (C8)
-28. Montando o plano, com o remédio e o dia do lembrete
-29. Contato
-30. Resumo
-31. Preço
+18. C7 O que mais te preocupa daqui pra frente?
+19. C7B Preocupações válidas, e o que fazer (cartão com a tela do app por resposta)
+20. C8 Antes e depois: "Só a caneta" x "Caneta + Tribbo" (a tela "A diferença de ter um plano" do v3, com o corpo pelo sexo)
 
-**Fica com padrão no lead (a pessoa ajusta no app):** objetivo `lose_weight`; `workoutDuration` 45; `doesCardio` 'no'; `muscleFocus` ['none']; `planSetupChoice` 'ai'; `mealCount` 4; `foodDislikes` ['none']; `foodBudget` 'moderate'; `mealSetupChoice` 'auto'; `hasNutritionist` false; `supplementsUsage` 'medications'; sono no padrão de 8 h. Não perguntados e vazios: nome (vem do contato), meta de shape, o que atrapalha, já tentou, motivação, como conheceu, alimentos que não come, cardio, foco, quanto sabe de calorias, compromisso.
+**B. A transição (1)**
+21. C9 "Agora vamos montar o seu treino e a sua alimentação" ("Faltam poucas perguntas")
 
-**O que o app precisa para o caminho curto:**
-- aceitar o lead sem `triedBefore`, `mainMotivation`, `mainObstacle`, `calorieKnowledge` e `commitmentSignedAt` (ficam vazios);
-- deixar a pessoa ajustar no app o que foi para o padrão: duração do treino, cardio, foco, refeições por dia, alimentos que não come, orçamento;
-- ler os campos `glp1*` e pré-preencher o controle da caneta (remédio, dose, frequência, dia da semana, início e peso do início);
-- as funções que destravam a chave `telasApp`: lembrete da aplicação no dia certo (com o dia da semana) e o registro de sintomas com histórico para a consulta.
+**C. O plano dela (21; o bloco que ela acha mais difícil vem primeiro)**
+22. C10 Além da caneta, o que é mais difícil pra você hoje? (Treinar, Me alimentar, Os dois)
+23. C10B "Resolvido: ..." com a tela da solução do treino, da comida ou dos dois
+24. a 33. Treino: nível e tempo de treino, onde treina, exercícios com o peso do corpo, dias, duração, "você sabia" (emagrecer sem treinar leva músculo junto), cardio, dor/lesão/condição de saúde, foco, "Seu treino está pronto"
+34. a 41. Comida: refeições por dia, dieta, alergias, o que não come, "você sabia" (comer pouco demais faz perder músculo), orçamento, como quer montar o cardápio, sono (dá os horários das refeições)
+42. "Suas metas e seu cardápio estão prontos"
+
+**D. O fechamento (5)**
+43. C11 Vitrine "Vamos te ajudar a chegar lá"
+44. Montando o plano ("Personalizando para Mounjaro®: aplicação semanal...", "Preparando lembretes: toda segunda-feira...")
+45. Contato
+46. Resumo
+47. Preço com a oferta da caneta
+
+**Fica de fora (só o Monjamy tem, ou a regra proíbe):** "Como você acompanha hoje" e "A gente entende", meia-vida, nível do remédio, depoimento com quilos em prazo, pop-up de desconto.
+
+**Padrões (não são perguntados e não são entrada de gerador):** objetivo `lose_weight` (o molde não pergunta objetivo; a meta de peso vem na tela da meta) e `planSetupChoice` 'ai' (é o que liga a geração do treino).
+
+## O que os geradores usam (conferido em 02/12/2026 no app, repositório Kora)
+
+**Treino** (`supabase/functions/generate-workout-plan`; campos em `_shared/workoutProfile.ts:14-19`; regras em `_shared/workoutRules.ts`; prompt em `generate-workout-plan/prompt.ts`). Gera só com `planSetupChoice` 'ai' e sem condição grave.
+
+| Resposta | De onde vem no funil | Como o gerador usa |
+| --- | --- | --- |
+| fitnessLevel, trainingExperience | Nível e tempo de treino | Séries, reps, descanso, divisão, dificuldade dos exercícios |
+| equipment | Onde treina | Filtra os exercícios e o cardio (sem resposta = academia completa) |
+| bodyweightMoves | Exercícios com o peso do corpo | Tira barra e paralelas de quem não faz |
+| workoutDays | Dias | Divisão da semana e nº de fichas (sem resposta = 3) |
+| workoutDuration | Duração | Exercícios por sessão e minutos de cardio (sem resposta = 60) |
+| doesCardio, cardioTypes | Cardio | Minutos e modalidades de cardio |
+| hasPain, injuries, conditions | Dor, lesão ou condição de saúde | Filtro de lesões; condição grave bloqueia a geração |
+| muscleFocus | Foco | Mais volume nos grupos escolhidos |
+| goal | Padrão `lose_weight` | Descanso, nº de exercícios, tipo de cardio |
+| gender, weightKg, heightCm, targetWeightKg, activityLevel | Sexo, peso, altura, meta, atividade | Só no prompt da IA |
+
+**Cardápio e metas** (no app, sem IA: `src/nutrition/suggestedMenu.ts`, `menuEngine.ts`, `src/onboarding/nutritionTargets.ts`, `nutritionCalc.ts`).
+
+| Resposta | De onde vem no funil | Como o gerador usa |
+| --- | --- | --- |
+| gender, birthDate, heightCm, weightKg, activityLevel | Sexo, nascimento, altura, peso, atividade | Gasto basal e do dia |
+| goal, targetWeightKg, pace (targetDate) | Padrão, meta, ritmo | Déficit ou superávit |
+| conditions | Dor, lesão ou condição de saúde | Gestação/amamentação sem déficit |
+| sleepSchedules | Sono | Horário das refeições (1ª 30 min depois de acordar, última 2 h antes de dormir) |
+| mealCount | Refeições por dia | Quantas refeições e a divisão das calorias |
+| dietType, foodRestrictions, foodDislikes | Dieta, alergias, o que não come | Filtram os alimentos |
+| foodBudget | Orçamento | `economic`: só alimentos baratos |
+| mealSetupChoice | Como quer montar o cardápio | `auto` monta o cardápio; `self` só metas; nutricionista não monta |
+
+**Nenhum gerador lê** (por isso não estão no funil da caneta): onde come, se cozinha, a cozinha, para quantas pessoas cozinha, o nome da lesão (texto), já tentou, motivação, o que atrapalha, quanto sabe de calorias, compromisso, meta de sono em horas. O Tribbo Score usa o sono do check-in do app, não o do quiz.
+
+**O que o app precisa para o funil da caneta:**
+- aceitar o lead sem "já tentou", motivação, o que atrapalha, quanto sabe de calorias e compromisso (ficam vazios);
+- ler os campos `glp1*` (inclusive `glp1Challenge` e `glp1Weekday`) e pré-preencher o controle da caneta;
+- o lembrete da aplicação no dia da semana marcado e o registro de sintomas com histórico para a consulta (a chave `telasApp` já está ligada);
+- prints ou vídeos curtos de cada função para a tela da solução: registro por foto, lembrete da aplicação, evolução do peso e registro de sintomas.
