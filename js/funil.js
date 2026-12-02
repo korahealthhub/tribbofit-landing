@@ -28,11 +28,12 @@
     var x0 = XMLHttpRequest.prototype.open;
     XMLHttpRequest.prototype.open = function (m, u) { if (bloqueia.test(String(u))) { arguments[1] = 'data:application/json,{}'; } return x0.apply(this, arguments); };
     var faixa = function () {
-      if (document.getElementById('tf-demo')) return;
+      // Na /plano/ a pagina troca pelo quiz antes de ter body (location.replace): sem body, nao poe a faixa (o quiz poe).
+      if (!document.body || document.getElementById('tf-demo')) return;
       var d = document.createElement('div');
       d.id = 'tf-demo'; d.textContent = 'Demonstração'; d.setAttribute('role', 'status');
       d.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:2px 12px;border-radius:0 0 10px 10px;background:#111;color:#D7F205;font:700 11px/16px system-ui,-apple-system,sans-serif;letter-spacing:.4px;pointer-events:none;';
-      document.body.appendChild(d);
+      try { document.body.appendChild(d); } catch (e) { /* pagina saindo */ }
     };
     if (document.body) faixa(); else document.addEventListener('DOMContentLoaded', faixa);
   }
