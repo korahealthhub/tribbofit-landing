@@ -115,17 +115,19 @@
 
 /* Depoimentos: antes e depois e 4 depoimentos */
 /* Antes e depois: carrossel de arrastar */
-.carrossel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; margin: 0 -20px; padding: 4px 20px 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.carrossel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; margin: 0 -20px; padding: 4px 20px 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .carrossel::-webkit-scrollbar { display: none; }
+.caso + .caso { margin-left: 12px; }
 .caso { flex: 0 0 84%; max-width: 340px; scroll-snap-align: start; margin: 0; background: var(--branco); border-radius: 22px; padding: 8px 8px 12px; box-shadow: var(--sombra2); }
-.fotos { display: flex; gap: 2px; border-radius: 16px; overflow: hidden; background: #fff; }
+.fotos { display: flex; border-radius: 16px; overflow: hidden; background: #fff; }
 .fotos span { position: relative; flex: 1; min-width: 0; }
-.fotos img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
-.fotos i { position: absolute; left: 8px; bottom: 8px; font-style: normal; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(14,26,29,.72); color: #fff; }
-.fotos i.dep { background: var(--amarelo); color: #0E1A1D; }
+.fotos span + span { margin-left: 2px; }
+.fotos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+.fotos .tag { position: absolute; left: 8px; bottom: 8px; font-style: normal; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: #0E1A1D; color: #fff; }
 .caso figcaption { font-size: 14.5px; color: var(--cinza); margin: 10px 6px 0; }
 .caso figcaption b { color: var(--texto); }
-.pontos { display: flex; justify-content: center; gap: 6px; margin: 2px 0 0; }
+.pontos { display: flex; justify-content: center; margin: 2px 0 0; }
+.pontos i + i { margin-left: 6px; }
 .pontos i { width: 7px; height: 7px; border-radius: 99px; background: #D9D3CF; transition: width .2s, background .2s; }
 .pontos i.on { width: 20px; background: #6A35E8; }
 @media (min-width: 960px) { .carrossel { justify-content: center; margin: 0; } .caso { flex-basis: 300px; } .pontos { display: none; } }
