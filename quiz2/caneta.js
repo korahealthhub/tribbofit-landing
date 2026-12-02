@@ -62,7 +62,17 @@ window.TF = window.TF || {};
   // Videos curtos da tela da solucao (mp4 em loop, sem som), um por resposta da dificuldade do tratamento. Enquanto nao
   // houver o arquivo, a tela usa o print do app (ou o cartao de exemplo). Para ligar: o caminho aqui, ex.
   // 'assets/caneta/solucao_alimentacao.mp4' (o arquivo em quiz2/assets/caneta/).
-  const VIDEOS = { food: null, doses: null, progress: null, side_effects: null };
+  // 02/12/2026: alimentacao (registro por foto do cafe da manha, 29 a 37 s da gravacao T49) e doses (gravacao do Roberto:
+  // registro com o boneco, aplicacao registrada e o estoque, 3 a 11 s). Progresso e sintomas: o Claude do app grava em
+  // Kora/docs/caneta/videos/; ate la, o recorte do grafico do peso e a folha "Como voce esta".
+  const VIDEOS = { food: 'assets/caneta/solucao_alimentacao.mp4', doses: 'assets/caneta/solucao_doses.mp4', progress: null, side_effects: null };
+  const POSTERS = { food: 'assets/caneta/solucao_alimentacao.jpg', doses: 'assets/caneta/solucao_doses.jpg' };
+  // Recortes legiveis do app (Kora/docs/caneta/prints/), em quiz2/assets/caneta/.
+  const RECORTES = {
+    musculo: 'assets/caneta/musculo_card.jpg', pesoGrafico: 'assets/caneta/peso_grafico.jpg', pesoSoGrafico: 'assets/caneta/peso_so_grafico.jpg',
+    pesoDesde: 'assets/caneta/peso_desde_inicio.jpg', sintomasCard: 'assets/caneta/sintomas_card.jpg', sintomasFolha: 'assets/caneta/sintomas_folha.jpg',
+    homeCaneta: 'assets/caneta/home_card_caneta.jpg',
+  };
 
   // Fontes medicas (conferidas em 01/12/2026: titulo, autores, revista e ano pela API oficial do PubMed; o Bulario e as
   // paginas do PubMed bloqueiam acesso automatico e precisam de um clique de conferencia no navegador).
@@ -102,17 +112,33 @@ window.TF = window.TF || {};
     // C5B. A solucao de cada resposta, na estrutura deles: titulo, video ou print do app no celular, 3 pontos.
     // Fora (regra): "nivel de medicacao", "sugestoes para cada sintoma" e "tire duvidas sobre doses".
     solucao: {
-      food: { t: 'Alimentação inteligente', s: 'Registre suas refeições por foto e tenha metas de calorias e proteína pro seu objetivo.', img: 'nutricao',
-        p: [['📸', 'Registre pela foto', 'Tire uma foto do prato e registre a refeição.'], ['🍗', 'Proteína do dia', 'Uma meta calculada pelo seu peso.'],
-          ['🎯', 'Metas personalizadas', 'Calorias e nutrientes calculados sob medida pra você.']] },
-      doses: { t: 'Aplique com confiança e tenha controle das suas doses', s: 'Lembrete no dia certo e o histórico de cada aplicação.', mock: 'lembrete',
-        p: [['⏰', 'Lembretes no dia certo', 'Aviso na véspera e no dia da aplicação, pra você não esquecer.'], ['🗂️', 'Histórico das doses', 'Cada aplicação anotada, com a dose que o seu médico indicou.'],
-          ['💧', 'Rotina junto', 'Água, refeições e treino no mesmo app.']] },
-      progress: { t: 'Visualize seu progresso', s: 'Veja a evolução do seu peso e acompanhe a sua transformação.', img: 'progresso', p: [] },
-      side_effects: { t: 'Acompanhe seus sintomas', s: 'Registre a intensidade de cada efeito colateral e veja como ele evolui semana a semana.', mock: 'sintomas',
+      food: { t: 'Alimentação inteligente', s: 'Você recebe o seu cardápio do dia pronto, com as porções certas pra sua meta, e registra as refeições por foto, voz ou texto.',
+        p: [['🍽️', 'Cardápio do dia pronto', 'Com o que você gosta, nas porções da sua meta.'], ['📸', 'Registro por foto', 'Tire uma foto e veja as calorias e a proteína.'],
+          ['🎯', 'Metas do seu objetivo', 'Calorias e proteína calculadas pra você.']] },
+      doses: { t: 'Aplique com confiança e tenha controle das suas doses', s: 'Lembrete no dia certo e o histórico de cada aplicação.', notif: true,
+        p: [['⏰', 'Lembrete no dia certo', 'O aviso chega no dia da aplicação.'], ['🗂️', 'Histórico das doses e do local', 'Cada aplicação anotada, com a dose e o local.'],
+          ['🔁', 'Rotina no mesmo app', 'Água, refeições e treino no mesmo app.']] },
+      progress: { t: 'Visualize o seu progresso', s: 'Veja a evolução do seu peso e acompanhe a sua transformação.', recorte: 'pesoGrafico',
+        p: [['📉', 'Gráfico do peso', 'Desde o início da caneta, semana a semana.'], ['📏', 'Suas medidas', 'Acompanhe as medidas do corpo semana a semana.'],
+          ['✅', '−X kg desde o início', 'Quanto você já mudou, sempre à vista.']] },
+      side_effects: { t: 'Acompanhe seus sintomas', s: 'Registre a intensidade de cada efeito colateral e veja como ele evolui semana a semana.', img: 'sintomasFolha',
         p: [['📊', 'Intensidade de 0 a 10', 'Avalie cada sintoma e acompanhe a evolução.'], ['📅', 'Semana a semana', 'Veja como cada sintoma muda no mesmo lugar.'],
           ['🩺', 'Compartilhe com o médico', 'O histórico pronto pra mostrar na consulta.']],
         rodape: 'O Tribbo não substitui o seu médico. Sintoma forte ou que preocupa, fale com quem te acompanha.' },
+    },
+    // Notificacao de verdade (sem o nome do remedio, como a do app).
+    notif: { app: 'Tribbo Fit', quando: 'agora', texto: '💉 Hora da sua aplicação' },
+    // Data especial (do Monjamy), antes da projecao. specialEvent e specialEventDate no lead.
+    evento: {
+      title: 'Tem alguma data especial chegando?', sub: 'Assim calculamos onde você pode estar até lá.',
+      options: [{ value: 'none', label: 'Não tenho', emo: '🚫' }, { value: 'wedding', label: 'Casamento', emo: '💍' }, { value: 'trip', label: 'Viagem', emo: '✈️' },
+        { value: 'birthday', label: 'Aniversário', emo: '🎂' }, { value: 'summer', label: 'Verão', emo: '☀️' }, { value: 'other', label: 'Outra data', emo: '📅' }],
+      // [quando e (titulo), "ate o", "antes do"]
+      nomes: { wedding: ['Quando é o casamento?', 'Até o casamento', 'antes do casamento'], trip: ['Quando é a viagem?', 'Até a viagem', 'antes da viagem'],
+        birthday: ['Quando é o aniversário?', 'Até o aniversário', 'antes do aniversário'], summer: ['Quando começa o verão pra você?', 'Até o verão', 'antes do verão'],
+        other: ['Quando é a sua data especial?', 'Até a sua data especial', 'antes da sua data especial'] },
+      dataSub: 'Você pode mudar isso depois no app.', erro: 'Confira a data: de amanhã até 3 anos.',
+      cardAte: '{ate}, em {data}, a estimativa é você estar perto de {kg} kg.', cardAntes: 'Você chega à meta {antes}, previsto para {data}.', varia: 'Resultados variam.',
     },
     inicio: { title: 'Quando você começou o tratamento?', sub: 'Você pode mudar isso depois no app.', naoLembro: 'Não lembro a data', erro: 'Confira a data: de 2018 até hoje.' },
     pesoInicio: { title: 'Qual era o seu peso quando começou?', sub: 'Assim o app mostra quanto você já mudou desde o início.' },
@@ -129,19 +155,20 @@ window.TF = window.TF || {};
     preocupacoes: {
       title: 'O que mais te preocupa daqui pra frente?', sub: 'Pode escolher mais de uma.',
       options: [
-        { value: 'lean_mass', label: 'Perder massa magra', emo: '💪' }, { value: 'regain', label: 'Recuperar o peso quando parar', emo: '🔁' },
+        { value: 'lean_mass', label: 'Perder massa magra', emo: '💪' }, { value: 'regain', label: 'Efeito sanfona: recuperar o peso quando parar', emo: '🔁' },
         { value: 'side_effects', label: 'Efeitos colaterais', emo: '🤢' }, { value: 'dose_errors', label: 'Esquecer ou errar doses', emo: '💉' },
         { value: 'cost', label: 'Gastar com o remédio sem resultado', emo: '💸' },
       ],
       infoTitle: 'Preocupações válidas, e o que fazer', infoSub: 'O que o seu plano faz por cada uma.',
       // [titulo, texto, imagem do app que resolve: print (img) ou cartao de exemplo (mock)]. Sem prometer resultado.
+      // [titulo, texto, o recorte do app que resolve (ou a notificacao)]. Sem prometer resultado.
       cartoes: {
-        lean_mass: ['Perder massa magra', 'Seu treino de força vem pronto pro seu nível, e você tem uma meta de proteína por dia. Treino de força e proteína ajudam a manter o músculo enquanto você emagrece.', { img: 'treino' }],
-        regain: ['Recuperar o peso quando parar', 'O treino e o jeito de comer que você monta agora continuam no app depois da caneta, com o Tribbo Score do dia. Quando e como parar o remédio, você combina com o seu médico.', { img: 'cardapio' }],
-        side_effects: ['Efeitos colaterais', 'Anote como você se sente e veja como muda semana a semana. Se for forte ou não passar, leve o histórico do app para quem te acompanha.', { mock: 'sintomas' }],
-        dose_errors: ['Esquecer ou errar doses', 'O app te lembra na véspera e no dia da aplicação e guarda o histórico. A dose é sempre a que o seu médico indicou.', { mock: 'lembrete' }],
-        cost: ['Gastar com o remédio sem resultado', 'O remédio faz a parte dele. O seu plano cuida do resto, e a sua evolução fica à vista, semana a semana.', { img: 'progresso' }],
-        geral: ['Anotado', 'Converse sobre isso com quem te acompanha no tratamento. O seu plano cuida do treino e da comida.', { img: 'inicio' }],
+        lean_mass: ['Perder massa magra', 'Seu treino de força vem pronto pro seu nível, e você tem uma meta de proteína por dia. Treino de força e proteína ajudam a manter o músculo enquanto você emagrece.', { recorte: 'musculo' }],
+        regain: ['Efeito sanfona: recuperar o peso quando parar', 'O treino e o jeito de comer que você monta agora continuam no app depois da caneta, e o seu peso fica à vista. Quando e como parar o remédio, você combina com o seu médico.', { recorte: 'pesoSoGrafico' }],
+        side_effects: ['Efeitos colaterais', 'Anote como você se sente e veja como muda semana a semana. Se for forte ou não passar, leve o histórico do app para quem te acompanha.', { recorte: 'sintomasCard' }],
+        dose_errors: ['Esquecer ou errar doses', 'O app te lembra no dia certo e guarda o histórico. A dose é sempre a que o seu médico indicou.', { notif: true }],
+        cost: ['Gastar com o remédio sem resultado', 'O remédio faz a parte dele. O seu plano cuida do resto, e a sua evolução fica à vista, semana a semana.', { recorte: 'pesoDesde' }],
+        geral: ['Anotado', 'Converse sobre isso com quem te acompanha no tratamento. O seu plano cuida do treino e da comida.', { recorte: 'pesoDesde' }],
       },
       soApp: ['side_effects', 'dose_errors'],
       rodape: 'O Tribbo não substitui o seu médico.',
@@ -196,7 +223,10 @@ window.TF = window.TF || {};
       itensApp: [['💉', 'Lembrete da aplicação', 'No dia certo, com o histórico das doses.'], ['📝', 'Registro de sintomas', 'Pra acompanhar e levar à consulta.']],
     },
     resumo: { titulo: '{nome}, seu plano para usar junto com a caneta está pronto', tituloSemNome: 'Seu plano para usar junto com a caneta está pronto',
-      desde: 'Desde o início do tratamento: −{kg} kg' },
+      desde: 'Desde o início do tratamento: −{kg} kg',
+      // Card da caneta no resumo, embaixo do grafico.
+      card: 'Sua caneta', doseSemValor: 'dose a definir', proxima: 'Próxima aplicação', lembrete: 'Lembrete ligado',
+      freq: { daily: 'Diária', weekly: 'Semanal', biweekly: 'A cada duas semanas', monthly: 'Mensal', custom: 'A cada {n} dias', unknown: 'Frequência a definir' } },
     preco: {
       titulo: '{nome}, seu plano para perder {kg} kg junto com a caneta está pronto', tituloSemNome: 'Seu plano para perder {kg} kg junto com a caneta está pronto',
       tituloUsar: '{nome}, seu plano para usar junto com a caneta está pronto', tituloUsarSemNome: 'Seu plano para usar junto com a caneta está pronto',
@@ -209,6 +239,8 @@ window.TF = window.TF || {};
         { t: 'Saiba se o seu dia está em dia', d: 'O Tribbo Score de 0 a 100 mostra o seu dia.' },
       ],
       beneficiosTitulo: 'O que o seu plano faz',
+      // "O que voce recebe no app": o controle da caneta, em 1o.
+      recebe: ['💉', 'Controle da caneta', 'Próxima aplicação com lembrete, histórico e local da aplicação, estoque da caneta e registro de como você se sente.'],
       ancora: 'Uma fração do que você já investe no tratamento.',
       faq: [
         ['Substitui meu médico?', 'Não. O Tribbo cuida do treino, da comida e da rotina. Ele não indica, não ajusta e não muda a dose do seu remédio: isso é sempre com o seu médico.'],
@@ -241,7 +273,7 @@ window.TF = window.TF || {};
   const CAMPOS = () => ({
     medicationCategories: [], glp1Status: null, glp1Medication: null, glp1DoseMg: null, glp1DoseChoice: null,
     glp1Frequency: null, glp1FrequencyDays: null, glp1Weekday: null, glp1Challenge: null, glp1StartDate: null, glp1StartWeightKg: null,
-    glp1Concerns: [], refCode: null,
+    glp1Concerns: [], refCode: null, specialEvent: null, specialEventDate: null,
   });
   const vazioV3 = TF.emptyAnswers;
   TF.emptyAnswers = () => ({ ...vazioV3(), ...CAMPOS() });
@@ -260,19 +292,21 @@ window.TF = window.TF || {};
       s('caneta_dificuldade', 'C5', 'objetivo', null), s('caneta_solucao', 'C5B', 'objetivo', null),
       ...de('birth_date', 'corpo'), s('gender', '6', 'corpo', null), ...de('height', 'corpo'), ...de('weight', 'corpo'),
       s('caneta_inicio', 'C6', 'corpo', naoAplica), s('caneta_peso_inicio', 'C6B', 'corpo', naoAplica),
-      ...de('target_weight', 'corpo'), ...de('pace', 'corpo'), s('caneta_projecao', '12C', 'corpo', null), ...de('activity', 'corpo'),
+      ...de('target_weight', 'corpo'), ...de('pace', 'corpo'),
+      s('caneta_evento', 'C6E', 'corpo', null), s('caneta_evento_data', 'C6F', 'corpo', (x) => !x.specialEvent || x.specialEvent === 'none'),
+      s('caneta_projecao', '12C', 'corpo', null), ...de('activity', 'corpo'),
       s('caneta_preocupacoes', 'C7', 'corpo', null), s('caneta_preocupacoes_info', 'C7B', 'corpo', null), s('caneta_antes_depois', 'C8', 'corpo', null),
     ];
     // B. transicao, e C. o plano dela: "alem da caneta", o resolvido e as perguntas dos geradores (o mais dificil primeiro).
     const treino = [
       ...de('level', 'treino'), ...de('equipment', 'treino'), ...de('bodyweight', 'treino'), ...de('days', 'treino'), ...de('duration', 'treino'),
-      ...de('did_you_know_training', 'treino'), ...de('cardio', 'treino'), ...de('pain', 'treino'), ...de('focus', 'treino'), ...de('training_summary', 'treino'),
+      ...de('cardio', 'treino'), ...de('pain', 'treino'), ...de('focus', 'treino'), ...de('training_summary', 'treino'),
     ];
     const comida = [
       // So o que o cardapio e as metas usam (app: src/nutrition/suggestedMenu.ts, menuEngine.ts, nutritionTargets.ts). Onde come,
       // se cozinha, a cozinha e para quantas pessoas nao sao lidos por nenhum gerador: ficam de fora. O sono da os horarios.
       ...de('meals', 'alimentacao'), ...de('diet', 'alimentacao'), ...de('allergies', 'alimentacao'), ...de('dislikes', 'alimentacao'),
-      s('did_you_know_food', '36', 'alimentacao', null), ...de('budget', 'alimentacao'), ...de('nutritionist', 'alimentacao'), ...de('sleep', 'alimentacao'),
+      ...de('budget', 'alimentacao'), ...de('nutritionist', 'alimentacao'), ...de('sleep', 'alimentacao'),
     ];
     const plano = [
       s('caneta_transicao', 'C9', 'treino', null), s('caneta_alem', 'C10', 'treino', null), s('caneta_resolvido', 'C10B', 'treino', null),
@@ -280,7 +314,9 @@ window.TF = window.TF || {};
       ...de('food_summary', 'alimentacao'),
     ];
     // D. o fechamento.
-    const fim = [s('caneta_vitrine', 'C11', 'plano', null), ...['building', 'lead_form', 'plan_summary', 'value', 'price_reveal', 'download'].flatMap((id) => de(id, 'plano'))];
+    // Prova social (a tela de hoje, com as fotos autorizadas e os depoimentos) logo depois da vitrine, onde o Monju poe o
+    // "Quem usa, recomenda".
+    const fim = [s('caneta_vitrine', 'C11', 'plano', null), ...de('prova_social', 'plano'), ...['building', 'lead_form', 'plan_summary', 'value', 'price_reveal', 'download'].flatMap((id) => de(id, 'plano'))];
     return [...caneta, ...plano, ...fim];
   };
 
@@ -298,12 +334,13 @@ window.TF = window.TF || {};
   TF.leadV4 = (a) => {
     if (!TF.usaCanetaV4(a)) {
       const out = { entryPath: 'sem_caneta', glp1Status: 'none', glp1Concerns: [], medicationCategories: [] };
-      for (const k of ['glp1Medication', 'glp1DoseMg', 'glp1DoseChoice', 'glp1Frequency', 'glp1FrequencyDays', 'glp1Weekday', 'glp1Challenge', 'glp1StartDate', 'glp1StartWeightKg', 'refCode']) out[k] = null;
+      for (const k of ['glp1Medication', 'glp1DoseMg', 'glp1DoseChoice', 'glp1Frequency', 'glp1FrequencyDays', 'glp1Weekday', 'glp1Challenge', 'glp1StartDate', 'glp1StartWeightKg', 'refCode', 'specialEvent', 'specialEventDate']) out[k] = null;
       return out;
     }
     const out = { entryPath: TF.ramoV4(), refCode: refAtual(a) };
     if (a.glp1Status !== 'using') { out.glp1StartDate = null; out.glp1StartWeightKg = null; }
     if (!comDia(a)) out.glp1Weekday = null;
+    if (!a.specialEvent || a.specialEvent === 'none') out.specialEventDate = null;
     return out;
   };
   // Passos da caneta no "montando o plano" (v3.js): o remedio com a frequencia e os lembretes. Sem horario (o quiz nao
@@ -314,13 +351,13 @@ window.TF = window.TF || {};
     const nome = r && r.value !== 'outro' && r.value !== 'manipulado' ? r.label : M.suaCaneta;
     const f = a.glp1Frequency === 'daily' && r && r.comprimido ? M.freq.dailyComp
       : a.glp1Frequency === 'custom' && a.glp1FrequencyDays ? M.freq.custom.replace('{n}', String(a.glp1FrequencyDays)) : (M.freq[a.glp1Frequency] || '');
-    const passos = [[M.remedio.replace('{r}', nome).replace('{f}', f), I.inicio]];
+    const passos = [[M.remedio.replace('{r}', nome).replace('{f}', f), RECORTES.homeCaneta]]; // o card da caneta na Home do app
     if (CHAVES.telasApp && comDia(a) && a.glp1Weekday != null) passos.push([M.lembreteDia.replace('{dia}', `${a.glp1Weekday === 0 || a.glp1Weekday === 6 ? 'todo' : 'toda'} ${DIAS[a.glp1Weekday].toLowerCase()}`), I.inicio]); // todo domingo, toda quarta-feira
     else if (CHAVES.telasApp && a.glp1Frequency === 'daily') passos.push([M.lembreteDiario, I.inicio]);
     return passos;
   };
   TF.refCaktoV4 = (a) => { if (!TF.usaCanetaV4(a)) return null; const c = refAtual(a); return c ? { param: CHAVES.refParamCakto, codigo: c } : null; };
-  TF.V4 = { CHAVES, REMEDIOS, FREQS, FONTES, T4, VIDEOS };
+  TF.V4 = { CHAVES, REMEDIOS, FREQS, FONTES, T4, VIDEOS, RECORTES };
   // maior_dificuldade no PostHog: so os valores do v3 (training, food, both, consistency).
   TF.dificuldadePostHogV4 = (v) => (['training', 'food', 'both', 'consistency'].includes(v) ? v : null);
 
@@ -338,17 +375,12 @@ window.TF = window.TF || {};
     const celularVideo = (video, poster) => h('div', { class: 'k4-cel', 'aria-hidden': 'true' },
       h('video', { src: video, poster, autoplay: true, muted: true, loop: true, playsinline: true, preload: 'metadata' }));
     const nomeRemedio = (a) => { const r = remedioDe(a); return r && r.value !== 'outro' && r.value !== 'manipulado' ? r.label : null; };
-    // Cartoes de exemplo das funcoes da caneta no app (lembrete e sintomas), ate haver o print ou o video.
-    const mock = (tipo, a, mini) => {
-      if (tipo === 'lembrete') {
-        const nome = nomeRemedio(a) || 'Sua caneta';
-        return h('div', { class: `k4-mock${mini ? ' mini' : ''}`, 'aria-hidden': 'true' },
-          h('div', { class: 'k4-mock-l' }, h('span', { class: 'k4-mock-emo' }, '💉'), h('div', null, h('b', null, `Hoje é dia de ${nome}`), h('span', null, 'Toque para registrar a aplicação'))),
-          !mini && h('div', { class: 'k4-mock-l' }, h('span', { class: 'k4-mock-emo' }, '💧'), h('div', null, h('b', null, 'Já bebeu água hoje?'), h('span', null, 'Toque pra registrar um copo'))));
-      }
-      const barra = (nome, n) => h('div', { class: 'k4-bar' }, h('span', null, nome), h('i', null, h('em', { style: { width: `${n * 10}%` } })), h('b', null, `${n}/10`));
-      return h('div', { class: `k4-mock${mini ? ' mini' : ''}`, 'aria-hidden': 'true' }, h('b', { class: 'k4-mock-tit' }, 'Como você se sente hoje'), barra('Enjoo', 3), barra('Cansaço', 2), !mini && barra('Prisão de ventre', 1));
-    };
+    // Notificacao no formato da de verdade (icone do app, "Hora da sua aplicacao", "agora"), sem o nome do remedio.
+    const notif = () => { const N = T4.notif; return h('div', { class: 'k4-notif', 'aria-hidden': 'true' },
+      h('img', { class: 'k4-notif-ic', src: '/app-icon-tribbo.png', alt: '', width: 36, height: 36 }),
+      h('div', { class: 'k4-notif-txt' }, h('div', { class: 'k4-notif-topo' }, h('b', null, N.app), h('span', null, N.quando)), h('p', null, N.texto))); };
+    // Recorte legivel de um elemento do app (grafico do peso, card "Como voce esta", "Proteja seu musculo").
+    const recorte = (k) => h('div', { class: 'k4-recorte', 'aria-hidden': 'true' }, h('img', { src: RECORTES[k], alt: '', decoding: 'async' }));
     // Titulo longo fora do balao do mascote (o balao corta em 3 linhas a 360 px), como a prova social do v3.
     const titulo = (txt) => h('h1', { class: 'v3-prova-tit k4-tit', tabindex: '-1' }, txt);
     const continuar = (rot) => [primary(rot || T4.continuar, () => next())];
@@ -453,11 +485,9 @@ window.TF = window.TF || {};
       const a = ui.a();
       const k = T4.solucao[a.glp1Challenge] ? a.glp1Challenge : 'food';
       const cfg = T4.solucao[k];
-      const poster = cfg.img ? imgApp(cfg.img, a) : undefined;
-      const midia = VIDEOS[k] ? celularVideo(VIDEOS[k], poster) : cfg.mock ? mock(cfg.mock, a) : celular(poster);
-      if (!cfg.p.length) midia.classList.add('grande'); // so a imagem (como o Monju no progresso): o celular maior
+      const midia = VIDEOS[k] ? celularVideo(VIDEOS[k], POSTERS[k]) : cfg.recorte ? recorte(cfg.recorte) : celular(cfg.img ? RECORTES[cfg.img] : imgApp('nutricao', a));
       paint({
-        body: [titulo(cfg.t), h('p', { class: 'k4-sub' }, cfg.s), midia, cfg.p.length > 0 && pontosEl(cfg.p), cfg.rodape && caption(cfg.rodape, 'k4-rodape')],
+        body: [titulo(cfg.t), h('p', { class: 'k4-sub' }, cfg.s), midia, cfg.notif && notif(), pontosEl(cfg.p), cfg.rodape && caption(cfg.rodape, 'k4-rodape')],
         footer: continuar(),
       });
     }
@@ -501,6 +531,54 @@ window.TF = window.TF || {};
     const fontesEl = (cls) => h('details', { class: `k4-fontes ${cls || ''}` }, h('summary', null, T4.preco.fontes),
       h('ol', null, FONTES.map((f) => h('li', null, h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, f.t), f.de && h('span', null, ` · ${f.de}`)))));
 
+    // C6E. Data especial (do Monjamy): um toque e segue.
+    function Evento() {
+      const a = ui.a();
+      const X = T4.evento;
+      const draw = () => paint({
+        body: [header(X.title, X.sub), opts(X.options.map((o) => optionCard({ label: o.label, media: emojiBubble(o.emo), selected: a.specialEvent === o.value,
+          onPress: () => { if (a.specialEvent !== o.value) a.specialEventDate = null; a.specialEvent = o.value; draw(); autoNext(); } })))],
+      });
+      draw();
+    }
+    // C6F. Quando e (so com data especial): dd/mm/aaaa, de amanha ate 3 anos.
+    function EventoData() {
+      const a = ui.a();
+      const X = T4.evento;
+      const nomes = X.nomes[a.specialEvent] || X.nomes.other;
+      const paraTela = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+      const input = h('input', { class: 'input date', type: 'text', inputmode: 'numeric', value: paraTela(a.specialEventDate), maxlength: 10, placeholder: 'dd/mm/aaaa', 'aria-label': nomes[0], enterkeyhint: 'done' });
+      const erro = h('p', { class: 'error', 'aria-live': 'polite', hidden: true });
+      const iso = () => {
+        const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(input.value);
+        if (!m) return null;
+        const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+        const hoje = Date.now();
+        if (d.getUTCDate() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getTime() <= hoje || d.getTime() > hoje + 3 * 366 * 864e5) return null;
+        return `${m[3]}-${m[2]}-${m[1]}`;
+      };
+      const btn = primary(T4.continuar, () => { const v = iso(); if (!v) { erro.hidden = false; erro.textContent = X.erro; return; } a.specialEventDate = v; next(); }, !iso());
+      input.addEventListener('input', (e) => { e.target.value = TF.formatBirthDate(e.target.value); erro.hidden = true; btn.disabled = !iso(); });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && iso()) { a.specialEventDate = iso(); next(); } });
+      paint({ body: [header(nomes[0], X.dataSub), input, erro], footer: [btn] });
+    }
+    // Cartao do evento na projecao (como o Monjamy): onde a pessoa pode estar na data, pela mesma reta da meta.
+    const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const dataLonga = (iso) => { const d = TF.fromIsoDate(iso); const ano = d.getFullYear() !== new Date().getFullYear() ? ` de ${d.getFullYear()}` : ''; return `${d.getDate()} de ${MESES[d.getMonth()]}${ano}`; };
+    function cartaoEvento(a) {
+      const X = T4.evento;
+      if (!a.specialEvent || a.specialEvent === 'none' || !a.specialEventDate || !a.targetDate || a.weightKg == null || a.targetWeightKg == null) return null;
+      const nomes = X.nomes[a.specialEvent] || X.nomes.other;
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+      const ate = (iso) => (TF.fromIsoDate(iso) - hoje) / 864e5;
+      const dEvento = ate(a.specialEventDate), dMeta = ate(a.targetDate);
+      const txt = dEvento >= dMeta || dMeta <= 0
+        ? X.cardAntes.replace('{antes}', nomes[2]).replace('{data}', dataLonga(a.specialEventDate))
+        : X.cardAte.replace('{ate}', nomes[1]).replace('{data}', dataLonga(a.specialEventDate))
+          .replace('{kg}', TF.formatKg(Math.round((a.weightKg - (a.weightKg - a.targetWeightKg) * Math.max(0, dEvento) / dMeta) * 10) / 10));
+      return h('div', { class: 'card k4-evento' }, emojiBubble((X.options.find((o) => o.value === a.specialEvent) || {}).emo || '📅', 36), h('div', null, h('p', null, txt), h('span', null, X.varia)));
+    }
+
     // 12C. Projecao: "Perder X kg e totalmente possivel", hoje e meta com a data, 2 pontos e a nota.
     function Projecao() {
       const a = ui.a();
@@ -514,7 +592,7 @@ window.TF = window.TF || {};
           h('div', { class: 'card k4-proj' }, linha(X.hoje, `${TF.formatKg(a.weightKg ?? 0)} kg`), h('div', { class: 'k4-proj-seta', 'aria-hidden': 'true' }, '↓'),
             linha(mes ? `${X.meta} · ${mes}` : X.meta, meta ? `${meta} kg` : '—', true),
             h('p', { class: 'k4-proj-txt' }, mes && meta ? X.previsao.replace('{meta}', meta).replace('{mes}', mes) : X.semData)),
-          pontosEl(X.pontos), caption(X.nota, 'k4-rodape')],
+          cartaoEvento(a), pontosEl(X.pontos), caption(X.nota, 'k4-rodape')],
         footer: continuar(),
       });
     }
@@ -535,10 +613,10 @@ window.TF = window.TF || {};
       const X = T4.preocupacoes;
       const marcadas = X.options.map((o) => o.value).filter((v) => a.glp1Concerns.includes(v) && (CHAVES.telasApp || !X.soApp.includes(v)));
       const lista = marcadas.length ? marcadas : ['geral'];
-      const thumb = (m) => h('div', { class: 'k4-thumb', 'aria-hidden': 'true' }, m.mock ? mock(m.mock, a, true) : h('img', { src: imgApp(m.img, a), alt: '', decoding: 'async' }));
+      const visual = (m) => (m.notif ? notif() : recorte(m.recorte));
       paint({
         body: [h('div', { class: 'k4-preoc-topo' }, imgMascote('comemora-media', 'k4-preoc-masc', true), titulo(X.infoTitle)), h('p', { class: 'k4-sub' }, X.infoSub),
-          h('div', { class: 'k4-cartoes' }, lista.map((v) => { const [tit, txt, m] = X.cartoes[v]; return h('div', { class: 'card k4-cartao' }, thumb(m), h('div', { class: 'k4-cartao-txt' }, h('b', null, tit), h('p', null, txt))); })),
+          h('div', { class: 'k4-cartoes' }, lista.map((v) => { const [tit, txt, m] = X.cartoes[v]; return h('div', { class: 'card k4-cartao' }, h('div', { class: 'k4-cartao-txt' }, h('b', null, tit), h('p', null, txt)), visual(m)); })),
           caption(X.rodape, 'k4-rodape')],
         footer: continuar(),
       });
@@ -593,11 +671,35 @@ window.TF = window.TF || {};
     }
 
     // Resumo (48): titulo da caneta e a linha "Desde o inicio do tratamento" (so quem ja aplica e perdeu peso).
+    const DIA_CURTO = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const DIA_PLURAL = ['aos domingos', 'às segundas', 'às terças', 'às quartas', 'às quintas', 'às sextas', 'aos sábados'];
+    // Proxima aplicacao (so quem ja aplica, com o dia da semana): o proximo dia marcado a partir de hoje; a cada duas semanas,
+    // contando da data de inicio quando houver.
+    const proximaAplicacao = (a) => {
+      if (a.glp1Status !== 'using' || !comDia(a) || a.glp1Weekday == null) return null;
+      const d = new Date(); d.setHours(0, 0, 0, 0);
+      while (d.getDay() !== a.glp1Weekday) d.setDate(d.getDate() + 1);
+      if (a.glp1Frequency === 'biweekly' && a.glp1StartDate) {
+        const ini = TF.fromIsoDate(a.glp1StartDate);
+        if (Math.round((d - ini) / 864e5 / 7) % 2 !== 0) d.setDate(d.getDate() + 7);
+      }
+      return `${DIA_CURTO[d.getDay()]}, ${d.getDate()} ${MES_CURTO[d.getMonth()]}`;
+    };
+    // Resumo (48): titulo da caneta, a linha "Desde o inicio do tratamento" e o card da caneta embaixo do grafico.
     TF.resumoV4 = (a, nome) => {
       if (!TF.usaCanetaV4(a)) return null;
       const X = T4.resumo;
       const dif = jaAplica(a) && a.glp1StartWeightKg != null && a.weightKg != null ? Math.round((a.glp1StartWeightKg - a.weightKg) * 10) / 10 : 0;
-      return { titulo: nome ? X.titulo.replace('{nome}', nome) : X.tituloSemNome, linha: dif >= 0.5 ? X.desde.replace('{kg}', TF.formatKg(dif)) : null };
+      const r = remedioDe(a);
+      const dose = a.glp1DoseMg != null ? mg(a.glp1DoseMg) : X.doseSemValor;
+      const freq = a.glp1Frequency === 'custom' && a.glp1FrequencyDays ? X.freq.custom.replace('{n}', String(a.glp1FrequencyDays)) : X.freq[a.glp1Frequency] || X.freq.unknown;
+      const freqDia = comDia(a) && a.glp1Weekday != null ? `${freq}, ${DIA_PLURAL[a.glp1Weekday]}` : freq;
+      const prox = proximaAplicacao(a);
+      const linha = (emo, txt, forte) => h('div', { class: 'k4-rc-l' }, h('span', { 'aria-hidden': 'true' }, emo), forte ? h('b', null, txt) : h('span', null, txt));
+      const card = h('div', { class: 'fx-card fx-gap8 k4-resumo-caneta' }, h('h2', { class: 'fx-h2' }, `💉 ${X.card}`),
+        linha('💊', `${r ? r.label : 'Caneta'} · ${dose}`, true), linha('📅', freqDia), prox && linha('⏭️', `${X.proxima}: ${prox}`), linha('🔔', X.lembrete));
+      return { titulo: nome ? X.titulo.replace('{nome}', nome) : X.tituloSemNome, linha: dif >= 0.5 ? X.desde.replace('{kg}', TF.formatKg(dif)) : null, card };
     };
     // Preco (49B) do anuncio de caneta: titulo, beneficios, ancora, FAQ, codigo de indicacao, fontes e aviso. Fora: nada.
     TF.precoV4 = (a) => {
@@ -626,13 +728,13 @@ window.TF = window.TF || {};
         };
         desenha(false);
       }
-      return { titulo: tit, porque, ancora, ref, faq: X.faq, aviso, fontes: fontesEl('k4-fontes-preco') };
+      return { titulo: tit, porque, ancora, ref, faq: X.faq, aviso, fontes: fontesEl('k4-fontes-preco'), recebe: X.recebe };
     };
 
     // Fora do anuncio de caneta nenhuma tela do v3 e trocada: as daqui so tem ids novos.
     return {
       caneta_momento: Momento, caneta_remedio: Remedio, caneta_dose: Dose, caneta_frequencia: Frequencia, caneta_dia: Dia,
-      caneta_dificuldade: DificuldadeTratamento, caneta_solucao: Solucao, caneta_inicio: Inicio, caneta_peso_inicio: PesoInicio,
+      caneta_evento: Evento, caneta_evento_data: EventoData, caneta_dificuldade: DificuldadeTratamento, caneta_solucao: Solucao, caneta_inicio: Inicio, caneta_peso_inicio: PesoInicio,
       caneta_projecao: Projecao, caneta_preocupacoes: Preocupacoes, caneta_preocupacoes_info: PreocupacoesInfo, caneta_antes_depois: AntesDepois,
       caneta_transicao: Transicao, caneta_alem: Alem, caneta_resolvido: Resolvido, caneta_vitrine: Vitrine,
     };

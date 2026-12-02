@@ -141,6 +141,7 @@ function escolhas(step) {
     // V4 (anuncio de caneta): a dificuldade do tratamento e o "alem da caneta" pelo cenario.
     case 'caneta_dificuldade': return cen.desafio ? [new RegExp(cen.desafio, 'i')] : [];
     case 'caneta_alem': return cen.alem ? [new RegExp(cen.alem, 'i')] : [];
+    case 'caneta_evento': return [cen.evento ? new RegExp(cen.evento, 'i') : /n[aã]o tenho/i];
     case 'caneta_momento': return [cen.caneta === 'vai' ? /ainda n[aã]o comecei/i : /j[aá] estou aplicando/i];
     case 'caneta_remedio': return [cen.remedio ? new RegExp(cen.remedio, 'i') : /mounjaro/i];
     // Manipulado e Outro nao tem doses na lista: sem dose da lista, "Ainda nao sei".
@@ -152,7 +153,7 @@ function escolhas(step) {
   }
 }
 
-const SHOT_STEPS = ['caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_dia', 'caneta_dificuldade', 'caneta_solucao', 'gender', 'weight', 'caneta_inicio', 'caneta_peso_inicio',
+const SHOT_STEPS = ['caneta_evento', 'caneta_evento_data', 'prova_social', 'caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_dia', 'caneta_dificuldade', 'caneta_solucao', 'gender', 'weight', 'caneta_inicio', 'caneta_peso_inicio',
   'caneta_projecao', 'caneta_preocupacoes', 'caneta_preocupacoes_info', 'caneta_antes_depois', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'training_summary', 'food_summary',
   'caneta_vitrine', 'building', 'plan_summary', 'price_reveal'];
 let ultimoPrint = null;
@@ -231,6 +232,8 @@ try {
     // V4: campos da dose personalizada, dos dias e da data do inicio.
     if (step === 'caneta_dose' && cen.dose === 'pers') { const c = await p.$('#k4-dose'); if (!c) { await marca(/dose personalizada/i); await p.waitForTimeout(300); continue; } await c.fill('0,75'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_campo_dose.png` }); const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
     if (step === 'caneta_frequencia' && cen.freqOutro) { const c = await p.$('#k4-dias'); if (!c) { await marca(/^outro$/i); await p.waitForTimeout(300); continue; } await c.fill('10'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_campo_dias.png` }); const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
+    // V4: data especial daqui a 60 dias.
+    if (step === 'caneta_evento_data') { const d = new Date(Date.now() + 60 * 864e5); const t = `${String(d.getDate()).padStart(2, '0')}${String(d.getMonth() + 1).padStart(2, '0')}${d.getFullYear()}`; const i = await p.$('input.date'); if (i) { await i.fill(''); await i.type(t); } const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
     if (step === 'caneta_inicio') { const i = await p.$('input.date'); if (i) { await i.fill(''); await i.type('15032026'); } const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
     if (['building', 'plan_summary_wait'].includes(step)) { if (telaParadaMs > LIMITE_TELA) falha(`${step} nao avancou sozinha em 15 s`); continue; }
 
@@ -366,7 +369,12 @@ if (!cen.resumeAnswers) {
         if (!(ix('caneta_antes_depois') < ix('caneta_transicao') && ix('caneta_transicao') < ix('caneta_alem') && ix('caneta_alem') < ix('level') && ix('food_summary') < ix('caneta_vitrine'))) falha('anuncio: blocos fora de ordem');
         if (ans.mainDifficulty === 'food' ? !(ix('meals') < ix('level')) : !(ix('level') < ix('meals'))) falha(`anuncio: ordem treino/comida errada para ${ans.mainDifficulty}`);
         for (const t of ['level', 'equipment', 'days', 'duration', 'cardio', 'pain', 'focus', 'meals', 'diet', 'allergies', 'dislikes', 'budget', 'nutritionist', 'sleep']) if (ix(t) < 0) falha(`anuncio sem a pergunta ${t}`);
-        for (const t of ['capa', 'goal', 'supplements', 'meal_places', 'cooking', 'kitchen', 'household', 'rota']) if (ix(t) >= 0) falha(`anuncio com a tela ${t}`);
+        for (const t of ['capa', 'goal', 'supplements', 'meal_places', 'cooking', 'kitchen', 'household', 'rota', 'did_you_know_training', 'did_you_know_food']) if (ix(t) >= 0) falha(`anuncio com a tela ${t}`);
+        // Data especial antes da projecao; prova social depois da vitrine e antes do montando.
+        if (!(ix('caneta_evento') >= 0 && ix('caneta_evento') < ix('caneta_projecao'))) falha('anuncio: data especial fora do lugar');
+        if (cen.evento && !(ix('caneta_evento_data') > ix('caneta_evento') && ans.specialEvent && ans.specialEventDate)) falha(`data especial no lead: ${ans.specialEvent} ${ans.specialEventDate}`);
+        if (!cen.evento && (ans.specialEvent !== 'none' || ans.specialEventDate)) falha(`data especial sem evento: ${ans.specialEvent} ${ans.specialEventDate}`);
+        if (!(ix('prova_social') > ix('caneta_vitrine') && ix('prova_social') < ix('building'))) falha('anuncio: prova social fora do lugar');
         if (!ans.glp1Challenge) falha('lead sem glp1Challenge');
         res.telas_caneta = ix('caneta_transicao'); res.telas_plano = ix('caneta_vitrine') - ix('caneta_transicao');
       } else if ((res.passos_todos || []).some((x) => /^caneta_/.test(x))) falha('V4 sem anuncio com tela da caneta');

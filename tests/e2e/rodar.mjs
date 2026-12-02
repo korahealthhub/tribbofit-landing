@@ -39,21 +39,21 @@ function percursos() {
     { caneta: 'nao', perfil: 'P01', ua: 'ios_ig', w: 390 }, { caneta: 'nao', perfil: 'P05', ua: 'and_chrome', w: 360, net: '3g' },
     { caneta: 'nao', perfil: 'P08', ua: 'ios_safari', w: 320, fault: 'skew' }, { caneta: 'nao', perfil: 'P11', ua: 'and_fb', w: 414, fault: 'noimg' },
     // Anuncio de caneta: as 4 dificuldades do tratamento, as 3 respostas do "alem da caneta", ja aplica e ainda nao comecou.
-    { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390, desafio: 'alimenta', alem: 'treinar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390, desafio: 'alimenta', alem: 'treinar', evento: 'casamento' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P04', ua: 'and_ig', w: 360, remedio: 'ozempic', dose: 'pers', desafio: 'doses', alem: 'me alimentar' },
-    { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'ios_fb', w: 320, remedio: 'rybelsus', freqOutro: true, desafio: 'progresso', alem: 'os dois' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'ios_fb', w: 320, remedio: 'rybelsus', freqOutro: true, desafio: 'progresso', alem: 'os dois', evento: 'viagem' },
     { caneta: 'vai', entrada: 'anuncio', perfil: 'P07', ua: 'and_chrome', w: 414, remedio: 'wegovy', dose: 'naosei', desafio: 'efeitos', alem: 'me alimentar' },
     { caneta: 'vai', entrada: 'anuncio', perfil: 'P09', ua: 'ios_safari', w: 360, remedio: 'manipulado', alem: 'treinar' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P10', ua: 'and_fb', w: 360, remedio: 'saxenda', desafio: 'efeitos', preoc: ['efeitos', 'esquecer', 'gastar'] },
     { caneta: 'vai', entrada: 'anuncio', perfil: 'P12', ua: 'ios_fb', w: 414, remedio: 'olire', semApp: true, preoc: ['efeitos', 'massa magra'] },
-    { caneta: 'ja', entrada: 'anuncio', perfil: 'P03', ua: 'and_ig', w: 390, alem: 'os dois' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P03', ua: 'and_ig', w: 390, alem: 'os dois', evento: 'ver[aã]o' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P02', ua: 'and_chrome', w: 390, ref: 'AFIL10' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P11', ua: 'and_chrome', w: 320, preoc: ['efeitos', 'esquecer', 'gastar'] },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'and_ig', w: 390, nav: 'recarregar' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P04', ua: 'ios_ig', w: 360, nav: 'voltar' },
   ];
   for (const c of V4) C.push({ grupo: 'v4', variant: 'v4', engine: eng(c.ua), net: 'normal', ...c });
-  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.semApp ? ' sem-telas-app' : ''}${c.desafio ? ' desafio=' + c.desafio : ''}${c.alem ? ' alem=' + c.alem : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
+  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.semApp ? ' sem-telas-app' : ''}${c.desafio ? ' desafio=' + c.desafio : ''}${c.alem ? ' alem=' + c.alem : ''}${c.evento ? ' evento=' + c.evento : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
 }
 
 // ---- As 48 checagens da building ----

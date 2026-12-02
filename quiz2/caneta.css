@@ -117,3 +117,30 @@
 
 /* Tela da solucao so com a imagem (progresso): o celular maior. */
 .k4-cel.grande { height: clamp(260px, calc(100vh - 330px), 440px); margin-top: 12px; }
+
+/* 02/12/2026 (noite). Notificacao no formato da de verdade. */
+.k4-notif { display: flex; gap: 10px; align-items: center; margin: 12px auto 0; max-width: 360px; padding: 10px 12px; border-radius: 18px;
+  background: rgba(245,245,247,.92); box-shadow: 0 8px 24px rgba(14,26,29,.12); border: 1px solid rgba(14,26,29,.06); }
+.k4-notif-ic { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+.k4-notif-txt { flex: 1; min-width: 0; }
+.k4-notif-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.k4-notif-topo b { font-size: 13px; color: var(--t1); }
+.k4-notif-topo span { font-size: 12px; color: var(--t2); }
+.k4-notif-txt p { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--t1); font-weight: 600; }
+
+/* Recorte legivel de um elemento do app. */
+.k4-recorte { margin-top: 4px; border-radius: 16px; overflow: hidden; background: #0E1116; box-shadow: 0 8px 22px rgba(14,26,29,.16); }
+.k4-recorte img { display: block; width: 100%; height: auto; }
+
+/* Preocupacoes validas: o texto e, embaixo, o recorte grande do app. */
+.k4-cartao { display: flex; flex-direction: column; gap: 10px; }
+.k4-cartao .k4-notif { margin: 0; max-width: none; }
+
+/* Cartao do evento na projecao. */
+.k4-evento { margin-top: 10px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+.k4-evento p { margin: 0; font-size: 15px; line-height: 21px; color: var(--t1); font-weight: 600; }
+.k4-evento span { display: block; margin-top: 2px; font-size: 13px; color: var(--t2); }
+
+/* Card da caneta no resumo. */
+.k4-rc-l { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 21px; color: var(--t1); }
+.k4-rc-l span:last-child { color: var(--t2); }

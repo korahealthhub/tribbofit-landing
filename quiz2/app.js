@@ -2708,6 +2708,7 @@
           desire && h('p', { class: 'fx-sub' }, desire),
           V3() && a.mainDifficulty && h('p', { class: 'fx-foco' }, `${TF.V3.dificuldade.focoTxt} `, h('b', null, TF.V3.dificuldade.foco[a.mainDifficulty]))),
         previsao,
+        resumoV4 && resumoV4.card, // V4: o card da caneta embaixo do grafico
         alimentacao,
         treino,
       ],
@@ -3152,7 +3153,7 @@
         h('div', { class: 'fx-card fx-gap12' }, h('h2', { class: 'fx-h2b' }, X2.passosTitulo),
           h('ol', { class: 'fx-passos' }, X2.passos.map(([t1, t2], i) => (V3() && i === 1 ? [t1, TF.V3.preco.codigo] : [t1, t2])).map(([t1, t2], i) => h('li', null, h('span', { class: 'fx-passo-n' }, String(i + 1)), h('div', null, h('b', null, t1), t2 && h('span', null, t2)))))),
         h('div', { class: 'fx-card fx-gap14' }, h('h2', { class: 'fx-h2b' }, X.get.title),
-          X.get.items.slice(0, 7).map(([emo, t1, t2]) => h('div', { class: 'fx-item' }, h('span', { class: 'fx-item-emo', 'aria-hidden': 'true' }, emo), h('div', null, h('b', null, t1), h('span', null, t2))))),
+          [...(precoV4 && precoV4.recebe ? [precoV4.recebe] : []), ...X.get.items].slice(0, precoV4 && precoV4.recebe ? 8 : 7).map(([emo, t1, t2]) => h('div', { class: 'fx-item' }, h('span', { class: 'fx-item-emo', 'aria-hidden': 'true' }, emo), h('div', null, h('b', null, t1), h('span', null, t2))))),
         h('div', { class: 'fx-card fx-escuro fx-feito fx-gap14' },
           h('h2', { class: 'fx-h2b' }, X2.nuncaTitulo),
           X.never.items.map((t1, i) => (V3() && i === 0 && (a.equipment === 'home' || a.equipment === 'bodyweight') ? TF.V3.nuncaCasa : t1)).map((t1) => h('div', { class: 'fx-nunca fx-nunca-escuro' }, h('span', { 'aria-hidden': 'true' }, '✕'), t1)),
