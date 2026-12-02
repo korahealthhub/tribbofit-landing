@@ -2,7 +2,7 @@
 
 Tudo na branch `v4-caneta`, só em commits locais. Sem push, sem deploy, sem publicar o web-lead, sem mexer na flag `quiz_v3` nem no teste do v3, sem mudar preço ou checkout.
 
-- **Robô:** 112 de 112 passaram na última rodada (03/12, ~04:45), com o código final (commit 744a0cc): os 48 percursos de hoje, 16 do V4 (4 sem o anúncio de caneta e 12 do anúncio) e as 48 checagens do "montando o plano".
+- **Robô:** 112 de 112 passaram na última rodada (03/12, ~04:30), com o código final (commit 744a0cc): os 48 percursos de hoje, 16 do V4 (4 sem o anúncio de caneta e 12 do anúncio) e as 48 checagens do "montando o plano".
 - **Página da banca, atualizada:** https://claude.ai/artifact/AUV4dQcKKHMBeJWLJBFVw1 (as telas em 390 e 360, a ordem, os geradores, as decisões e os testes)
 - **Prévia local** (só no seu Mac, com a sessão aberta): http://127.0.0.1:8790/quiz2/?quiz_v4=1&utm_campaign=teste_caneta&utm_source=teste
 - **Documento do V4, atualizado:** [v4-caneta.md](v4-caneta.md)
