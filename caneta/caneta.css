@@ -238,3 +238,8 @@
 
 /* O cartao do destaque tem borda de 2px: a area do celular compensa para o celular ficar do mesmo tamanho dos outros */
 .feat.destaque .feat-midia { margin-left: 11px; margin-right: 11px; }
+
+/* Imagem animada (modo sem autoplay): por cima da capa, so aparece depois de carregar */
+.tela img.anim { opacity: 0; transition: opacity .25s ease; z-index: 1; }
+.tela img.anim.on { opacity: 1; }
+.tela video { z-index: 1; }
