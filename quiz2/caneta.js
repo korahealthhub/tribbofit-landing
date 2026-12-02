@@ -455,6 +455,7 @@ window.TF = window.TF || {};
       const cfg = T4.solucao[k];
       const poster = cfg.img ? imgApp(cfg.img, a) : undefined;
       const midia = VIDEOS[k] ? celularVideo(VIDEOS[k], poster) : cfg.mock ? mock(cfg.mock, a) : celular(poster);
+      if (!cfg.p.length) midia.classList.add('grande'); // so a imagem (como o Monju no progresso): o celular maior
       paint({
         body: [titulo(cfg.t), h('p', { class: 'k4-sub' }, cfg.s), midia, cfg.p.length > 0 && pontosEl(cfg.p), cfg.rodape && caption(cfg.rodape, 'k4-rodape')],
         footer: continuar(),
