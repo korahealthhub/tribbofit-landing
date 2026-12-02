@@ -116,7 +116,7 @@ window.TF = window.TF || {};
         p: [['🍽️', 'Cardápio do dia pronto', 'Com o que você gosta, nas porções da sua meta.'], ['📸', 'Registro por foto', 'Tire uma foto e veja as calorias e a proteína.'],
           ['🎯', 'Metas do seu objetivo', 'Calorias e proteína calculadas pra você.']] },
       doses: { t: 'Aplique com confiança e tenha controle das suas doses', s: 'Lembrete no dia certo e o histórico de cada aplicação.', notif: true,
-        p: [['⏰', 'Lembrete no dia certo', 'O aviso chega no dia da aplicação.'], ['🗂️', 'Histórico das doses e do local', 'Cada aplicação anotada, com a dose e o local.'],
+        p: [['⏰', 'Lembrete no dia certo', 'O aviso chega na véspera e no dia da aplicação.'], ['🗂️', 'Histórico das doses e do local', 'Cada aplicação anotada, com a dose e o local.'],
           ['🔁', 'Rotina no mesmo app', 'Água, refeições e treino no mesmo app.']] },
       progress: { t: 'Visualize o seu progresso', s: 'Veja a evolução do seu peso e acompanhe a sua transformação.', recorte: 'pesoGrafico',
         p: [['📉', 'Gráfico do peso', 'Desde o início da caneta, semana a semana.'], ['📏', 'Suas medidas', 'Acompanhe as medidas do corpo semana a semana.'],
@@ -128,6 +128,8 @@ window.TF = window.TF || {};
     },
     // Notificacao de verdade (sem o nome do remedio, como a do app).
     notif: { app: 'Tribbo Fit', quando: 'agora', texto: '💉 Hora da sua aplicação' },
+    // A da vespera (03/12/2026: o app avisa na vespera e no dia), embaixo do video de doses, com o nome do remedio.
+    notifVespera: { titulo: 'Amanhã é dia de {r}', suaCaneta: 'da sua caneta', texto: 'Sua aplicação está marcada para amanhã às 09:00. Deixe a caneta pronta hoje.' },
     // Data especial (do Monjamy), antes da projecao. specialEvent e specialEventDate no lead.
     evento: {
       title: 'Tem alguma data especial chegando?', sub: 'Assim calculamos onde você pode estar até lá.',
@@ -166,7 +168,7 @@ window.TF = window.TF || {};
         lean_mass: ['Perder massa magra', 'Seu treino de força vem pronto pro seu nível, e você tem uma meta de proteína por dia. Treino de força e proteína ajudam a manter o músculo enquanto você emagrece.', { recorte: 'musculo' }],
         regain: ['Efeito sanfona: recuperar o peso quando parar', 'O treino e o jeito de comer que você monta agora continuam no app depois da caneta, e o seu peso fica à vista. Quando e como parar o remédio, você combina com o seu médico.', { recorte: 'pesoSoGrafico' }],
         side_effects: ['Efeitos colaterais', 'Anote como você se sente e veja como muda semana a semana. Se for forte ou não passar, leve o histórico do app para quem te acompanha.', { recorte: 'sintomasCard' }],
-        dose_errors: ['Esquecer ou errar doses', 'O app te lembra no dia certo e guarda o histórico. A dose é sempre a que o seu médico indicou.', { notif: true }],
+        dose_errors: ['Esquecer ou errar doses', 'O app te lembra na véspera e no dia da aplicação e guarda o histórico. A dose é sempre a que o seu médico indicou.', { notif: true }],
         cost: ['Gastar com o remédio sem resultado', 'O remédio faz a parte dele. O seu plano cuida do resto, e a sua evolução fica à vista, semana a semana.', { recorte: 'pesoDesde' }],
         geral: ['Anotado', 'Converse sobre isso com quem te acompanha no tratamento. O seu plano cuida do treino e da comida.', { recorte: 'pesoDesde' }],
       },
@@ -379,6 +381,11 @@ window.TF = window.TF || {};
     const notif = () => { const N = T4.notif; return h('div', { class: 'k4-notif', 'aria-hidden': 'true' },
       h('img', { class: 'k4-notif-ic', src: '/app-icon-tribbo.png', alt: '', width: 36, height: 36 }),
       h('div', { class: 'k4-notif-txt' }, h('div', { class: 'k4-notif-topo' }, h('b', null, N.app), h('span', null, N.quando)), h('p', null, N.texto))); };
+    // A notificacao da vespera, com o nome do remedio ("Amanha e dia da sua caneta" no manipulado e no outro).
+    const notifVespera = (a) => { const N = T4.notifVespera, nome = nomeRemedio(a); return h('div', { class: 'k4-notif', 'aria-hidden': 'true' },
+      h('img', { class: 'k4-notif-ic', src: '/app-icon-tribbo.png', alt: '', width: 36, height: 36 }),
+      h('div', { class: 'k4-notif-txt' }, h('div', { class: 'k4-notif-topo' }, h('b', null, nome ? N.titulo.replace('{r}', nome) : N.titulo.replace('de {r}', N.suaCaneta)), h('span', null, T4.notif.quando)),
+        h('p', { class: 'k4-notif-corpo' }, N.texto))); };
     // Recorte legivel de um elemento do app (grafico do peso, card "Como voce esta", "Proteja seu musculo").
     const recorte = (k) => h('div', { class: 'k4-recorte', 'aria-hidden': 'true' }, h('img', { src: RECORTES[k], alt: '', decoding: 'async' }));
     // Titulo longo fora do balao do mascote (o balao corta em 3 linhas a 360 px), como a prova social do v3.
@@ -488,7 +495,7 @@ window.TF = window.TF || {};
       const midia = VIDEOS[k] ? celularVideo(VIDEOS[k], POSTERS[k]) : cfg.recorte ? recorte(cfg.recorte) : celular(cfg.img ? RECORTES[cfg.img] : imgApp('nutricao', a));
       midia.classList.add('k4-sol'); // na solucao, o video (ou o print) e o centro da tela: o celular maior
       paint({
-        body: [titulo(cfg.t), h('p', { class: 'k4-sub' }, cfg.s), midia, cfg.notif && notif(), pontosEl(cfg.p), cfg.rodape && caption(cfg.rodape, 'k4-rodape')],
+        body: [titulo(cfg.t), h('p', { class: 'k4-sub' }, cfg.s), midia, cfg.notif && notifVespera(a), pontosEl(cfg.p), cfg.rodape && caption(cfg.rodape, 'k4-rodape')],
         footer: continuar(),
       });
     }

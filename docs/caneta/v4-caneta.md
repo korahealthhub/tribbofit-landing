@@ -46,6 +46,8 @@ Eventos do V4 saem com `quiz_variant: 'v4'` e o lead com `quizVersion: 'v4'`: n�
 | `glp1StartWeightKg` | número (kg, 1 casa), só quem já aplica; senão `null` | C6B |
 | `mainDifficulty` | no anúncio de caneta, "Além da caneta": `training`, `food` ou `both` (os mesmos valores do v3) | C10 |
 | `entryPath` | `'sem_caneta'` ou `'caneta_anuncio'` | Calculado |
+| `specialEvent` | `none`, `wedding`, `trip`, `birthday`, `summer`, `other` | C6E |
+| `specialEventDate` | `'AAAA-MM-DD'`, só com data especial; senão `null` | C6F |
 | `refCode` | texto em maiúsculas (letras, números, `_` e `-`, até 40), ou `null` | `?ref=` ou o campo do preço |
 
 Regras para o app pré-preencher o controle da caneta:
@@ -64,6 +66,7 @@ const MEASURE_ENUMS: Record<string, readonly string[]> = {
   // 01/12/2026: quiz V4 (ramo da caneta). Dado de saúde: só no lead, com o aceite de dados de saúde.
   entryPath: ['sem_caneta', 'caneta_anuncio'],
   glp1Challenge: ['food', 'doses', 'progress', 'side_effects'],
+  specialEvent: ['none', 'wedding', 'trip', 'birthday', 'summer', 'other'],
   glp1Status: ['using', 'planning', 'none'],
   glp1Medication: ['mounjaro', 'ozempic', 'wegovy', 'rybelsus', 'trulicity', 'saxenda', 'victoza', 'olire', 'manipulado', 'outro'],
   glp1DoseChoice: ['lista', 'personalizada', 'nao_sei'],
@@ -73,7 +76,7 @@ const MEASURE_ENUMS: Record<string, readonly string[]> = {
 // Junto dos INTEGER_SETS: glp1Weekday: [0, 1, 2, 3, 4, 5, 6].
 // Junto das LISTS: medicationCategories: ['medication', 'supplement', 'glp1'].
 // Junto dos NUMBERS: glp1DoseMg: [0.01, 100], glp1FrequencyDays: [1, 90], glp1StartWeightKg: [30, 300].
-// Junto dos TEXTS: glp1StartDate: 10 (conferir o formato AAAA-MM-DD), refCode: 40 (conferir /^[A-Z0-9_-]{1,40}$/).
+// Junto dos TEXTS: glp1StartDate e specialEventDate: 10 (conferir o formato AAAA-MM-DD), refCode: 40 (conferir /^[A-Z0-9_-]{1,40}$/).
 ```
 
 Depois de publicar a função, testar com um lead `utm_source=teste` e conferir que `dropped` (log) volta vazio.
@@ -102,18 +105,18 @@ Registro conferido pela ANVISA (gov.br) e pelas bulas dos fabricantes. O Bulári
 
 Título, autores, revista e ano conferidos pela API oficial do PubMed. As páginas do PubMed e o Bulário bloqueiam robô: clicar em cada link no navegador antes de ir ao ar.
 
-## O funil do anúncio de caneta (02/12/2026, segunda versão)
+## O funil do anúncio de caneta (03/12/2026, terceira versão)
 
-Cópia do molde comum do Monju e do Monjamy (docs/caneta/pesquisa/2026-12-02_monju_x_monjamy_funil.md), tela por tela, com o visual do Tribbo; depois uma transição clara e o plano completo. 47 telas até o preço para quem já aplica com frequência semanal: 20 da caneta, 1 de transição, 21 do plano e 5 de fechamento. Quem ainda não começou não vê C6 e C6B (45); com frequência diária, não vê C4D.
+Cópia do molde comum do Monju e do Monjamy (docs/caneta/pesquisa/2026-12-02_monju_x_monjamy_funil.md), tela por tela, com o visual do Tribbo; depois uma transição clara e o plano completo. Quem já aplica, com frequência semanal e data especial: 48 telas até o preço (22 da caneta, 1 de transição, 19 do plano, 6 de fechamento). Sem data especial: 47. Quem ainda não começou não vê C6 e C6B; com frequência diária, não vê C4D.
 
-**A. A caneta (20)**
+**A. A caneta (22)**
 1. C1 Em que momento do tratamento você está?
 2. C2 Qual medicação você usa?
 3. C3 Qual é a sua dose atual?
-4. C4 Com que frequência você aplica?
+4. C4 Com que frequência você aplica? ("Para lembrarmos você no dia certo.")
 5. C4D Em que dia da semana você aplica?
-6. C5 Qual sua maior dificuldade hoje? (a do tratamento: alimentação e dieta, registro e aplicação de doses, visualizar meu progresso, efeitos colaterais e sintomas)
-7. C5B A solução da resposta (título, vídeo ou print do app, 3 pontos)
+6. C5 Qual sua maior dificuldade hoje? (alimentação e dieta, registro e aplicação de doses, visualizar meu progresso, efeitos colaterais e sintomas)
+7. C5B A solução da resposta: título, vídeo do app no celular (VIDEOS em caneta.js; sem vídeo, o print ou o recorte) e 3 pontos; em doses, a notificação "💉 Hora da sua aplicação"
 8. Data de nascimento
 9. Como você se identifica? (sexo)
 10. Altura
@@ -122,32 +125,39 @@ Cópia do molde comum do Monju e do Monjamy (docs/caneta/pesquisa/2026-12-02_mon
 13. C6B Qual era o seu peso quando começou? (só quem já aplica)
 14. Meta de peso
 15. Ritmo
-16. 12C "Perder {X} kg é totalmente possível"
-17. Nível de atividade
-18. C7 O que mais te preocupa daqui pra frente?
-19. C7B Preocupações válidas, e o que fazer (cartão com a tela do app por resposta)
-20. C8 Antes e depois: "Só a caneta" x "Caneta + Tribbo" (a tela "A diferença de ter um plano" do v3, com o corpo pelo sexo)
+16. C6E Tem alguma data especial chegando? (do Monjamy)
+17. C6F Quando é? (só com data especial)
+18. 12C "Perder {X} kg é totalmente possível", com o cartão do evento ("Até o casamento, em {data}, a estimativa é você estar perto de {X} kg" ou "Você chega à meta antes do casamento") e "Resultados variam"
+19. Nível de atividade
+20. C7 O que mais te preocupa daqui pra frente? (com "Efeito sanfona: recuperar o peso quando parar")
+21. C7B Preocupações válidas, e o que fazer: um cartão por resposta com o recorte do app que resolve
+22. C8 Antes e depois: "Só a caneta" x "Caneta + Tribbo" (a tela "A diferença de ter um plano" do v3, com o corpo pelo sexo)
 
 **B. A transição (1)**
-21. C9 "Agora vamos montar o seu treino e a sua alimentação" ("Faltam poucas perguntas")
+23. C9 "Agora vamos montar o seu treino e a sua alimentação" ("Faltam poucas perguntas")
 
-**C. O plano dela (21; o bloco que ela acha mais difícil vem primeiro)**
-22. C10 Além da caneta, o que é mais difícil pra você hoje? (Treinar, Me alimentar, Os dois)
-23. C10B "Resolvido: ..." com a tela da solução do treino, da comida ou dos dois
-24. a 33. Treino: nível e tempo de treino, onde treina, exercícios com o peso do corpo, dias, duração, "você sabia" (emagrecer sem treinar leva músculo junto), cardio, dor/lesão/condição de saúde, foco, "Seu treino está pronto"
-34. a 41. Comida: refeições por dia, dieta, alergias, o que não come, "você sabia" (comer pouco demais faz perder músculo), orçamento, como quer montar o cardápio, sono (dá os horários das refeições)
+**C. O plano dela (19; o bloco que ela acha mais difícil vem primeiro)**
+24. C10 Além da caneta, o que é mais difícil pra você hoje? (Treinar, Me alimentar, Os dois)
+25. C10B "Resolvido: ..." com a tela da solução do treino, da comida ou dos dois
+26. a 34. Treino: nível e tempo de treino, onde treina, exercícios com o peso do corpo, dias, duração, cardio, dor/lesão/condição de saúde, foco, "Seu treino está pronto"
+35. a 41. Comida: refeições por dia, dieta, alergias, o que não come, orçamento, como quer montar o cardápio, sono (dá os horários das refeições)
 42. "Suas metas e seu cardápio estão prontos"
 
-**D. O fechamento (5)**
-43. C11 Vitrine "Vamos te ajudar a chegar lá"
-44. Montando o plano ("Personalizando para Mounjaro®: aplicação semanal...", "Preparando lembretes: toda segunda-feira...")
-45. Contato
-46. Resumo
-47. Preço com a oferta da caneta
+Sem as telas educativas ("Você sabia?"): o molde não tem.
 
-**Fica de fora (só o Monjamy tem, ou a regra proíbe):** "Como você acompanha hoje" e "A gente entende", meia-vida, nível do remédio, depoimento com quilos em prazo, pop-up de desconto.
+**D. O fechamento (6)**
+43. C11 Vitrine "Vamos te ajudar a chegar lá"
+44. Prova social (a tela de hoje, com as fotos autorizadas e os depoimentos), onde o Monju põe o "Quem usa, recomenda"
+45. Montando o plano: o celular mostra o card da caneta na Home; "Personalizando para Mounjaro®: aplicação semanal...", "Preparando lembretes: toda segunda-feira..."
+46. Contato
+47. Resumo, com o card "Sua caneta" embaixo do gráfico (remédio e dose, frequência e dia, próxima aplicação, lembrete ligado)
+48. Preço com a oferta da caneta e "Controle da caneta" em 1o em "O que você recebe no app"
+
+**Fica de fora (só o Monjamy tem, ou a regra proíbe):** "Como você acompanha hoje" e "A gente entende", meia-vida, nível do remédio, depoimento com quilos em prazo, pop-up de desconto, telas "Você sabia?".
 
 **Padrões (não são perguntados e não são entrada de gerador):** objetivo `lose_weight` (o molde não pergunta objetivo; a meta de peso vem na tela da meta) e `planSetupChoice` 'ai' (é o que liga a geração do treino).
+
+**Materiais do app** (quiz2/assets/caneta/): solucao_alimentacao.mp4 (gravação T49, 29 a 37 s), solucao_doses.mp4 (gravação de 02/12, 3 a 11 s), e recortes dos prints de Kora/docs/caneta/prints/ (gráfico do peso, "Como você está", "Proteja seu músculo", card da caneta na Home).
 
 ## O que os geradores usam (conferido em 02/12/2026 no app, repositório Kora)
 
@@ -185,4 +195,4 @@ Cópia do molde comum do Monju e do Monjamy (docs/caneta/pesquisa/2026-12-02_mon
 - aceitar o lead sem "já tentou", motivação, o que atrapalha, quanto sabe de calorias e compromisso (ficam vazios);
 - ler os campos `glp1*` (inclusive `glp1Challenge` e `glp1Weekday`) e pré-preencher o controle da caneta;
 - o lembrete da aplicação no dia da semana marcado e o registro de sintomas com histórico para a consulta (a chave `telasApp` já está ligada);
-- prints ou vídeos curtos de cada função para a tela da solução: registro por foto, lembrete da aplicação, evolução do peso e registro de sintomas.
+- vídeos curtos para a tela da solução de progresso (gráfico do peso) e de sintomas, em Kora/docs/caneta/videos/ (alimentação e doses já têm).

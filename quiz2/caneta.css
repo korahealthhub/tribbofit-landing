@@ -147,3 +147,6 @@
 
 /* Tela da solucao: o celular com o video ou o print maior (o video e o centro da tela, como no Monju). */
 .k4-cel.k4-sol { height: clamp(230px, calc(100vh - 470px), 360px); margin-top: 8px; }
+
+/* Notificacao da vespera: titulo em negrito e o corpo normal. */
+.k4-notif-txt p.k4-notif-corpo { font-weight: 400; font-size: 13px; line-height: 18px; color: var(--t2); }
