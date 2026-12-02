@@ -67,3 +67,14 @@ Variações: sem data especial, 47; quem ainda não começou, 2 a menos (sem in�
 2. **Remédio do vídeo de doses.** A gravação mostra o card do Ozempic®. A notificação usa o remédio que a pessoa escolheu, então quem escolhe Mounjaro® vê "Amanhã é dia de Mounjaro®" com o vídeo do Ozempic® em cima. Se incomodar, dá para pedir ao Claude do app uma gravação sem o nome do remédio.
 3. **Recorte "Proteja seu músculo".** É montado com dois pedaços do mesmo print. Se o app tiver um print do cartão inteiro, fica mais limpo.
 4. **Antes de ir ao ar** (sem mudança): publicar o web-lead com os campos novos (incluindo `specialEvent` e `specialEventDate`, já escritos em [v4-caneta.md](v4-caneta.md)) e conferir os remédios no Bulário.
+
+## Atualização das 05:10: os vídeos do app
+
+- **Visualizar o seu progresso:** `a_peso_grafico.mp4`.
+- **Efeitos colaterais e sintomas:** `b_como_voce_esta.mp4`.
+- **Registro e aplicação de doses:** `c_tela_tratamento.mp4`, no lugar da gravação de 02/12. A linha com o nome do remédio aparece de 0 a 3,9 s, subindo com a rolagem; um desfoque acompanha a linha nesse trecho (conferido quadro a quadro). A notificação da véspera usa o remédio que a pessoa escolheu.
+- **Resolvido de treino e de alimentação:** `d_treino_do_dia.mp4` e `e_cardapio_do_dia.mp4`. "Os dois" continua com o print da tela inicial.
+- **"Proteja seu músculo":** no print `3_salvar_ligado_desligado_e_musculo_375.jpg`, o título do cartão fica atrás da barra de status. Usei o cartão inteiro de um quadro do vídeo `c_tela_tratamento.mp4` (3,7 s), com título, texto e os dois itens.
+- **Tamanho:** todos os vídeos com 360 px de largura, sem som e em loop; o maior tem 255 KB.
+- **Robô:** 112 de 112 de novo (commit 19c1298).
+- **Página da banca:** atualizada no mesmo link.
