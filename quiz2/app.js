@@ -62,6 +62,13 @@
   delete TF.utm.tela1;
   let VARIANTE = window.TF_VARIANTE === 'v3' ? 'v3' : 'control';
   const V3 = () => VARIANTE === 'v3' && !!TF.passosV3;
+  // Quiz V4 (01/12/2026, so em teste com ?quiz_v4=1, quiz2/retomar.js): o v3 mais o ramo da caneta (quiz2/caneta.js e
+  // caneta.css, que so baixam no V4). Sem o parametro, nada do V4 roda. Eventos com quiz_variant 'v4' (fora da leitura v3 x control).
+  const V4 = window.TF_VARIANTE === 'v3' && !!window.TF_V4;
+  if (V4) for (const k of ['quiz_v4', 'publico', 'ref', 'v4_app', 'v4_entrada', 'v4_ancora']) delete TF.utm[k]; // nao sao UTM
+  const passosV = () => (V4 && TF.passosV4 ? TF.passosV4(a) : TF.passosV3(a));
+  // Ramo das 1as telas, antes de o caneta.js chegar (a mesma regra de TF.entradaCanetaV4, com a chave ligada).
+  const RAMO_INICIAL_V4 = V4 && URL_PARAMS.get('v4_entrada') !== '0' && (/caneta/i.test(URL_PARAMS.get('utm_campaign') || '') || URL_PARAMS.get('publico') === 'caneta') ? 'caneta_anuncio' : 'sem_caneta';
   // A tela 1 nova e a do v3 (html.tela1-b); quem a ve tem "Emagrecer" e "Definir o corpo" nas telas seguintes.
   const TELA1 = VARIANTE === 'v3' ? 'b' : 'a';
   const nomeObjetivo = (g) => (TELA1 === 'b' && TF.TELA1B.objetivoTxt[g]) || T.triedTitle[g ?? 'improve_health'];
@@ -70,13 +77,18 @@
   function carregaV3() {
     if (!pedidoV3) {
       const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'v3.css'; document.head.append(css);
-      pedidoV3 = loadScript('v3.js').then(() => { Object.assign(VIEWS, TF.telasV3(ui)); });
+      if (V4) { const css4 = document.createElement('link'); css4.rel = 'stylesheet'; css4.href = 'caneta.css'; document.head.append(css4); }
+      pedidoV3 = loadScript('v3.js').then(() => (V4 ? loadScript('caneta.js') : null)).then(() => {
+        const v3 = TF.telasV3(ui);
+        Object.assign(VIEWS, v3);
+        if (V4 && TF.telasV4) Object.assign(VIEWS, TF.telasV4(ui, v3)); // V4: as telas da caneta e as que mudam (caneta.js)
+      });
     }
     return pedidoV3;
   }
   function aplicaVariante(v) {
     VARIANTE = v;
-    if (V3()) TF.STEPS = TF.passosV3(a);
+    if (V3()) TF.STEPS = passosV();
     ajustaBlocos();
   }
   // v3: o v3.js baixa logo depois de a tela 1 aparecer; se a pessoa responder o objetivo antes, o next() espera ele chegar.
@@ -93,7 +105,7 @@
   // price_game (23/11/2026): 'off' com o jogo do preco desligado (TF.MOSTRAR_JOGO_PRECO, perguntas.js), 'on' com ele ligado.
   const PRICE_GAME = TF.MOSTRAR_JOGO_PRECO === false ? 'off' : 'on';
   // Quiz v3: quiz_variant, tela1 e maior_dificuldade em todos os eventos (excecao em /js/medida.js).
-  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: VARIANTE, ...(a && a.mainDifficulty ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
+  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: V4 ? 'v4' : VARIANTE, ...(V4 ? { ramo: TF.ramoV4 ? TF.ramoV4(a) : RAMO_INICIAL_V4 } : {}), ...(a && a.mainDifficulty && (!V4 || !TF.dificuldadePostHogV4 || TF.dificuldadePostHogV4(a.mainDifficulty)) ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
   const telaInfo = (id) => { const s = TF.STEPS.find((x) => x.id === id); return { step_number: s ? s.code : '', step_name: id }; };
   let comecou = false;
   // Erro numa tela (01/12/2026, hoje so a building do v3): web_quiz_step_error com a tela, o tipo (montar, tick, limite ou
@@ -446,7 +458,7 @@
   function next(patch) {
     if (patch) update(patch);
     if (esperaVariante) { const v = visit; esperaVariante.then(() => { if (visit === v) next(); }); return; }
-    if (V3()) { TF.STEPS = TF.passosV3(a); ajustaBlocos(); }
+    if (V3()) { TF.STEPS = passosV(); ajustaBlocos(); }
     if (nav.chain.length) {
       const follow = nav.chain.find((id) => TF.applies(TF.stepById(id), a));
       if (follow) { nav.chain = nav.chain.slice(nav.chain.indexOf(follow) + 1); show(follow, true); return; }
@@ -2683,12 +2695,14 @@
     // /quiz2/: o resumo vem depois do contato e e a recompensa: comemoracao grande ("Tudo pronto, [nome]!", mascote
     // pulando e confete). Sem "Ajustar minhas respostas": as respostas ja foram enviadas no contato.
     void ajustar;
+    const resumoV4 = V4 && TF.resumoV4 ? TF.resumoV4(a, m.nome) : null; // V4, so quem usa caneta (caneta.js)
     paint({
       body: [
         h('div', { class: 'fx-topo fx-pronto' },
           imgMascote('comemora-grande', 'pronto', true),
-          h('h1', { class: 'fx-h1', tabindex: '-1' }, m.nome ? TF.V2.tudoPronto.replace('{nome}', m.nome) : TF.V2.tudoProntoSemNome),
+          h('h1', { class: 'fx-h1', tabindex: '-1' }, resumoV4 ? resumoV4.titulo : m.nome ? TF.V2.tudoPronto.replace('{nome}', m.nome) : TF.V2.tudoProntoSemNome),
           h('p', { class: 'fx-sub fx-sub-forte' }, comNome(tituloMeta(m, titulosFim()), '')),
+          resumoV4 && resumoV4.linha && h('p', { class: 'fx-sub' }, resumoV4.linha),
           desire && h('p', { class: 'fx-sub' }, desire),
           V3() && a.mainDifficulty && h('p', { class: 'fx-foco' }, `${TF.V3.dificuldade.focoTxt} `, h('b', null, TF.V3.dificuldade.foco[a.mainDifficulty]))),
         previsao,
@@ -3120,13 +3134,15 @@
       h('div', { class: `photos fx-caso-fotos${caso.julia ? ' fotos-altas' : ''}` }, h('img', { src: caso.antes, alt: 'antes', loading: 'lazy', decoding: 'async' }), h('i'), h('img', { src: caso.depois, alt: 'depois', loading: 'lazy', decoding: 'async' })),
       caption(FV.casoNota, 'fx-caso-nota'));
     const sete = FV && seteDiasV3(false);
+    const precoV4 = V4 && TF.precoV4 ? TF.precoV4(a) : null; // V4 (caneta.js): caneta, ancora, codigo de indicacao e fontes
     paint({
       body: [
         h('div', { class: 'fx-topo-preco' },
           h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
           previsaoLinha),
         escolhaTopo,
-        porque, casoEl, sete,
+        precoV4 && precoV4.ancora, precoV4 && precoV4.ref,
+        (precoV4 && precoV4.porque) || porque, casoEl, sete,
         // Prova social: 3 depoimentos da tela de avaliacoes (V2.preco.depoimentos), cada um no seu cartao.
         h('div', { class: 'fx-depos' }, h('h2', { class: 'fx-h2b' }, (X2.provaTitulo || '').replace('{n}', T.reviews.peopleLabel)),
           ((V3() && TF.depoimentosV3 ? TF.depoimentosV3(a) : X2.depoimentos) || []).map((nome) => T.reviewList.find((r) => r.name === nome)).filter(Boolean).map((r) => h('div', { class: 'fx-card' }, depoimento(r)))),
@@ -3142,6 +3158,7 @@
         h('div', { class: 'fx-card fx-garantia' }, h('span', { class: 'fx-garantia-emo', 'aria-hidden': 'true' }, X.guarantee.emoji),
           h('div', null, h('b', null, X.guarantee.title), h('span', null, X.guarantee.txt))),
         faq,
+        precoV4 && precoV4.fontes,
         h('div', { class: 'fx-fim' }, escolhaFim),
       ],
       footer: [],
@@ -3317,6 +3334,8 @@
     if (callback) q.set('callback', callback);
     for (const [k, val] of Object.entries(utmDoQuiz())) q.set(k, val);
     if (cupom) q.set('coupon', cupom);
+    // V4: codigo de indicacao (?ref= ou o campo do preco) como cupom da Cakto, se nao houver o cupom do suporte (caneta.js).
+    else if (V4 && TF.refCaktoV4) { const r = TF.refCaktoV4(a); if (r) q.set(r.param, r.codigo); }
     // Voltar da Cakto: se o navegador recarregar o quiz, ele abre direto na revelacao do preco (web-lead-resume).
     // So troca o endereco da pagina atual; nada fica guardado no navegador. Sem lead, fica como esta.
     // Link curto: volta pelo proprio token curto (e o cupom da URL, que o servidor confere de novo).
@@ -3460,7 +3479,9 @@
       // Com os padroes das perguntas puladas (TF.comPadroes: cozinhar e quantas pessoas).
       // quizVersion: o web-lead ainda descarta chaves que nao conhece (_shared/webAnswers.ts); passa a gravar quando o app aceitar.
       // Quiz v3: quizVersion 'v3' e mainDifficulty (gravados quando o web-lead aceitar).
-      const respostas = { ...TF.comPadroes(a), fullName: v.n, quizVersion: V3() ? 'v3' : QUIZ_VERSION };
+      const respostas = { ...TF.comPadroes(a), fullName: v.n, quizVersion: V4 ? 'v4' : V3() ? 'v3' : QUIZ_VERSION };
+      // V4: caminho (entryPath) e codigo de indicacao (refCode) no lead; caneta so no lead, nunca no PostHog nem na Meta.
+      if (V4 && TF.leadV4) Object.assign(respostas, TF.leadV4(a));
       // Quiz v3: quem chega com utm_source nao ve "Como conheceu"; a resposta vem da utm (TF.origemPorUtm, v3.js).
       if (V3() && respostas.acquisitionSource == null && TF.utm && TF.utm.utm_source) respostas.acquisitionSource = TF.origemPorUtm(TF.utm.utm_source);
       if (a.priceGuess != null) respostas.priceExpectationValue = a.priceGuess;
@@ -3585,7 +3606,7 @@
         lead.cupom = { codigo: d.coupon, preco: typeof d.coupon_price === 'string' ? d.coupon_price.slice(0, 20) : null, ate: typeof d.coupon_until === 'string' ? d.coupon_until : null };
         planoWeb = 'mensal';
       }
-      if (d.answers.quizVersion === 'v3' && VARIANTE !== 'v3') VARIANTE = 'v3';
+      if ((d.answers.quizVersion === 'v3' || d.answers.quizVersion === 'v4') && VARIANTE !== 'v3') VARIANTE = 'v3';
       medir('web_quiz_resumed');
       return true;
     } catch (e) { return false; }
@@ -3722,6 +3743,7 @@
     a: () => a, h, svg, icon, paint, header, opts, optionCard, autoNext, primary, pausa, caption, legend, yoYoChart, seloNota, stars,
     beforeAfterPerson, metaFim, later, next, update, limpa: (f) => cleanups.push(f), REDUCED, C, T, singleChoice, lineChart,
     emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom, confetti, medirErro, avancaEm,
+    ruler, reactionCard, URL_PARAMS, // V4 (caneta.js)
   };
 
   // Com ?retomar= valido, abre direto na revelacao do preco; senao, o quiz do comeco.
@@ -3746,7 +3768,7 @@
       const base = TF.emptyAnswers();
       for (const k of Object.keys(base)) if (!SEM_CONTATO.includes(k) && salvo.a[k] !== undefined) base[k] = salvo.a[k];
       a = base;
-      if (V3()) { TF.STEPS = TF.passosV3(a); ajustaBlocos(); }
+      if (V3()) { TF.STEPS = passosV(); ajustaBlocos(); }
       const passo = TF.stepById(salvo.tela);
       const tela = TF.applies(passo, a) ? salvo.tela : (TF.nextStep(salvo.tela, a) || { id: PRIMEIRA }).id;
       comecou = true;

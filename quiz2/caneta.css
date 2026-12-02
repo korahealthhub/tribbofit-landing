@@ -1,0 +1,59 @@
+/* Quiz V4 (01/12/2026, so em teste com ?quiz_v4=1): telas do ramo da caneta e explicativas (quiz2/caneta.js). */
+
+/* Explicativas: print do app num celular, 3 pontos com emoji. */
+.k4-cel { align-self: center; margin: 4px auto 0; height: clamp(140px, calc(100vh - 590px), 250px); aspect-ratio: 300 / 560; padding: 6px; border-radius: 26px;
+  background: #0E1116; box-shadow: 0 14px 32px rgba(14,26,29,.18), inset 0 0 0 1.5px #2A2F36; overflow: hidden; }
+.k4-cel img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 20px; }
+.k4-pontos { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.k4-pontos li { display: flex; align-items: center; gap: 12px; }
+.k4-pontos li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.k4-pontos b { font-size: 15px; line-height: 20px; color: var(--t1); }
+.k4-pontos span { font-size: 14px; line-height: 19px; color: var(--t2); }
+.k4-rodape { margin-top: 12px; }
+
+/* Cartoes de exemplo das funcoes que o app ainda vai ter (lembrete e sintomas). */
+.k4-mock { margin-top: 8px; padding: 14px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 6px 20px rgba(14,26,29,.08); display: flex; flex-direction: column; gap: 10px; }
+.k4-mock-tit { font-size: 15px; color: var(--t1); }
+.k4-mock-l { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(123,63,242,.06); }
+.k4-mock-l div { display: flex; flex-direction: column; }
+.k4-mock-l b { font-size: 14px; color: var(--t1); }
+.k4-mock-l span { font-size: 13px; color: var(--t2); }
+.k4-mock-emo { font-size: 22px; }
+.k4-bar { display: grid; grid-template-columns: 112px 1fr 36px; align-items: center; gap: 8px; font-size: 13px; color: var(--t1); }
+.k4-bar i { height: 8px; border-radius: 8px; background: rgba(14,26,29,.08); overflow: hidden; }
+.k4-bar em { display: block; height: 100%; border-radius: inherit; background: var(--teal); }
+.k4-bar b { text-align: right; font-size: 13px; }
+
+/* Campos (dose personalizada e "a cada quantos dias"). */
+.k4-campo { margin-top: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.k4-campo-txt { margin: 0; font-size: 14px; color: var(--t2); }
+.k4-campo-linha { display: flex; align-items: center; gap: 10px; }
+.k4-campo-linha .k4-num { flex: 1; min-width: 0; }
+.k4-campo-linha span { font-weight: 600; color: var(--t2); }
+.k4-link { margin-top: 12px; }
+
+/* Comparativo (43R) de quem usa caneta. */
+.k4-comp-tit { margin-bottom: 14px; }
+.k4-comp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.k4-col { padding: 14px 12px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 6px 20px rgba(14,26,29,.06); }
+.k4-col.com { box-shadow: 0 0 0 2px var(--teal), 0 6px 20px rgba(14,26,29,.06); }
+.k4-col-rot { display: block; font-size: 15px; line-height: 19px; color: var(--t1); margin-bottom: 10px; min-height: 38px; }
+.k4-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.k4-col li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 18px; color: var(--t1); }
+.k4-col li svg { margin-top: 1px; }
+.k4-comp-txt { margin: 14px 0 0; font-size: 15px; line-height: 21px; color: var(--t1); }
+
+/* Fontes (lista com link, fechada por padrao). */
+.k4-fontes { margin-top: 10px; font-size: 13px; line-height: 18px; color: var(--t2); }
+.k4-fontes summary { cursor: pointer; font-weight: 600; }
+.k4-fontes ol { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.k4-fontes a { color: var(--t2); }
+.k4-fontes-preco { padding: 0 4px; }
+
+/* Preco: ancora (chave) e codigo de indicacao discreto. */
+.k4-ancora { margin: 6px 4px 0; font-size: 14px; line-height: 19px; color: var(--t2); text-align: center; }
+.k4-ref { margin: 6px 0 0; text-align: center; }
+.k4-ref-link { font-size: 13px; color: var(--t2); }
+.k4-ref-linha { display: flex; gap: 8px; align-items: center; }
+.k4-ref-input { flex: 1; min-width: 0; text-transform: uppercase; }
+.k4-ref-btn { padding: 0 16px; height: 48px; border-radius: 14px; border: 0; background: var(--t1); color: #FFFFFF; font-weight: 700; font-size: 15px; }

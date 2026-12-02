@@ -32,7 +32,9 @@
   // As duas tambem de 29/11/2026 e sem dado de saude.
   // 01/12/2026: erro, erro_msg, aparelho e navegador, so no web_quiz_step_error do /quiz2/ (tipo do erro, mensagem tecnica
   // sem dado pessoal, e o aparelho e o navegador de forma grosseira: ios/android/outro e instagram/facebook/safari/chrome/outro).
-  var PERMITIDAS = ['page', 'button', 'step_number', 'step_name', 'guess', 'store', 'plan', 'offer', 'entrada', 'quiz_version', 'price_game', 'video', 'quiz_variant', 'maior_dificuldade', 'tela1', 'meta_shape', 'erro', 'erro_msg', 'aparelho', 'navegador']; // video: numero do video em /tutoriais/; plan: mensal, trimestral ou anual; offer: oferta do link curto (sim ou nao); entrada: 'objetivo' (anuncio direto na 1a pergunta); quiz_version: versao do quiz ('v1')
+  // 01/12/2026 (aprovado por Roberto Rosa): ramo, so no quiz V4 do /quiz2/ (?quiz_v4=1): sem_caneta, caneta_quiz ou
+  // caneta_anuncio. Nada mais da caneta (momento, remedio, dose, frequencia, pesos) passa por aqui: fica so no lead.
+  var PERMITIDAS = ['page', 'button', 'step_number', 'step_name', 'guess', 'store', 'plan', 'offer', 'entrada', 'quiz_version', 'price_game', 'video', 'quiz_variant', 'maior_dificuldade', 'tela1', 'meta_shape', 'erro', 'erro_msg', 'aparelho', 'navegador', 'ramo']; // video: numero do video em /tutoriais/; plan: mensal, trimestral ou anual; offer: oferta do link curto (sim ou nao); entrada: 'objetivo' (anuncio direto na 1a pergunta); quiz_version: versao do quiz ('v1')
 
   function novoId() {
     try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}

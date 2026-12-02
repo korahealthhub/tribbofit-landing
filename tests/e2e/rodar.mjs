@@ -1,5 +1,5 @@
 // Roda o robo de teste do /quiz2/ e diz se pode fazer o push.
-//   node rodar.mjs             -> os 48 percursos ponta a ponta (quiz.mjs)
+//   node rodar.mjs             -> os 64 percursos ponta a ponta (quiz.mjs): os 48 de v3 e control e os 16 do V4
 //   node rodar.mjs --building  -> as 48 checagens da tela "montando o plano" (building.mjs)
 //   node rodar.mjs --tudo      -> os dois (o que rodar antes de todo push no quiz)
 // Sobe a previa local sozinho (servidor.mjs). Sai com codigo 1 se qualquer percurso falhar.
@@ -32,7 +32,21 @@ function percursos() {
   // Retomada: link ?retomar= direto no preco.
   const lead = (v) => JSON.parse(fs.readFileSync(path.join(AQUI, 'fixtures', `retomada_${v}.json`), 'utf8'));
   for (const variant of ['v3', 'control']) for (const ua of ['ios_safari', 'and_chrome']) { C.push({ grupo: 'retomada', variant, ua, engine: eng(ua), perfil: 'P02', w: W[k % 4], net: 'normal', resumeAnswers: lead(variant) }); k++; }
-  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
+  // V4 (?quiz_v4=1): o v3 com o ramo da caneta. Sem caneta, caneta descoberta na 40A (ja aplica e ainda nao comecou),
+  // anuncio de caneta, chave da entrada desligada, codigo de indicacao, telas do app ligadas, voltar e recarregar.
+  const V4 = [
+    { caneta: 'nao', perfil: 'P01', ua: 'ios_ig', w: 390 }, { caneta: 'nao', perfil: 'P05', ua: 'and_chrome', w: 360, net: '3g' },
+    { caneta: 'nao', perfil: 'P08', ua: 'ios_safari', w: 320, fault: 'skew' }, { caneta: 'nao', perfil: 'P11', ua: 'and_fb', w: 414, fault: 'noimg' },
+    { caneta: 'ja', perfil: 'P02', ua: 'ios_ig', w: 390 }, { caneta: 'ja', perfil: 'P04', ua: 'and_ig', w: 360, remedio: 'ozempic', dose: 'pers' },
+    { caneta: 'ja', perfil: 'P06', ua: 'ios_fb', w: 320, remedio: 'rybelsus', freqOutro: true }, { caneta: 'vai', perfil: 'P07', ua: 'and_chrome', w: 414, remedio: 'wegovy', dose: 'naosei' },
+    { caneta: 'vai', perfil: 'P09', ua: 'ios_safari', w: 360, remedio: 'manipulado' }, { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390 },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P10', ua: 'and_fb', w: 360, remedio: 'saxenda', app: true, dificuldade: 'efeitos colaterais' },
+    { caneta: 'vai', entrada: 'anuncio', perfil: 'P12', ua: 'ios_fb', w: 414, remedio: 'olire', app: true, dificuldade: 'lembrar da aplica' },
+    { caneta: 'ja', entradaOff: true, perfil: 'P03', ua: 'and_ig', w: 390 }, { caneta: 'ja', perfil: 'P02', ua: 'and_chrome', w: 390, ref: 'AFIL10', app: true },
+    { caneta: 'ja', perfil: 'P04', ua: 'ios_ig', w: 360, nav: 'voltar' }, { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'and_ig', w: 390, nav: 'recarregar' },
+  ];
+  for (const c of V4) C.push({ grupo: 'v4', variant: 'v4', engine: eng(c.ua), net: 'normal', ...c });
+  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.entradaOff ? ' entrada-desligada' : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.app ? ' telas-app' : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
 }
 
 // ---- As 48 checagens da building ----

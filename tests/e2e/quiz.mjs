@@ -88,8 +88,14 @@ await p.addInitScript((fault) => {
 }, cen.fault);
 
 const base = `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
-const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${cen.variant === "v3" ? 1 : 0}`
-  : `${base}?quiz_v3=${cen.variant === 'v3' ? 1 : 0}&utm_source=teste&utm_campaign=teste_qa`;
+// V4 (ramo da caneta): ?quiz_v4=1. cen.entrada 'anuncio': campanha com "caneta". cen.ref: codigo de indicacao no link.
+const V4 = cen.variant === 'v4';
+const tipoV3 = cen.variant === 'v3' || V4; // telas do v3 (o V4 e o v3 com o ramo da caneta)
+const extraV4 = V4 ? `&quiz_v4=1${cen.ref ? `&ref=${cen.ref}` : ''}${cen.app ? '&v4_app=1' : ''}${cen.entradaOff ? '&v4_entrada=0' : ''}` : '';
+// entradaOff: campanha de caneta com a chave da entrada desligada (a caneta so aparece na 40A).
+const campanha = V4 && (cen.entrada === 'anuncio' || cen.entradaOff) ? 'teste_caneta_qa' : 'teste_qa';
+const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
+  : `${base}?quiz_v3=${tipoV3 ? 1 : 0}&utm_source=teste&utm_campaign=${campanha}${extraV4}`;
 
 const atual = () => { const v = eventos.filter((e) => e.ev === 'web_quiz_step_viewed'); return v.length ? v[v.length - 1].pr.step_name : null; };
 const nViews = () => eventos.filter((e) => e.ev === 'web_quiz_step_viewed').length;
@@ -128,14 +134,23 @@ function escolhas(step) {
     case 'health': return P.cond ? [/hipertens|press[aã]o|diabet/i] : [/nenhuma/i];
     case 'pain': {
       const r = [];
-      if (cen.variant === 'v3') { if (P.dor) r.push(/sinto dor/i, /joelho/i); if (P.cond) r.push(/condi[cç][aã]o de sa[uú]de/i, /hipertens|press[aã]o|diabet/i); if (!r.length) r.push(/nenhuma$/i); return r; }
+      if (tipoV3) { if (P.dor) r.push(/sinto dor/i, /joelho/i); if (P.cond) r.push(/condi[cç][aã]o de sa[uú]de/i, /hipertens|press[aã]o|diabet/i); if (!r.length) r.push(/nenhuma$/i); return r; }
       return P.dor ? [/sim/i, /joelho/i] : [/n[aã]o$|nenhuma$/i];
     }
     case 'diet': return [/como de tudo|onív|omn/i];
+    // V4: a 40A marca a caneta (quem usa) ou Nenhum; o ramo da caneta pelo cenario.
+    case 'supplements': return V4 ? [cen.caneta && cen.caneta !== 'nao' ? /caneta para emagrecer/i : /^nenhum/i] : [];
+    case 'caneta_momento': return [cen.caneta === 'vai' ? /ainda n[aã]o comecei/i : /j[aá] estou aplicando/i];
+    case 'caneta_remedio': return [cen.remedio ? new RegExp(cen.remedio, 'i') : /mounjaro/i];
+    case 'caneta_dose': return [cen.dose === 'naosei' ? /ainda n[aã]o sei/i : cen.dose === 'pers' ? /dose personalizada/i : /^5 mg|^0,5 mg|^7 mg|^1,2 mg|^1,5 mg/i];
+    case 'caneta_frequencia': return cen.freqOutro ? [/^outro$/i] : [];
+    case 'main_difficulty': return cen.dificuldade ? [new RegExp(cen.dificuldade, 'i')] : [];
     default: return [];
   }
 }
 
+const SHOT_STEPS = ['supplements', 'caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_inicio', 'caneta_peso_inicio', 'caneta_explica', 'main_difficulty', 'espelho_dificuldade', 'rota', 'plan_summary', 'price_reveal'];
+let ultimoPrint = null;
 const vistos = []; let preso = 0; let ultimo = null; let desdeMudou = Date.now(); let voltou = false, recarregou = false;
 const LIMITE_TELA = 15000;
 try {
@@ -152,7 +167,27 @@ try {
     const n = nViews();
     if (step !== ultimo || n !== preso) { ultimo = step; preso = n; desdeMudou = Date.now(); vistos.push(step); const ruim = await textoRuim(); if (ruim) falha(`texto ruim em ${step}: "${ruim}"`); }
     if (Date.now() - desdeMudou > 45000) { falha(`travou em ${step} (45 s sem mudar)`); break; }
-    if (step === 'price_reveal') { await p.waitForTimeout(1500); break; }
+    // Prints (so com SHOTS=<pasta>, para revisao): cada tela nova ou alterada do V4 na 1a vez que aparece.
+    if (process.env.SHOTS && step !== ultimoPrint && SHOT_STEPS.includes(step)) {
+      ultimoPrint = step; await p.waitForTimeout(1100);
+      const nome = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_${String(vistos.filter((x) => x !== step).length).padStart(2, '0')}_${step}`;
+      await p.screenshot({ path: `${nome}.png` });
+      if (step === 'caneta_remedio') { await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_fim.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+    }
+    if (step === 'price_reveal') {
+      await p.waitForTimeout(1500);
+      // Prints do preco: o codigo de indicacao aberto e as fontes abertas.
+      if (process.env.SHOTS) {
+        const pre = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_preco`;
+        const ref = await p.$('.k4-ref-link');
+        if (ref) { await ref.scrollIntoViewIfNeeded(); await ref.click(); await p.waitForTimeout(500); await p.screenshot({ path: `${pre}_codigo.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+        const f = await p.$('.k4-fontes-preco summary');
+        if (f) { await f.scrollIntoViewIfNeeded(); await f.click(); await p.waitForTimeout(400); await p.$eval('.k4-fontes-preco', (x) => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: `${pre}_fontes.png` }); }
+        await p.$eval('#scroll', (x) => { x.scrollTop = Math.round(innerHeight * 0.75); }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${pre}_meio.png` });
+        await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); await p.waitForTimeout(300);
+      }
+      break;
+    }
 
     // Navegacao extra: voltar e trocar resposta; recarregar no meio.
     if (cen.nav === 'voltar' && !voltou && step === 'activity') {
@@ -188,6 +223,10 @@ try {
       const b = await footBtn(); if (b) await clica(b);
       await p.waitForTimeout(2500); continue;
     }
+    // V4: campos da dose personalizada, dos dias e da data do inicio.
+    if (step === 'caneta_dose' && cen.dose === 'pers') { const c = await p.$('#k4-dose'); if (!c) { await marca(/dose personalizada/i); await p.waitForTimeout(300); continue; } await c.fill('0,75'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_campo_dose.png` }); const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
+    if (step === 'caneta_frequencia' && cen.freqOutro) { const c = await p.$('#k4-dias'); if (!c) { await marca(/^outro$/i); await p.waitForTimeout(300); continue; } await c.fill('10'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_campo_dias.png` }); const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
+    if (step === 'caneta_inicio') { const i = await p.$('input.date'); if (i) { await i.fill(''); await i.type('15032026'); } const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
     if (['building', 'plan_summary_wait'].includes(step)) { if (telaParadaMs > LIMITE_TELA) falha(`${step} nao avancou sozinha em 15 s`); continue; }
 
     // Generico: marca as escolhas do perfil; sem escolha marcada, a primeira opcao; depois o botao.
@@ -216,6 +255,8 @@ try {
     if (telaParadaMs > LIMITE_TELA) falha(`${step} sem saida: sem botao e nao avancou em 15 s`);
   }
   res.passos = vistos;
+  res.passos_todos = [...new Set(vistos)];
+  res.telas_ate_preco = eventos.filter((e) => e.ev === 'web_quiz_step_viewed').map((e) => e.pr.step_name).filter((x, i, l) => l.indexOf(x) === i).length;
   res.chegou_preco = atual() === 'price_reveal';
   if (!res.chegou_preco) falha(`nao chegou ao preco (parou em ${atual()})`);
 
@@ -254,6 +295,19 @@ try {
 const views = eventos.filter((e) => e.ev === 'web_quiz_step_viewed');
 res.eventos_tela = views.length;
 const esperadoVar = cen.resumeAnswers ? null : cen.variant;
+// V4: todo evento com ramo, e nenhum valor da caneta (remedio, dose, momento) nos eventos.
+if (V4) {
+  const semRamo = eventos.filter((e) => /^web_quiz/.test(e.ev) && !['sem_caneta', 'caneta_quiz', 'caneta_anuncio'].includes(e.pr.ramo));
+  if (semRamo.length) falha(`evento V4 sem ramo: ${[...new Set(semRamo.map((e) => e.ev))].join(',')}`);
+  const saude = eventos.filter((e) => Object.entries(e.pr).some(([k, v]) => k !== 'step_name' && k !== 'step_number' && /mounjaro|ozempic|wegovy|rybelsus|trulicity|saxenda|victoza|olire|manipulado|glp1|using|planning|dose/i.test(String(v))));
+  if (saude.length) falha('evento com dado da caneta: ' + [...new Set(saude.map((e) => e.ev))].join(','));
+  const prop = eventos.flatMap((e) => Object.keys(e.pr)).filter((k) => /glp1|caneta_momento|remedio|dose/i.test(k));
+  if (prop.length) falha('propriedade da caneta no PostHog: ' + [...new Set(prop)].join(','));
+  const fim = eventos.filter((e) => e.ev === 'web_quiz_price_revealed').pop();
+  const ramoEsp = cen.entrada === 'anuncio' ? 'caneta_anuncio' : (cen.caneta && cen.caneta !== 'nao') ? 'caneta_quiz' : 'sem_caneta';
+  if (fim && fim.pr.ramo !== ramoEsp) falha(`ramo no preco ${fim.pr.ramo} (esperado ${ramoEsp})`);
+  if (cen.ref && !ofertas.some((u) => u.includes(`coupon=${cen.ref}`))) falha('codigo de indicacao nao foi para a Cakto');
+}
 const errados = views.filter((e) => esperadoVar && e.pr.quiz_variant !== esperadoVar).map((e) => `${e.pr.step_name}:${e.pr.quiz_variant}`);
 if (errados.length) falha(`quiz_variant errado: ${[...new Set(errados)].slice(0, 6).join(', ')}`);
 res.erros_evento = eventos.filter((e) => e.ev === 'web_quiz_step_error').map((e) => `${e.pr.step_name}:${e.pr.erro}`);
@@ -267,8 +321,35 @@ if (!cen.resumeAnswers) {
     const faltamAns = ['goal', 'gender', 'birthDate', 'heightCm', 'weightKg', 'activityLevel', 'fitnessLevel', 'equipment', 'workoutDays', 'workoutDuration', 'hasPain', 'conditions', 'planSetupChoice', 'mealCount', 'dietType', 'foodRestrictions', 'foodDislikes', 'foodBudget', 'mealSetupChoice', 'commitmentSignedAt', 'fullName', 'quizVersion', 'targets'].filter((k) => !(k in ans));
     if (faltam.length) falha('lead sem: ' + faltam.join(','));
     if (faltamAns.length) falha('lead.answers sem: ' + faltamAns.join(','));
-    if (ans.quizVersion !== (cen.variant === 'v3' ? 'v3' : 'v2')) falha(`quizVersion ${ans.quizVersion}`);
-    if (cen.variant === 'v3' && !ans.mainDifficulty) falha('lead v3 sem mainDifficulty');
+    if (ans.quizVersion !== (V4 ? 'v4' : cen.variant === 'v3' ? 'v3' : 'v2')) falha(`quizVersion ${ans.quizVersion}`);
+    if (tipoV3 && !ans.mainDifficulty) falha('lead v3 sem mainDifficulty');
+    // V4: os campos da caneta, o caminho e o codigo de indicacao.
+    if (V4) {
+      const usa = cen.caneta && cen.caneta !== 'nao' || cen.entrada === 'anuncio';
+      const ramo = cen.entrada === 'anuncio' ? 'caneta_anuncio' : usa ? 'caneta_quiz' : 'sem_caneta';
+      for (const k of ['medicationCategories', 'glp1Status', 'entryPath', 'refCode']) if (!(k in ans)) falha(`lead V4 sem ${k}`);
+      if (ans.entryPath !== ramo) falha(`entryPath ${ans.entryPath} (esperado ${ramo})`);
+      if (usa) {
+        if (!(ans.medicationCategories || []).includes('glp1')) falha('lead sem glp1 em medicationCategories');
+        const st = cen.caneta === 'vai' ? 'planning' : 'using';
+        if (ans.glp1Status !== st) falha(`glp1Status ${ans.glp1Status} (esperado ${st})`);
+        if (!ans.glp1Medication) falha('lead sem glp1Medication');
+        if (!ans.glp1Frequency) falha('lead sem glp1Frequency');
+        if (cen.dose === 'pers' && ans.glp1DoseMg !== 0.75) falha(`dose personalizada ${ans.glp1DoseMg}`);
+        if (cen.dose === 'naosei' && (ans.glp1DoseChoice !== 'nao_sei' || ans.glp1DoseMg !== null)) falha(`dose nao sei: ${ans.glp1DoseChoice} ${ans.glp1DoseMg}`);
+        if (cen.freqOutro && (ans.glp1Frequency !== 'custom' || ans.glp1FrequencyDays !== 10)) falha(`frequencia outro: ${ans.glp1Frequency} ${ans.glp1FrequencyDays}`);
+        if (st === 'using' && ans.glp1StartDate !== '2026-03-15') falha(`glp1StartDate ${ans.glp1StartDate}`);
+        if (st === 'planning' && (ans.glp1StartDate || ans.glp1StartWeightKg)) falha('quem nao comecou foi com data ou peso do inicio');
+      } else if (ans.glp1Status !== 'none') falha(`glp1Status ${ans.glp1Status} (esperado none)`);
+      if ((ans.refCode || null) !== (cen.ref || null)) falha(`refCode ${ans.refCode} (esperado ${cen.ref || null})`);
+      // Telas do ramo: so quem usa caneta; no anuncio, logo depois da capa e sem a explicativa da caneta.
+      const telasCaneta = (res.passos_todos || []).filter((x) => /^caneta_/.test(x));
+      if (!usa && telasCaneta.length) falha(`sem caneta viu ${telasCaneta.join(',')}`);
+      if (usa && !telasCaneta.includes('caneta_remedio')) falha('quem usa caneta nao viu o ramo');
+      if (cen.entrada === 'anuncio' && (res.passos_todos || [])[1] !== 'caneta_momento') falha(`anuncio: 2a tela ${(res.passos_todos || [])[1]} (esperado caneta_momento)`);
+      if (cen.entrada === 'anuncio' && telasCaneta.includes('caneta_explica')) falha('anuncio viu a explicativa da caneta');
+      if (cen.caneta === 'vai' && (telasCaneta.includes('caneta_inicio') || telasCaneta.includes('caneta_peso_inicio'))) falha('quem nao comecou viu data ou peso do inicio');
+    }
     if ('metaShape' in ans) falha('lead com metaShape');
     if (!leadCorpo.consents || !leadCorpo.consents.terms_accepted_at || !leadCorpo.consents.health_data_consent_at) falha('lead sem aceites');
     res.lead_chaves = Object.keys(ans).length;
