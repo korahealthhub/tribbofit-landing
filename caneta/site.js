@@ -100,6 +100,17 @@
     if (document.readyState === 'complete') observa(); else window.addEventListener('load', observa);
   }
 
+  // Antes e depois: os pontos acompanham o cartao que esta na tela
+  var car = document.querySelector('.carrossel');
+  var pontos = document.querySelectorAll('.pontos i');
+  if (car && pontos.length) {
+    car.addEventListener('scroll', function () {
+      var c = car.querySelector('.caso'); if (!c) return;
+      var i = Math.round(car.scrollLeft / (c.offsetWidth + 12));
+      pontos.forEach(function (p, k) { p.classList.toggle('on', k === Math.min(i, pontos.length - 1)); });
+    }, { passive: true });
+  }
+
   // "Sua caneta sob controle": um celular com os videos em sequencia (data-lista: "caminho|item" separados por espaco).
   // O item da lista ao lado acende com o video que esta passando; tocar num item pula para o video dele.
   var tc = document.getElementById('tela-controle');

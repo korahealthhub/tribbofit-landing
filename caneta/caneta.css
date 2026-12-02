@@ -50,7 +50,8 @@
 /* Dores: 5 cartoes com emoji grande num circulo colorido */
 .dores { display: grid; gap: 12px; max-width: 980px; margin: 0 auto; }
 .dor { display: flex; gap: 16px; align-items: flex-start; background: var(--branco); border: 1px solid var(--linha); border-radius: 22px; padding: 20px 18px; box-shadow: var(--sombra2); }
-.circ { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1; }
+.circ { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.circ svg { width: 28px; height: 28px; }
 .dor h3 { font-size: 18.5px; font-weight: 700; letter-spacing: -.01em; }
 .dor p { color: var(--cinza); font-size: 15.5px; line-height: 1.45; margin-top: 4px; }
 .fecho { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 32px auto 0; max-width: 520px; text-wrap: balance; }
@@ -113,13 +114,22 @@
 .compara .so li { color: var(--cinza); }
 
 /* Depoimentos: antes e depois e 4 depoimentos */
-.casos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 760px; margin: 0 auto; }
-.caso { margin: 0; background: var(--branco); border-radius: 22px; padding: 8px 8px 12px; box-shadow: var(--sombra2); }
-.fotos { display: flex; border-radius: 16px; overflow: hidden; }
-.fotos img { flex: 1; min-width: 0; width: 50%; aspect-ratio: 3 / 4; object-fit: cover; }
-.fotos i { flex: none; width: 2px; background: #fff; }
+/* Antes e depois: carrossel de arrastar */
+.carrossel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; margin: 0 -20px; padding: 4px 20px 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.carrossel::-webkit-scrollbar { display: none; }
+.caso { flex: 0 0 84%; max-width: 340px; scroll-snap-align: start; margin: 0; background: var(--branco); border-radius: 22px; padding: 8px 8px 12px; box-shadow: var(--sombra2); }
+.fotos { display: flex; gap: 2px; border-radius: 16px; overflow: hidden; background: #fff; }
+.fotos span { position: relative; flex: 1; min-width: 0; }
+.fotos img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.fotos i { position: absolute; left: 8px; bottom: 8px; font-style: normal; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(14,26,29,.72); color: #fff; }
+.fotos i.dep { background: var(--amarelo); color: #0E1A1D; }
 .caso figcaption { font-size: 14.5px; color: var(--cinza); margin: 10px 6px 0; }
 .caso figcaption b { color: var(--texto); }
+.pontos { display: flex; justify-content: center; gap: 6px; margin: 2px 0 0; }
+.pontos i { width: 7px; height: 7px; border-radius: 99px; background: #D9D3CF; transition: width .2s, background .2s; }
+.pontos i.on { width: 20px; background: #6A35E8; }
+@media (min-width: 960px) { .carrossel { justify-content: center; margin: 0; } .caso { flex-basis: 300px; } .pontos { display: none; } }
+.cab-depos { margin-top: 8px; }
 .casos-nota { margin: 12px 0 28px; }
 .pag-caneta .depo { background: var(--branco); border-color: transparent; box-shadow: var(--sombra2); border-radius: 22px; }
 
@@ -213,3 +223,14 @@
 @media (max-width: 380px) { .tribu-capa .tribu-anima img { height: 130px; } }
 /* O video do resumo e de outra proporcao (iPhone SE): inteiro no celular, sem cortar o texto */
 .tela video.inteiro { object-fit: contain; background: #000; }
+
+/* Comunidade: icones das redes nas cores delas */
+.redes a { color: var(--texto); }
+.redes span:nth-child(2) { flex: 1; }
+.redes .seta-link { flex: none; width: 20px; height: 20px; color: var(--cinza); }
+.redes .ic { color: #fff; }
+.redes .ic svg { width: 24px; height: 24px; }
+.rede-insta { background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FD5949 45%, #D6249F 60%, #285AEB 90%); }
+.rede-tiktok { background: #000; }
+.rede-tiktok svg { filter: drop-shadow(1.5px 1px 0 #FE2C55) drop-shadow(-1.5px -1px 0 #25F4EE); }
+.rede-zap { background: #25D366; }
