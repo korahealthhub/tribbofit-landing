@@ -163,3 +163,8 @@
 @media (max-width: 339px) { .card.k4-pc { grid-template-columns: minmax(0, 1fr) 76px; } .k4-pc-img { width: 76px; height: 60px; } }
 .k4-pc-img.inteiro { display: flex; align-items: center; }
 .k4-pc-img.inteiro img { height: auto; object-fit: contain; }
+
+/* 02/12/2026. Preco do anuncio de caneta: selo da indicacao (so com ?ref=) e o WhatsApp do fundador no fim. */
+.k4-ref-selo { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 4px 10px; border-radius: 999px; background: #E7F6EF; color: #1F6B4A; font-size: 13px; font-weight: 600; }
+.k4-fundador { margin: 18px 0 8px; text-align: center; font-size: 13.5px; }
+.k4-fundador a { color: var(--t2); text-decoration: underline; text-underline-offset: 2px; }

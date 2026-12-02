@@ -261,7 +261,9 @@ window.TF = window.TF || {};
       ],
       aviso: 'O Tribbo não substitui o acompanhamento de médicos ou nutricionistas. Os resultados variam de pessoa para pessoa.',
       fontes: 'Fontes médicas',
-      ref: 'Tem um código de indicação?', refCampo: 'Digite o código', refAplicar: 'Aplicar', refOk: 'Código {c} aplicado.', refErro: 'Use só letras e números.',
+      // 02/12/2026: sem campo de codigo. Com ?ref= no link, o desconto vai sozinho para a Cakto e aparece so o selo.
+      refSelo: 'Indicação aplicada',
+      fundador: 'Ficou com dúvida? Fale com o fundador no WhatsApp',
     },
     continuar: 'Continuar',
   };
@@ -755,24 +757,10 @@ window.TF = window.TF || {};
         X.beneficios.filter((b) => !b.app || CHAVES.telasApp).map((b) => h('div', { class: 'k4-benef-l' }, icon('checkmark-circle', 22, ui.C.teal), h('div', null, h('b', null, b.t), h('span', null, b.d)))));
       const ancora = CHAVES.ancora && h('p', { class: 'k4-ancora' }, X.ancora);
       const aviso = h('p', { class: 'k4-aviso' }, X.aviso);
-      // Codigo de indicacao: com ?ref= no link, nada aparece (ja vai para a Cakto). Sem ele, um link discreto abre o campo.
-      let ref = null;
-      if (!refDoLink) {
-        ref = h('div', { class: 'k4-ref' });
-        const desenha = (aberto, msg) => {
-          if (!aberto) { ref.replaceChildren(h('button', { type: 'button', class: 'link k4-ref-link', onclick: () => desenha(true) }, a.refCode ? X.refOk.replace('{c}', a.refCode) : X.ref)); return; }
-          const input = h('input', { class: 'input form k4-ref-input', type: 'text', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false', maxlength: 40,
-            placeholder: X.refCampo, 'aria-label': X.refCampo, value: a.refCode || '' });
-          input.addEventListener('input', () => { input.value = input.value.toUpperCase(); });
-          const aplica = () => { const c = limpaRef(input.value); if (input.value.trim() && !c) { desenha(true, X.refErro); return; } a.refCode = c; desenha(false); };
-          // replaceChildren (do navegador) escreve "undefined" se receber undefined: so os elementos que existem.
-          ref.replaceChildren(...[h('div', { class: 'k4-ref-linha' }, input, h('button', { type: 'button', class: 'k4-ref-btn', onclick: aplica }, X.refAplicar)),
-            msg ? h('p', { class: 'field-erro' }, msg) : null].filter(Boolean));
-          setTimeout(() => input.focus(), 50);
-        };
-        desenha(false);
-      }
-      return { titulo: tit, porque, ancora, ref, faq: X.faq, aviso, fontes: fontesEl('k4-fontes-preco'), recebe: X.recebe };
+      // Codigo de indicacao (02/12/2026): sem campo na tela. Com ?ref= no link, o codigo vai sozinho para a Cakto (refCaktoV4)
+      // e aparece um selo pequeno; sem ele, nada de cupom.
+      const ref = refDoLink ? h('p', { class: 'k4-ref-selo' }, icon('checkmark-circle', 16, ui.C.teal), X.refSelo) : null;
+      return { titulo: tit, porque, ancora, ref, faq: X.faq, aviso, fontes: fontesEl('k4-fontes-preco'), recebe: X.recebe, fundador: X.fundador };
     };
 
     // Fora do anuncio de caneta nenhuma tela do v3 e trocada: as daqui so tem ids novos.

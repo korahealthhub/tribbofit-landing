@@ -234,6 +234,9 @@ try {
       // Prints do preco: o codigo de indicacao aberto e as fontes abertas.
       if (process.env.SHOTS) {
         const pre = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_preco`;
+        await p.screenshot({ path: `${pre}_topo.png` });
+        await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${pre}_fim.png` });
+        await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); await p.waitForTimeout(300);
         const ref = await p.$('.k4-ref-link');
         if (ref) { await ref.scrollIntoViewIfNeeded(); await ref.click(); await p.waitForTimeout(500); await p.screenshot({ path: `${pre}_codigo.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
         // "O que voce recebe no app", com o controle da caneta.
@@ -365,6 +368,18 @@ if (V4) {
   const prop = eventos.flatMap((e) => Object.keys(e.pr)).filter((k) => /glp1|caneta_momento|remedio|dose/i.test(k));
   if (prop.length) falha('propriedade da caneta no PostHog: ' + [...new Set(prop)].join(','));
   const fim = eventos.filter((e) => e.ev === 'web_quiz_price_revealed').pop();
+  // Preco do anuncio de caneta (02/12/2026): sem campo de codigo; selo so com ?ref=; WhatsApp do fundador so no fim; a linha
+  // "Seu acesso vai para" continua.
+  if (res.chegou_preco && cen.entrada === 'anuncio' && !cen.resumeAnswers) {
+    const q = await p.evaluate(() => ({ campo: !!document.querySelector('.k4-ref-link, .k4-ref-input'), selo: !!document.querySelector('.k4-ref-selo'),
+      zap: !!document.querySelector('#scroll .fx-zap'), fim: (document.querySelector('#scroll .k4-fundador a') || {}).href || '',
+      acesso: /Seu acesso vai para/.test(document.querySelector('#scroll').innerText) }));
+    if (q.campo) falha('preco da caneta: ainda tem o campo do codigo');
+    if (!!cen.ref !== q.selo) falha(`preco da caneta: selo da indicacao ${cen.ref ? 'faltando' : 'sem ?ref='}`);
+    if (q.zap) falha('preco da caneta: WhatsApp do fundador ainda embaixo do botao');
+    if (!/wa\.me\/\d+/.test(q.fim)) falha('preco da caneta: sem o link do fundador no fim');
+    if (!q.acesso) falha('preco da caneta: sumiu "Seu acesso vai para"');
+  }
   // Retomada: o ramo vem do lead (entryPath); sem ele (web-lead de hoje), o preco comum.
   const ramoEsp = cen.resumeAnswers ? (cen.resumeAnswers.entryPath === 'caneta_anuncio' ? 'caneta_anuncio' : 'sem_caneta') : cen.entrada === 'anuncio' ? 'caneta_anuncio' : 'sem_caneta';
   if (cen.resumeAnswers && res.chegou_preco && (ramoEsp === 'caneta_anuncio') !== !!(await p.$('.k4-tit-preco').catch(() => null))) falha(`retomada: titulo da caneta no preco ${ramoEsp === 'caneta_anuncio' ? 'faltando' : 'sobrando'}`);
