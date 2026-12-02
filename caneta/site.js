@@ -75,30 +75,59 @@
     document.querySelectorAll('.revela').forEach(function (el) { ve.observe(el); });
   }
 
-  // Videos: data-video com o caminho do .mp4 (a capa .jpg ja esta na tela). Pedido so perto da tela; pausa longe.
-  var telas = document.querySelectorAll('.tela[data-video]');
-  if (telas.length && !calmo && 'IntersectionObserver' in window) {
-    var criaVideo = function (t) {
-      var vid = document.createElement('video');
-      vid.muted = true; vid.defaultMuted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto';
-      vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('aria-hidden', 'true');
-      vid.src = t.getAttribute('data-video');
-      vid.addEventListener('playing', function () { vid.classList.add('on'); });
-      t.appendChild(vid);
-      return vid;
+  // Videos do app: sao conteudo, nao enfeite.
+  // - Sem "Reduzir movimento": tocam sozinhos perto da tela (sem som, em loop). Se o play() falhar
+  //   (modo de pouca energia do iPhone), aparece o botao de play na capa.
+  // - Com "Reduzir movimento": nao tocam sozinhos; a capa fica com o botao de play. Um toque toca, outro pausa.
+  var ICONE_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>';
+  var novoVideo = function (src, loop) {
+    var vid = document.createElement('video');
+    vid.muted = true; vid.defaultMuted = true; vid.loop = !!loop; vid.playsInline = true; vid.preload = 'auto';
+    vid.setAttribute('muted', ''); vid.setAttribute('playsinline', ''); vid.setAttribute('aria-hidden', 'true');
+    if (loop) vid.setAttribute('loop', '');
+    vid.src = src;
+    vid.addEventListener('playing', function () { vid.classList.add('on'); });
+    return vid;
+  };
+  // Liga uma tela de video ao botao de play. obter(): devolve o <video> (cria se preciso).
+  var controlaTela = function (tela, obter) {
+    var bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'play'; bt.innerHTML = ICONE_PLAY;
+    bt.setAttribute('aria-label', 'Tocar o vídeo');
+    tela.appendChild(bt);
+    var estado = { pediuPausa: false, longe: false };
+    var mostra = function (on) { tela.classList.toggle('com-play', on); bt.setAttribute('aria-label', on ? 'Tocar o vídeo' : 'Pausar o vídeo'); };
+    var tenta = function (doToque) {
+      var vid = obter();
+      var p; try { p = vid.play(); } catch (err) { p = null; mostra(true); return; }
+      if (p && p.then) p.then(function () { mostra(false); }, function () { if (!estado.longe) mostra(true); });
+      else if (!doToque) setTimeout(function () { if (vid.paused && !estado.longe) mostra(true); }, 2500);
     };
-    var perto = new IntersectionObserver(function (es) {
+    var alterna = function (e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      var vid = obter();
+      if (vid.paused) { estado.pediuPausa = false; tenta(true); mostra(false); }
+      else { estado.pediuPausa = true; vid.pause(); mostra(true); }
+    };
+    bt.addEventListener('click', alterna);
+    tela.addEventListener('click', function (e) { if (e.target === bt || bt.contains(e.target)) return; alterna(e); });
+    return { tenta: tenta, mostra: mostra, estado: estado, toca: function () { estado.pediuPausa = false; tenta(true); } };
+  };
+
+  var temIO = 'IntersectionObserver' in window;
+  document.querySelectorAll('.tela[data-video]').forEach(function (t) {
+    var vid = null;
+    var obter = function () { if (!vid) { vid = novoVideo(t.getAttribute('data-video'), true); t.insertBefore(vid, t.querySelector('.play')); } return vid; };
+    var c = controlaTela(t, obter);
+    if (calmo || !temIO) { c.mostra(true); return; }
+    new IntersectionObserver(function (es) {
       es.forEach(function (e) {
-        var vid = e.target.querySelector('video');
-        if (e.isIntersecting) {
-          vid = vid || criaVideo(e.target);
-          var p = vid.play(); if (p && p.catch) p.catch(function () {});
-        } else if (vid) vid.pause();
+        c.estado.longe = !e.isIntersecting;
+        if (e.isIntersecting) { if (!c.estado.pediuPausa) c.tenta(false); }
+        else if (vid) vid.pause();
       });
-    }, { rootMargin: '300px 0px' });
-    var observa = function () { telas.forEach(function (t) { perto.observe(t); }); };
-    if (document.readyState === 'complete') observa(); else window.addEventListener('load', observa);
-  }
+    }, { rootMargin: '300px 0px' }).observe(t);
+  });
 
   // Antes e depois: os pontos acompanham o cartao que esta na tela
   var car = document.querySelector('.carrossel');
@@ -111,8 +140,9 @@
     }, { passive: true });
   }
 
-  // "Sua caneta sob controle": um celular com os videos em sequencia (data-lista: "caminho|item" separados por espaco).
-  // O item da lista ao lado acende com o video que esta passando; tocar num item pula para o video dele.
+  // "Seu peso sob controle": um celular com os videos em sequencia (data-lista: "caminho|item" separados por espaco).
+  // O item da lista ao lado acende com o video que esta passando; tocar num item pula para o video dele (e toca, mesmo com
+  // "Reduzir movimento", porque foi um toque da pessoa).
   var tc = document.getElementById('tela-controle');
   var itens = document.querySelectorAll('.itens-controle li');
   if (tc && itens.length) {
@@ -121,35 +151,35 @@
     var acende = function () {
       itens.forEach(function (li) { li.classList.toggle('on', li.getAttribute('data-item') === lista[atual].item); });
     };
-    var toca = function (i) {
+    var obterC = function () {
+      if (!vc) {
+        vc = novoVideo(lista[atual].src, false);
+        vc.addEventListener('ended', function () { troca((atual + 1) % lista.length); ctl.tenta(false); });
+        tc.insertBefore(vc, tc.querySelector('.play'));
+      }
+      return vc;
+    };
+    var troca = function (i) {
       atual = i; acende();
       if (!vc) return;
       vc.classList.remove('on');
       vc.src = lista[atual].src;
       vc.classList.toggle('inteiro', lista[atual].item === 'resumo');
-      var p = vc.play(); if (p && p.catch) p.catch(function () {});
     };
+    var ctl = controlaTela(tc, obterC);
     itens.forEach(function (li) {
-      li.querySelector('button').addEventListener('click', function () {
-        for (var i = 0; i < lista.length; i++) if (lista[i].item === li.getAttribute('data-item')) { toca(i); break; }
+      var b = li.querySelector('button'); if (!b) return;
+      b.addEventListener('click', function () {
+        for (var i = 0; i < lista.length; i++) if (lista[i].item === li.getAttribute('data-item')) { obterC(); troca(i); ctl.toca(); break; }
       });
     });
-    if (!calmo && 'IntersectionObserver' in window) {
-      var cria = function () {
-        vc = document.createElement('video');
-        vc.muted = true; vc.defaultMuted = true; vc.playsInline = true; vc.preload = 'auto';
-        vc.setAttribute('muted', ''); vc.setAttribute('playsinline', ''); vc.setAttribute('aria-hidden', 'true');
-        vc.addEventListener('playing', function () { vc.classList.add('on'); });
-        vc.addEventListener('ended', function () { toca((atual + 1) % lista.length); });
-        vc.src = lista[atual].src;
-        tc.appendChild(vc);
-      };
-      var pertoC = new IntersectionObserver(function (es) {
-        if (es[0].isIntersecting) { if (!vc) cria(); var p = vc.play(); if (p && p.catch) p.catch(function () {}); }
+    if (calmo || !temIO) ctl.mostra(true);
+    else {
+      new IntersectionObserver(function (es) {
+        ctl.estado.longe = !es[0].isIntersecting;
+        if (es[0].isIntersecting) { if (!ctl.estado.pediuPausa) ctl.tenta(false); }
         else if (vc) vc.pause();
-      }, { rootMargin: '300px 0px' });
-      var observaC = function () { pertoC.observe(tc); };
-      if (document.readyState === 'complete') observaC(); else window.addEventListener('load', observaC);
+      }, { rootMargin: '300px 0px' }).observe(tc);
     }
   }
 })();
