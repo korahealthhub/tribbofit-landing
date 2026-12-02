@@ -77,6 +77,7 @@ window.TF = window.TF || {};
     musculo: 'assets/caneta/musculo_card.jpg', pesoGrafico: 'assets/caneta/peso_grafico.jpg', pesoSoGrafico: 'assets/caneta/peso_so_grafico.jpg',
     pesoDesde: 'assets/caneta/peso_desde_inicio.jpg', sintomasCard: 'assets/caneta/sintomas_card.jpg', sintomasFolha: 'assets/caneta/sintomas_folha.jpg',
     homeCaneta: 'assets/caneta/home_card_caneta.jpg',
+    treinoDia: 'assets/caneta/treino_do_dia.jpg', // quadro de 5 s do d_treino_do_dia.mp4 (o Leg press do treino do dia)
   };
 
   // Fontes medicas (conferidas em 01/12/2026: titulo, autores, revista e ano pela API oficial do PubMed; o Bulario e as
@@ -174,10 +175,10 @@ window.TF = window.TF || {};
       curto: { regain: 'Efeito sanfona', cost: 'Gastar sem resultado' },
       cartoes: {
         lean_mass: ['Treino de força pronto e proteína todo dia', 'Ajudam a manter o músculo enquanto você emagrece.', 'musculo'],
-        regain: ['O hábito de treino e comida fica depois da caneta', 'Quando parar o remédio, você combina com o médico.', 'pesoGrafico'],
+        regain: ['O hábito de treino e comida fica depois da caneta', 'Treino e cardápio continuam com você quando a caneta acabar.', 'pesoGrafico'],
         side_effects: ['Anote como se sente e leve para a consulta', 'Veja como cada sintoma muda semana a semana.', 'sintomasCard', true],
         dose_errors: ['Lembrete na véspera e na hora', 'E o histórico de cada aplicação guardado no app.', 'homeCaneta'],
-        cost: ['Seu progresso à vista, semana a semana', 'O remédio faz a parte dele; o plano cuida do resto.', 'pesoDesde', true],
+        cost: ['Seu progresso à vista, semana a semana', 'O remédio faz a parte dele; o plano cuida do resto.', 'treinoDia'],
         geral: ['Seu plano cuida do treino e da comida', 'O resto, converse com quem te acompanha.', 'pesoGrafico'],
       },
       soApp: ['side_effects', 'dose_errors'],
