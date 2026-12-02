@@ -144,3 +144,6 @@
 /* Card da caneta no resumo. */
 .k4-rc-l { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 21px; color: var(--t1); }
 .k4-rc-l span:last-child { color: var(--t2); }
+
+/* Tela da solucao: o celular com o video ou o print maior (o video e o centro da tela, como no Monju). */
+.k4-cel.k4-sol { height: clamp(230px, calc(100vh - 470px), 360px); margin-top: 8px; }

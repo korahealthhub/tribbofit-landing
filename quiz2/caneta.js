@@ -486,6 +486,7 @@ window.TF = window.TF || {};
       const k = T4.solucao[a.glp1Challenge] ? a.glp1Challenge : 'food';
       const cfg = T4.solucao[k];
       const midia = VIDEOS[k] ? celularVideo(VIDEOS[k], POSTERS[k]) : cfg.recorte ? recorte(cfg.recorte) : celular(cfg.img ? RECORTES[cfg.img] : imgApp('nutricao', a));
+      midia.classList.add('k4-sol'); // na solucao, o video (ou o print) e o centro da tela: o celular maior
       paint({
         body: [titulo(cfg.t), h('p', { class: 'k4-sub' }, cfg.s), midia, cfg.notif && notif(), pontosEl(cfg.p), cfg.rodape && caption(cfg.rodape, 'k4-rodape')],
         footer: continuar(),

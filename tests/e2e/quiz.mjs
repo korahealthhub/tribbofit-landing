@@ -145,7 +145,7 @@ function escolhas(step) {
     case 'caneta_momento': return [cen.caneta === 'vai' ? /ainda n[aã]o comecei/i : /j[aá] estou aplicando/i];
     case 'caneta_remedio': return [cen.remedio ? new RegExp(cen.remedio, 'i') : /mounjaro/i];
     // Manipulado e Outro nao tem doses na lista: sem dose da lista, "Ainda nao sei".
-    case 'caneta_dose': return cen.dose === 'naosei' ? [/ainda n[aã]o sei/i] : cen.dose === 'pers' ? [/dose personalizada/i] : [/^5 mg|^0,5 mg|^7 mg|^1,2 mg|^1,5 mg/i, /ainda n[aã]o sei/i];
+    case 'caneta_dose': return cen.dose === 'naosei' ? [/ainda n[aã]o sei/i] : cen.dose === 'pers' ? [/dose personalizada/i] : [/^(5|0,5|7|1,2|1,5) mg$|^ainda n[aã]o sei$/i]; // uma escolha so: a dose da lista (vem antes) ou "Ainda nao sei"
     case 'caneta_frequencia': return cen.freqOutro ? [/^outro$/i] : [];
     case 'main_difficulty': return cen.dificuldade ? [new RegExp(cen.dificuldade, 'i')] : [];
     case 'caneta_preocupacoes': return (cen.preoc || ['massa magra', 'recuperar o peso']).map((x) => new RegExp(x, 'i'));
@@ -178,6 +178,8 @@ try {
       ultimoPrint = step; await p.waitForTimeout(1100);
       const nome = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_${String(vistos.filter((x) => x !== step).length).padStart(2, '0')}_${step}`;
       await p.screenshot({ path: `${nome}.png` });
+      // Resumo: o card da caneta, abaixo da dobra.
+      if (step === 'plan_summary') { const c = await p.$('.k4-resumo-caneta'); if (c) { await c.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_caneta.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); } }
       if (step === 'caneta_remedio' || step === 'caneta_preocupacoes_info') { await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_fim.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
     }
     if (step === 'price_reveal') {
@@ -187,6 +189,9 @@ try {
         const pre = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_preco`;
         const ref = await p.$('.k4-ref-link');
         if (ref) { await ref.scrollIntoViewIfNeeded(); await ref.click(); await p.waitForTimeout(500); await p.screenshot({ path: `${pre}_codigo.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+        // "O que voce recebe no app", com o controle da caneta.
+        const rec = await p.$('text=Controle da caneta');
+        if (rec) { await rec.scrollIntoViewIfNeeded(); await p.$eval('#scroll', (x) => { x.scrollTop += 120; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${pre}_recebe.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
         const f = await p.$('.k4-fontes-preco summary');
         if (f) { await f.scrollIntoViewIfNeeded(); await f.click(); await p.waitForTimeout(400); await p.$eval('.k4-fontes-preco', (x) => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: `${pre}_fontes.png` }); }
         await p.$eval('#scroll', (x) => { x.scrollTop = Math.round(innerHeight * 0.75); }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${pre}_meio.png` });
@@ -345,6 +350,7 @@ if (!cen.resumeAnswers) {
         if (!ans.glp1Frequency) falha('lead sem glp1Frequency');
         if (cen.dose === 'pers' && ans.glp1DoseMg !== 0.75) falha(`dose personalizada ${ans.glp1DoseMg}`);
         if (cen.dose === 'naosei' && (ans.glp1DoseChoice !== 'nao_sei' || ans.glp1DoseMg !== null)) falha(`dose nao sei: ${ans.glp1DoseChoice} ${ans.glp1DoseMg}`);
+        if (!cen.dose && !/manipulado|outro/.test(cen.remedio || '') && (ans.glp1DoseChoice !== 'lista' || !(ans.glp1DoseMg > 0))) falha(`dose da lista: ${ans.glp1DoseChoice} ${ans.glp1DoseMg}`);
         if (cen.freqOutro && (ans.glp1Frequency !== 'custom' || ans.glp1FrequencyDays !== 10)) falha(`frequencia outro: ${ans.glp1Frequency} ${ans.glp1FrequencyDays}`);
         if (st === 'using' && ans.glp1StartDate !== '2026-03-15') falha(`glp1StartDate ${ans.glp1StartDate}`);
         if (st === 'planning' && (ans.glp1StartDate || ans.glp1StartWeightKg)) falha('quem nao comecou foi com data ou peso do inicio');
