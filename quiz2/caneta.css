@@ -168,3 +168,23 @@
 .k4-ref-selo { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 4px 10px; border-radius: 999px; background: #E7F6EF; color: #1F6B4A; font-size: 13px; font-weight: 600; }
 .k4-fundador { margin: 18px 0 8px; text-align: center; font-size: 13.5px; }
 .k4-fundador a { color: var(--t2); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 02/12/2026. Fidelidade ao molde: faixa do IMC, cartao da meta, curva da projecao e "Desta vez vai ser diferente". */
+.k4-imc-faixa { display: inline-block; margin-top: 2px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.k4-imc-baixo { background: #E6F0FF; color: #2557A7; } .k4-imc-normal { background: #E7F6EF; color: #1F6B4A; }
+.k4-imc-sobre { background: #FFF3D6; color: #8A5A00; } .k4-imc-ob1 { background: #FFE6D6; color: #A4470F; }
+.k4-imc-ob2 { background: #FDE0DC; color: #B3261E; } .k4-imc-ob3 { background: #F9D2CE; color: #8C1D18; }
+.card.k4-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; }
+.k4-meta-kg { font-size: 30px; line-height: 36px; color: var(--t1); } .k4-meta-kg.perde { color: #C2452D; }
+.card.k4-meta span { font-size: 15px; color: var(--t2); }
+.card.k4-curva { margin-top: 8px; padding: 10px 12px 6px; }
+.k4-curva svg { display: block; overflow: visible; }
+.k4-curva-kg { font-size: 15px; font-weight: 800; fill: var(--t1); } .k4-curva-kg.meta { fill: #2FA36B; }
+.k4-curva-eixo { font-size: 12px; fill: var(--t2); }
+.k4-curva-linha { stroke-dasharray: 420; stroke-dashoffset: 420; animation: k4-desenha 1.2s ease-out .15s forwards; }
+@keyframes k4-desenha { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .k4-curva-linha { animation: none; stroke-dashoffset: 0; } }
+.k4-alvo { font-size: 44px; line-height: 1; margin: 4px 0 6px; }
+.card.k4-abandono { margin-top: 12px; padding: 14px 16px; }
+.card.k4-abandono p { margin: 0; font-size: 15.5px; line-height: 22px; color: var(--t1); }
+.card.k4-virada { display: flex; gap: 12px; align-items: flex-start; background: #F1ECFF; border-color: transparent; }

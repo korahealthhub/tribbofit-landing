@@ -163,7 +163,7 @@ function escolhas(step) {
 }
 
 const SHOT_STEPS = ['caneta_evento', 'caneta_evento_data', 'prova_social', 'caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_dia', 'caneta_dificuldade', 'caneta_solucao', 'gender', 'weight', 'caneta_inicio', 'caneta_peso_inicio',
-  'caneta_projecao', 'caneta_preocupacoes', 'caneta_preocupacoes_info', 'caneta_antes_depois', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'training_summary', 'food_summary',
+  'caneta_projecao', 'caneta_preocupacoes', 'caneta_preocupacoes_info', 'caneta_abandono', 'caneta_abandono_info', 'caneta_antes_depois', 'target_weight', 'building', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'training_summary', 'food_summary',
   'caneta_vitrine', 'building', 'plan_summary', 'price_reveal'];
 let ultimoPrint = null;
 const vistos = []; let preso = 0; let ultimo = null; let desdeMudou = Date.now(); let voltou = false, recarregou = false;
@@ -194,7 +194,7 @@ try {
     if (Date.now() - desdeMudou > 45000) { falha(`travou em ${step} (45 s sem mudar)`); break; }
     // Prints (so com SHOTS=<pasta>, para revisao): cada tela nova ou alterada do V4 na 1a vez que aparece.
     if (process.env.SHOTS && step !== ultimoPrint && SHOT_STEPS.includes(step)) {
-      ultimoPrint = step; await p.waitForTimeout(1100);
+      ultimoPrint = step; await p.waitForTimeout(step === 'building' ? 350 : 1100);
       const nome = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_${String(vistos.filter((x) => x !== step).length).padStart(2, '0')}_${step}`;
       await p.screenshot({ path: `${nome}.png` });
       // Resumo: o card da caneta, abaixo da dobra.
@@ -435,8 +435,9 @@ if (!cen.resumeAnswers) {
       // Anuncio: os blocos na ordem (caneta, transicao, plano, fechamento), o bloco mais dificil primeiro e o que os geradores usam.
       if (usa) {
         const P = res.passos_todos || [], ix = (id) => P.indexOf(id);
-        for (const t of ['caneta_dificuldade', 'caneta_solucao', 'gender', 'caneta_projecao', 'caneta_preocupacoes_info', 'caneta_antes_depois', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'caneta_vitrine'])
+        for (const t of ['caneta_dificuldade', 'caneta_solucao', 'gender', 'caneta_projecao', 'caneta_preocupacoes_info', 'caneta_abandono', 'caneta_abandono_info', 'caneta_antes_depois', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'caneta_vitrine'])
           if (ix(t) < 0) falha(`anuncio sem ${t}`);
+        if (!(ix('caneta_preocupacoes_info') < ix('caneta_abandono') && ix('caneta_abandono') < ix('caneta_abandono_info') && ix('caneta_abandono_info') < ix('caneta_antes_depois'))) falha('anuncio: telas 24 e 25 do Monjamy fora do lugar');
         if (!(ix('caneta_antes_depois') < ix('caneta_transicao') && ix('caneta_transicao') < ix('caneta_alem') && ix('caneta_alem') < ix('level') && ix('food_summary') < ix('caneta_vitrine'))) falha('anuncio: blocos fora de ordem');
         if (ans.mainDifficulty === 'food' ? !(ix('meals') < ix('level')) : !(ix('level') < ix('meals'))) falha(`anuncio: ordem treino/comida errada para ${ans.mainDifficulty}`);
         for (const t of ['level', 'equipment', 'days', 'duration', 'cardio', 'pain', 'focus', 'meals', 'diet', 'allergies', 'dislikes', 'budget', 'nutritionist', 'sleep']) if (ix(t) < 0) falha(`anuncio sem a pergunta ${t}`);

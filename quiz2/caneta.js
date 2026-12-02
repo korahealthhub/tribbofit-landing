@@ -154,7 +154,9 @@ window.TF = window.TF || {};
     projecao: {
       perder: 'Perder {kg} kg é totalmente possível', manter: 'O caminho está traçado',
       sub: 'E com o seu plano junto da caneta, você sabe o que fazer todo dia.',
-      previsao: 'Previsão: {meta} kg em {mes}, no ritmo que você escolheu.', semData: 'No ritmo que você escolheu, sem pressa e sem perder músculo.',
+      previsao: 'Previsão: {meta} kg em {mes}, no ritmo que você escolheu.',
+      // Curva do Monjamy (tela 23): hoje -> meta na data, com a frase das semanas.
+      ritmo: 'No ritmo de {r} kg por semana, a estimativa é chegar à meta em cerca de ', semanas: '{n} semanas', semData: 'No ritmo que você escolheu, sem pressa e sem perder músculo.',
       hoje: 'Hoje', meta: 'Meta',
       pontos: [['🏋️', 'Treino de força', 'Pra emagrecer sem perder músculo.'], ['🍗', 'Proteína todo dia', 'Uma meta pelo seu peso, no seu cardápio.']],
       nota: 'Estimativa a partir das suas respostas. O ritmo real varia de pessoa para pessoa e depende do acompanhamento médico.',
@@ -183,6 +185,22 @@ window.TF = window.TF || {};
       },
       soApp: ['side_effects', 'dose_errors'],
       rodape: 'O Tribbo não substitui o seu médico.',
+    },
+    // C7C e C7D (Monjamy 24 e 25, 02/12/2026): o que costuma acontecer depois das primeiras semanas e "Desta vez vai ser
+    // diferente", com a virada para o treino de forca e a proteina. Sem promessa de quilos nem de prazo.
+    abandono: {
+      title: 'Quando você tenta mudar a rotina, o que costuma acontecer depois das primeiras semanas?',
+      options: [{ value: 'motivation', label: 'Perco a motivação' }, { value: 'forget', label: 'Esqueço de registrar' },
+        { value: 'no_results', label: 'Não vejo resultado e desisto' }, { value: 'routine', label: 'A rotina atrapalha' }, { value: 'first_time', label: 'É minha primeira vez' }],
+      infoTitle: 'Desta vez vai ser diferente',
+      cartoes: {
+        motivation: 'Ver o progresso ajuda: o gráfico do peso junto com as doses mostra o quanto você já avançou, mesmo nas semanas em que a balança para.',
+        forget: 'Os lembretes de dose, água e refeições fazem o trabalho de lembrar por você.',
+        no_results: 'Com a caneta, o resultado aparece em semanas, não em dias. O app mostra a tendência do peso, não só o número de hoje.',
+        routine: 'Registrar uma refeição leva segundos: é só tirar uma foto do prato.',
+        first_time: 'Ótimo momento para começar com tudo organizado desde o primeiro dia.',
+      },
+      virada: 'E desta vez você não depende só da caneta: o Tribbo te dá o treino de força pronto e uma meta de proteína por dia, para emagrecer protegendo o músculo.',
     },
     // C8. Antes e depois (a tela "A diferenca de ter um plano" do v3, com o corpo pelo sexo), adaptada para a caneta.
     antesDepois: {
@@ -222,6 +240,8 @@ window.TF = window.TF || {};
     },
     // "Montando o plano" (v3.js): passos da caneta, como no Monjamy, sem tela nova.
     montando: {
+      // 1o passo, como o Monju (tela 21): "Configurando seu perfil" com o sexo e a idade.
+      perfil: 'Configurando seu perfil: {p}...', feminino: 'Feminino', masculino: 'Masculino', anos: '{n} anos',
       remedio: 'Personalizando para {r}{f}...', suaCaneta: 'a sua caneta',
       freq: { daily: ': aplicação diária', dailyComp: ': uso diário', weekly: ': aplicação semanal', biweekly: ': aplicação a cada duas semanas', monthly: ': aplicação mensal', custom: ': aplicação a cada {n} dias' },
       lembreteDia: 'Preparando lembretes: {dia}...', lembreteDiario: 'Preparando lembretes: todos os dias...',
@@ -268,6 +288,10 @@ window.TF = window.TF || {};
     continuar: 'Continuar',
   };
 
+  // Faixas do IMC no cartao do peso (Monjamy 15; OMS) e o cartao da meta (Monju 13, Monjamy 18).
+  const FAIXAS_IMC = [[18.5, 'Abaixo do peso', 'baixo'], [25, 'Peso normal', 'normal'], [30, 'Sobrepeso', 'sobre'], [35, 'Obesidade grau I', 'ob1'], [40, 'Obesidade grau II', 'ob2'], [Infinity, 'Obesidade grau III', 'ob3']];
+  const META = { title: 'Qual é a sua meta?', sub: 'Você poderá alterar depois, se quiser.', perder: 'para perder', ganhar: 'para ganhar', manter: 'Manter', manterSub: 'seu peso atual' };
+
   // ==== Regras ====
   const campanha = Q.get('utm_campaign') || '';
   // So o anuncio de caneta muda alguma coisa. Fora dele, o V4 e o v3 de hoje.
@@ -290,7 +314,7 @@ window.TF = window.TF || {};
   const CAMPOS = () => ({
     medicationCategories: [], glp1Status: null, glp1Medication: null, glp1DoseMg: null, glp1DoseChoice: null,
     glp1Frequency: null, glp1FrequencyDays: null, glp1Weekday: null, glp1Challenge: null, glp1StartDate: null, glp1StartWeightKg: null,
-    glp1Concerns: [], refCode: null, specialEvent: null, specialEventDate: null,
+    glp1Concerns: [], refCode: null, specialEvent: null, specialEventDate: null, routineDropoff: null,
   });
   const vazioV3 = TF.emptyAnswers;
   TF.emptyAnswers = () => ({ ...vazioV3(), ...CAMPOS() });
@@ -312,7 +336,8 @@ window.TF = window.TF || {};
       ...de('target_weight', 'corpo'), ...de('pace', 'corpo'),
       s('caneta_evento', 'C6E', 'corpo', null), s('caneta_evento_data', 'C6F', 'corpo', (x) => !x.specialEvent || x.specialEvent === 'none'),
       s('caneta_projecao', '12C', 'corpo', null), ...de('activity', 'corpo'),
-      s('caneta_preocupacoes', 'C7', 'corpo', null), s('caneta_preocupacoes_info', 'C7B', 'corpo', null), s('caneta_antes_depois', 'C8', 'corpo', null),
+      s('caneta_preocupacoes', 'C7', 'corpo', null), s('caneta_preocupacoes_info', 'C7B', 'corpo', null),
+      s('caneta_abandono', 'C7C', 'corpo', null), s('caneta_abandono_info', 'C7D', 'corpo', null), s('caneta_antes_depois', 'C8', 'corpo', null),
     ];
     // B. transicao, e C. o plano dela: "alem da caneta", o resolvido e as perguntas dos geradores (o mais dificil primeiro).
     const treino = [
@@ -351,7 +376,7 @@ window.TF = window.TF || {};
   TF.leadV4 = (a) => {
     if (!TF.usaCanetaV4(a)) {
       const out = { entryPath: 'sem_caneta', glp1Status: 'none', glp1Concerns: [], medicationCategories: [] };
-      for (const k of ['glp1Medication', 'glp1DoseMg', 'glp1DoseChoice', 'glp1Frequency', 'glp1FrequencyDays', 'glp1Weekday', 'glp1Challenge', 'glp1StartDate', 'glp1StartWeightKg', 'refCode', 'specialEvent', 'specialEventDate']) out[k] = null;
+      for (const k of ['glp1Medication', 'glp1DoseMg', 'glp1DoseChoice', 'glp1Frequency', 'glp1FrequencyDays', 'glp1Weekday', 'glp1Challenge', 'glp1StartDate', 'glp1StartWeightKg', 'refCode', 'specialEvent', 'specialEventDate', 'routineDropoff']) out[k] = null;
       return out;
     }
     const out = { entryPath: TF.ramoV4(), refCode: refAtual(a) };
@@ -368,10 +393,31 @@ window.TF = window.TF || {};
     const nome = r && r.value !== 'outro' && r.value !== 'manipulado' ? r.label : M.suaCaneta;
     const f = a.glp1Frequency === 'daily' && r && r.comprimido ? M.freq.dailyComp
       : a.glp1Frequency === 'custom' && a.glp1FrequencyDays ? M.freq.custom.replace('{n}', String(a.glp1FrequencyDays)) : (M.freq[a.glp1Frequency] || '');
-    const passos = [[M.remedio.replace('{r}', nome).replace('{f}', f), RECORTES.homeCaneta]]; // o card da caneta na Home do app
+    const passos = [];
+    if (TF.entradaCanetaV4()) {
+      const iso = TF.birthDateToISO && a.birthDate && a.birthDate.length === 10 ? TF.birthDateToISO(a.birthDate) : null;
+      const idade = iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? TF.ageOn(iso, new Date()) : null;
+      const sexo = a.gender === 'female' ? M.feminino : a.gender === 'male' ? M.masculino : null;
+      const p = [sexo, idade ? M.anos.replace('{n}', String(idade)) : null].filter(Boolean).join(', ');
+      if (p) passos.push([M.perfil.replace('{p}', p), I.inicio]);
+    }
+    passos.push([M.remedio.replace('{r}', nome).replace('{f}', f), RECORTES.homeCaneta]); // o card da caneta na Home do app
     if (CHAVES.telasApp && comDia(a) && a.glp1Weekday != null) passos.push([M.lembreteDia.replace('{dia}', `${a.glp1Weekday === 0 || a.glp1Weekday === 6 ? 'todo' : 'toda'} ${DIAS[a.glp1Weekday].toLowerCase()}`), I.inicio]); // todo domingo, toda quarta-feira
     else if (CHAVES.telasApp && a.glp1Frequency === 'daily') passos.push([M.lembreteDiario, I.inicio]);
     return passos;
+  };
+  // Tela do peso (app.js, Weight): a etiqueta da faixa do IMC, so no anuncio de caneta. null fora dele.
+  TF.faixaImcV4 = (b, h) => {
+    if (!TF.entradaCanetaV4() || b == null || !isFinite(b)) return null;
+    const [, rot, cls] = FAIXAS_IMC.find(([ate]) => b < ate);
+    return h('span', { class: `k4-imc-faixa k4-imc-${cls}` }, rot);
+  };
+  // Tela da meta (app.js, TargetWeight): titulo, subtitulo e o cartao "-X kg para perder", so no anuncio de caneta.
+  TF.metaV4 = () => (TF.entradaCanetaV4() ? META : null);
+  TF.cartaoMetaV4 = (atual, meta, h) => {
+    const d = Math.round((meta - atual) * 10) / 10;
+    const [kg, rot] = d < 0 ? [`−${TF.formatKg(-d)} kg`, META.perder] : d > 0 ? [`+${TF.formatKg(d)} kg`, META.ganhar] : [META.manter, META.manterSub];
+    return h('div', { class: 'card k4-meta' }, h('b', { class: d < 0 ? 'k4-meta-kg perde' : 'k4-meta-kg' }, kg), h('span', null, rot));
   };
   TF.refCaktoV4 = (a) => { if (!TF.usaCanetaV4(a)) return null; const c = refAtual(a); return c ? { param: CHAVES.refParamCakto, codigo: c } : null; };
   TF.V4 = { CHAVES, REMEDIOS, FREQS, FONTES, T4, VIDEOS, RECORTES };
@@ -616,19 +662,60 @@ window.TF = window.TF || {};
     }
 
     // 12C. Projecao: "Perder X kg e totalmente possivel", hoje e meta com a data, 2 pontos e a nota.
+    // 12C. Projecao: a curva do Monjamy (tela 23), do peso de hoje ate a meta na data, mais ingreme no comeco; a frase das
+    // semanas; o cartao do evento; os 2 pontos e a nota. Sem meta: so o titulo "O caminho esta tracado" e os pontos.
     function Projecao() {
       const a = ui.a();
       const X = T4.projecao;
       const kg = kgPerder(a);
-      const mes = a.targetDate ? new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(TF.fromIsoDate(a.targetDate)) : null;
-      const meta = a.targetWeightKg != null ? TF.formatKg(a.targetWeightKg) : null;
-      const linha = (rot, val, forte) => h('div', { class: `k4-proj-l${forte ? ' forte' : ''}` }, h('span', null, rot), h('b', null, val));
+      const temCurva = kg && a.targetDate && a.weightKg != null && a.targetWeightKg != null;
+      let curva = null, frase = null;
+      if (temCurva) {
+        const fim = TF.fromIsoDate(a.targetDate);
+        const semanas = Math.max(1, Math.round((fim.getTime() - Date.now()) / (7 * 864e5)));
+        const r = TF.formatKg(Math.round(((a.weightKg - a.targetWeightKg) / semanas) * 10) / 10);
+        const data = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).format(fim);
+        const W = 320, H = 170, x0 = 28, x1 = 292, y0 = 46, y1 = 128;
+        const d = `M${x0},${y0} C${x0 + 70},${y1 - 6} ${x1 - 120},${y1 - 2} ${x1},${y1}`;
+        curva = h('div', { class: 'card k4-curva', role: 'img', 'aria-label': `${TF.formatKg(a.weightKg)} kg hoje, ${TF.formatKg(a.targetWeightKg)} kg em ${data}` },
+          svg('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', 'aria-hidden': 'true' },
+            svg('defs', null, svg('linearGradient', { id: 'k4cg', x1: 0, y1: 0, x2: 0, y2: 1 }, svg('stop', { offset: '0%', 'stop-color': '#7C5CFF', 'stop-opacity': 0.28 }), svg('stop', { offset: '100%', 'stop-color': '#7C5CFF', 'stop-opacity': 0 }))),
+            svg('line', { x1: x0, y1: y1 + 14, x2: x1, y2: y1 + 14, stroke: '#E4E1EC', 'stroke-width': 1 }),
+            svg('path', { d: `${d} L${x1},${y1 + 14} L${x0},${y1 + 14} Z`, fill: 'url(#k4cg)' }),
+            svg('path', { class: 'k4-curva-linha', d, fill: 'none', stroke: '#5B34D6', 'stroke-width': 3.5, 'stroke-linecap': 'round' }),
+            svg('circle', { cx: x0, cy: y0, r: 6, fill: '#FFFFFF', stroke: '#5B34D6', 'stroke-width': 3 }),
+            svg('circle', { cx: x1, cy: y1, r: 7, fill: '#2FA36B', stroke: '#FFFFFF', 'stroke-width': 3 }),
+            svg('text', { x: x0 - 4, y: y0 - 16, class: 'k4-curva-kg' }, `${TF.formatKg(a.weightKg)} kg`),
+            svg('text', { x: x1 + 4, y: y1 - 18, class: 'k4-curva-kg meta', 'text-anchor': 'end' }, `${TF.formatKg(a.targetWeightKg)} kg`),
+            svg('text', { x: x0 - 4, y: H - 4, class: 'k4-curva-eixo' }, X.hoje),
+            svg('text', { x: x1 + 4, y: H - 4, class: 'k4-curva-eixo', 'text-anchor': 'end' }, data)));
+        frase = h('p', { class: 'k4-proj-txt' }, X.ritmo.replace('{r}', r), h('b', null, X.semanas.replace('{n}', String(semanas))), '.');
+      }
       paint({
-        body: [header(kg ? X.perder.replace('{kg}', kg) : X.manter, X.sub),
-          h('div', { class: 'card k4-proj' }, linha(X.hoje, `${TF.formatKg(a.weightKg ?? 0)} kg`), h('div', { class: 'k4-proj-seta', 'aria-hidden': 'true' }, '↓'),
-            linha(mes ? `${X.meta} · ${mes}` : X.meta, meta ? `${meta} kg` : '—', true),
-            h('p', { class: 'k4-proj-txt' }, mes && meta ? X.previsao.replace('{meta}', meta).replace('{mes}', mes) : X.semData)),
-          cartaoEvento(a), pontosEl(X.pontos), caption(X.nota, 'k4-rodape')],
+        body: [header(kg ? X.perder.replace('{kg}', kg) : X.manter, X.sub), curva, frase, cartaoEvento(a), pontosEl(X.pontos), caption(X.nota, 'k4-rodape')].filter(Boolean),
+        footer: continuar(),
+      });
+    }
+    // C7C. O que costuma acontecer depois das primeiras semanas (Monjamy 24): um toque e segue.
+    function Abandono() {
+      const a = ui.a();
+      const X = T4.abandono;
+      const draw = () => paint({
+        // Titulo longo: fora do balao do mascote (o balao corta em 3 linhas), como a prova social do v3.
+        body: [titulo(X.title), opts(X.options.map((o) => optionCard({ label: o.label, selected: a.routineDropoff === o.value,
+          onPress: () => { a.routineDropoff = o.value; draw(); autoNext(); } })))],
+      });
+      draw();
+    }
+    // C7D. "Desta vez vai ser diferente" (Monjamy 25): o cartao da resposta e a virada para o treino de forca e a proteina.
+    function AbandonoInfo() {
+      const a = ui.a();
+      const X = T4.abandono;
+      const txt = X.cartoes[a.routineDropoff] || X.cartoes.first_time;
+      paint({
+        body: [h('div', { class: 'k4-alvo', 'aria-hidden': 'true' }, '🎯'), titulo(X.infoTitle),
+          h('div', { class: 'card k4-abandono' }, h('p', null, txt)),
+          h('div', { class: 'card k4-abandono k4-virada' }, icon('barbell-outline', 22, '#5B34D6'), h('p', null, X.virada))],
         footer: continuar(),
       });
     }
@@ -767,7 +854,7 @@ window.TF = window.TF || {};
     return {
       caneta_momento: Momento, caneta_remedio: Remedio, caneta_dose: Dose, caneta_frequencia: Frequencia, caneta_dia: Dia,
       caneta_evento: Evento, caneta_evento_data: EventoData, caneta_dificuldade: DificuldadeTratamento, caneta_solucao: Solucao, caneta_inicio: Inicio, caneta_peso_inicio: PesoInicio,
-      caneta_projecao: Projecao, caneta_preocupacoes: Preocupacoes, caneta_preocupacoes_info: PreocupacoesInfo, caneta_antes_depois: AntesDepois,
+      caneta_projecao: Projecao, caneta_preocupacoes: Preocupacoes, caneta_preocupacoes_info: PreocupacoesInfo, caneta_abandono: Abandono, caneta_abandono_info: AbandonoInfo, caneta_antes_depois: AntesDepois,
       caneta_transicao: Transicao, caneta_alem: Alem, caneta_resolvido: Resolvido, caneta_vitrine: Vitrine,
     };
   };

@@ -1193,7 +1193,8 @@
       btn.disabled = !ok;
       if (ok && !mostraFaixa) { slot.replaceChildren(); return; }
       slot.replaceChildren(ok
-        ? bmiBanner('body-outline', [`${T.weight.bmiTitle} `, h('span', { class: 'hl' }, TF.formatBmi(b))], b, [T.bmiMessage[TF.bmiBand(b)]])
+        // V4, anuncio de caneta: a etiqueta da faixa (molde Monju x Monjamy) no lugar da frase.
+        ? bmiBanner('body-outline', [`${T.weight.bmiTitle} `, h('span', { class: 'hl' }, TF.formatBmi(b))], b, [(TF.faixaImcV4 && TF.faixaImcV4(b, h)) || T.bmiMessage[TF.bmiBand(b)]])
         : h('p', { class: 'error', 'aria-live': 'polite' }, T.weight.impossible));
     };
     drawSlot();
@@ -1243,6 +1244,7 @@
   }
   function TargetWeight() {
     const current = a.weightKg ?? defaultWeightKg(a.gender);
+    const metaV4 = V4 && TF.metaV4 ? TF.metaV4() : null; // V4, anuncio de caneta: titulo do molde e o cartao -X kg
     if (a.targetWeightKg == null) a.targetWeightKg = suggestedTarget(a.goal, current, a.heightCm);
     const slot = h('div');
     const btn = primary('Continuar', () => confirmThen(TF.bodyDataConfirmation({ targetWeight: a.targetWeightKg }), () => next({ ...paceFor(a.targetWeightKg) })));
@@ -1251,13 +1253,14 @@
       btn.disabled = !!problem;
       slot.replaceChildren(...[
         problem ? h('p', { class: 'error', 'aria-live': 'polite' }, problem)
+          : metaV4 ? h('div', { class: 'gap16' }, TF.cartaoMetaV4(current, a.targetWeightKg, h))
           : a.heightCm != null ? (() => { const b = targetBanner(current, a.targetWeightKg, a.heightCm); return b && h('div', { class: 'gap16' }, b); })() : null,
       ].filter(Boolean));
     };
     drawSlot();
     paint({
       fill: true,
-      body: [header(T.target.title), h('div', { class: 'middle' },
+      body: [metaV4 ? header(metaV4.title, metaV4.sub) : header(T.target.title), h('div', { class: 'middle' },
         ruler({ min: TF.MIN_WEIGHT_KG, max: TF.MAX_WEIGHT_KG, step: 0.1, majorEvery: 10, value: a.targetWeightKg, unit: 'kg', highlight: () => current, label: 'Meta de peso em quilos', onChange: (v) => { a.targetWeightKg = v; drawSlot(); } }),
         slot,
         a.goal === 'improve_health' && h('div', { class: 'gap12' }, textLink(T.target.keep, () => next({ targetWeightKg: null, pace: null, targetDate: null }))))],

@@ -48,6 +48,7 @@ Eventos do V4 saem com `quiz_variant: 'v4'` e o lead com `quizVersion: 'v4'`: n�
 | `entryPath` | `'sem_caneta'` ou `'caneta_anuncio'` | Calculado |
 | `specialEvent` | `none`, `wedding`, `trip`, `birthday`, `summer`, `other` | C6E |
 | `specialEventDate` | `'AAAA-MM-DD'`, só com data especial; senão `null` | C6F |
+| `routineDropoff` | `motivation`, `forget`, `no_results`, `routine`, `first_time`; ou `null` | C7C |
 | `refCode` | texto em maiúsculas (letras, números, `_` e `-`, até 40), ou `null` | `?ref=` ou o campo do preço |
 
 Regras para o app pré-preencher o controle da caneta:
@@ -67,6 +68,8 @@ const MEASURE_ENUMS: Record<string, readonly string[]> = {
   entryPath: ['sem_caneta', 'caneta_anuncio'],
   glp1Challenge: ['food', 'doses', 'progress', 'side_effects'],
   specialEvent: ['none', 'wedding', 'trip', 'birthday', 'summer', 'other'],
+  // 02/12/2026: telas 24 e 25 do Monjamy (o que costuma acontecer depois das primeiras semanas). Nao e dado de saude.
+  routineDropoff: ['motivation', 'forget', 'no_results', 'routine', 'first_time'],
   glp1Status: ['using', 'planning', 'none'],
   glp1Medication: ['mounjaro', 'ozempic', 'wegovy', 'rybelsus', 'trulicity', 'saxenda', 'victoza', 'olire', 'manipulado', 'outro'],
   glp1DoseChoice: ['lista', 'personalizada', 'nao_sei'],
@@ -94,6 +97,12 @@ Registro conferido pela ANVISA (gov.br) e pelas bulas dos fabricantes. O Bulári
 - Na lista: Mounjaro, Ozempic, Wegovy, Rybelsus, Trulicity, Saxenda, Victoza, Olire (EMS), Manipulado, Outro.
 - Fora: Zepbound (sem registro no Brasil; a tirzepatida da Lilly é vendida como Mounjaro); Retatrutida, TG e Lipoless (proibidos pela ANVISA, RE 214/2026 e RE 690/2026).
 - Também registradas e fora da lista do Monju (decidir se entram): Ozivy, Lirux, Povitztra, Extensior, Owozy, Seemasun, Zempneo, Semavy, Orsema, Loryvia, Moduclick, Conlira.
+- Marcas do Monjamy (conferido em 02/12/2026 por notícias, DOU e farmácias; a ANVISA bloqueia consulta automática). **Não entram agora: quem usa marca "Outro" até a versão do app que também as tenha** (decisão do Roberto, 02/12):
+  - Ozivy: semaglutida sintética, EMS. Registrada (RE 2.122/2026), para diabetes tipo 2. À venda desde 06/2026.
+  - Poviztra: semaglutida (a do Wegovy), Novo Nordisk, distribuída pela Eurofarma. Registrada, para obesidade. À venda desde 10/2025.
+  - Extensior: semaglutida (a do Ozempic), Novo Nordisk, distribuída pela Eurofarma. Registrada, para diabetes tipo 2. À venda desde 10/2025.
+  - Semavy: semaglutida, Hypera (Mantecorp). Registrada em 07/2026, para diabetes tipo 2. À venda; a ANVISA proibiu a propaganda ao público em 09/2026.
+  - **Tirzec: tirzepatida irregular (Paraguai), sem registro e PROIBIDA pela ANVISA (RE 641/2026). Nunca entra.**
 - Doses: a tabela do Monju. Não conferidas na bula: Ozempic 2 mg, Trulicity e Olire. A bula do Wegovy permite 7,2 mg em casos específicos (entra como "Dose personalizada").
 
 ## Fontes na tela
@@ -196,3 +205,15 @@ Sem as telas educativas ("Você sabia?"): o molde não tem.
 - ler os campos `glp1*` (inclusive `glp1Challenge` e `glp1Weekday`) e pré-preencher o controle da caneta;
 - o lembrete da aplicação no dia da semana marcado e o registro de sintomas com histórico para a consulta (a chave `telasApp` já está ligada);
 - vídeos curtos para a tela da solução de progresso (gráfico do peso) e de sintomas, em Kora/docs/caneta/videos/ (alimentação e doses já têm).
+
+## No dia de publicar o V4 (só com o OK do Roberto, depois da aprovação do app nas lojas)
+
+Nada disto foi feito. Cada item só com o OK do Roberto.
+
+1. **web-lead no PROD** (`_shared/webAnswers.ts`, `sanitizeWebAnswers`): passa a gravar os campos `glp1*`, `medicationCategories`, `specialEvent`, `specialEventDate`, `refCode`, `routineDropoff`, `quizVersion` e `entryPath` (proposta acima). Sem isso:
+   - o lead chega sem nada da caneta;
+   - o link de retomada abre o preço comum, porque o ramo da caneta vem do `entryPath`.
+2. **Link do e-mail de retomada** (lembretes): leva `quiz_v4=1` enquanto o V4 depender desse parâmetro. Sem isso, quem volta pelo e-mail cai no v3/control.
+3. **Robô antes do push:** `cd tests/e2e && npm run tudo`. Só segue se passar tudo.
+4. **Push da branch `v4-caneta` e deploy** do site (o push na `main` publica na hora).
+5. **Depois do deploy:** abrir o link do anúncio de caneta no celular (Instagram e Safari) até o preço, sem pagar.
