@@ -69,6 +69,14 @@ if (cen.net === '3g') await p.route(/127\.0\.0\.1/, async (r) => { const img = /
 if (cen.net === 'img6' || cen.fault === 'img6') await p.route(/\.(webp|png|jpe?g|gif|svg)(\?|$)/, async (r) => { await new Promise((ok) => setTimeout(ok, 6000)); r.continue().catch(() => {}); });
 if (cen.fault === 'noimg') await p.route(/\.(webp|png|jpe?g|gif|svg)(\?|$)/, (r) => r.abort());
 
+// Chave do V4 desligada (/js/funil.js, v4Caneta: false): o desfazer em 1 minuto.
+if (cen.v4Desligado) await p.addInitScript(() => {
+  let f; Object.defineProperty(window, 'TF_FUNIL', { configurable: true, get: () => f, set: (v) => { f = v; if (f) f.v4Caneta = false; } });
+});
+// O caneta.js so pode baixar no V4.
+const baixouCaneta = [];
+p.on('request', (r) => { if (/\/quiz2\/caneta\.(js|css)/.test(r.url())) baixouCaneta.push(r.url()); });
+
 // Falhas injetadas no navegador.
 await p.addInitScript((fault) => {
   if (fault === 'skew') {
@@ -100,9 +108,14 @@ const base = `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
 // V4 (ramo da caneta): ?quiz_v4=1. cen.entrada 'anuncio': campanha com "caneta". cen.ref: codigo de indicacao no link.
 const V4 = cen.variant === 'v4';
 const tipoV3 = cen.variant === 'v3' || V4; // telas do v3 (o V4 e o v3 com o ramo da caneta)
-const extraV4 = V4 ? `&quiz_v4=1${cen.ref ? `&ref=${cen.ref}` : ''}${cen.semApp ? '&v4_app=0' : ''}` : '';
-// V4: so o anuncio de caneta (campanha com "caneta") muda alguma coisa; o resto e o v3.
-const campanha = V4 && cen.entrada === 'anuncio' ? 'teste_caneta_qa' : 'teste_qa';
+// 02/12/2026 (no ar): o anuncio de caneta abre o V4 sozinho, sem ?quiz_v4=1 (o caminho real). O link do e-mail de quem veio
+// dele traz publico=caneta. ?quiz_v4=1 so nos casos fora do anuncio (teste do V4 sem caneta).
+const resumeCaneta = !!(cen.resumeAnswers && cen.resumeAnswers.entryPath === 'caneta_anuncio');
+const viaLink = V4 && (cen.entrada === 'anuncio' && !cen.resumeAnswers || resumeCaneta);
+const extraV4 = V4 ? `${viaLink ? (resumeCaneta ? '&publico=caneta' : '') : '&quiz_v4=1'}${cen.ref ? `&ref=${cen.ref}` : ''}${cen.semApp ? '&v4_app=0' : ''}` : '';
+// V4: so o anuncio de caneta (campanha com "caneta") muda alguma coisa; o resto e o v3. cen.campanha: forca a campanha
+// (a chave v4Caneta desligada com campanha de caneta tem de dar o funil de hoje).
+const campanha = cen.campanha || (V4 && cen.entrada === 'anuncio' ? 'teste_caneta_qa' : 'teste_qa');
 const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
   : `${base}?quiz_v3=${tipoV3 ? 1 : 0}&utm_source=teste&utm_campaign=${campanha}${extraV4}`;
 
@@ -375,7 +388,7 @@ if (V4) {
       zap: !!document.querySelector('#scroll .fx-zap'), fim: (document.querySelector('#scroll .k4-fundador a') || {}).href || '',
       acesso: /Seu acesso vai para/.test(document.querySelector('#scroll').innerText) }));
     if (q.campo) falha('preco da caneta: ainda tem o campo do codigo');
-    if (!!cen.ref !== q.selo) falha(`preco da caneta: selo da indicacao ${cen.ref ? 'faltando' : 'sem ?ref='}`);
+    if (q.selo) falha('preco da caneta: selo da indicacao na tela (saiu em 02/12)');
     if (q.zap) falha('preco da caneta: WhatsApp do fundador ainda embaixo do botao');
     if (!/wa\.me\/\d+/.test(q.fim)) falha('preco da caneta: sem o link do fundador no fim');
     if (!q.acesso) falha('preco da caneta: sumiu "Seu acesso vai para"');
@@ -386,6 +399,8 @@ if (V4) {
   if (fim && fim.pr.ramo !== ramoEsp) falha(`ramo no preco ${fim.pr.ramo} (esperado ${ramoEsp})`);
   if (cen.ref && !ofertas.some((u) => u.includes(`coupon=${cen.ref}`))) falha('codigo de indicacao nao foi para a Cakto');
 }
+if (!V4 && baixouCaneta.length) falha('fora do V4 baixou o caneta.js (o funil de hoje mudou)');
+if (V4 && !baixouCaneta.length) falha('V4 sem o caneta.js');
 const errados = views.filter((e) => esperadoVar && e.pr.quiz_variant !== esperadoVar).map((e) => `${e.pr.step_name}:${e.pr.quiz_variant}`);
 if (errados.length) falha(`quiz_variant errado: ${[...new Set(errados)].slice(0, 6).join(', ')}`);
 res.erros_evento = eventos.filter((e) => e.ev === 'web_quiz_step_error').map((e) => `${e.pr.step_name}:${e.pr.erro}`);

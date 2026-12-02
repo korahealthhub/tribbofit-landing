@@ -846,7 +846,9 @@ window.TF = window.TF || {};
       const aviso = h('p', { class: 'k4-aviso' }, X.aviso);
       // Codigo de indicacao (02/12/2026): sem campo na tela. Com ?ref= no link, o codigo vai sozinho para a Cakto (refCaktoV4)
       // e aparece um selo pequeno; sem ele, nada de cupom.
-      const ref = refDoLink ? h('p', { class: 'k4-ref-selo' }, icon('checkmark-circle', 16, ui.C.teal), X.refSelo) : null;
+      // 02/12/2026: sem selo na tela (o programa de indicacao fica para depois). O ?ref= segue para a Cakto como cupom
+    // (refCaktoV4), e a propria Cakto mostra o desconto no checkout, se houver.
+    const ref = null;
       return { titulo: tit, porque, ancora, ref, faq: X.faq, aviso, fontes: fontesEl('k4-fontes-preco'), recebe: X.recebe, fundador: X.fundador };
     };
 

@@ -25,6 +25,9 @@
     acessoStatus: SUPABASE[AMBIENTE] + '/functions/v1/web-access-status',
     // Link de volta (?retomar=): lê o lead pelo lead_id e a assinatura.
     leadResume: SUPABASE[AMBIENTE] + '/functions/v1/web-lead-resume',
+    // Quiz V4 (ramo da caneta, quiz2/caneta.js): true = quem vem do anuncio de caneta (utm_campaign com "caneta" ou
+    // publico=caneta) ve o V4 sozinho. false = ninguem ve (so com ?quiz_v4=1, para teste). Desfazer em 1 minuto: false.
+    v4Caneta: true,
     // Ida à Cakto (toque no botão de comprar): registra no lead, sem esperar a resposta.
     leadCheckout: SUPABASE[AMBIENTE] + '/functions/v1/web-lead-checkout',
     // "corrigir" da tela de preço: troca o e-mail do lead ainda não pago (mesmo callback assinado da Cakto).

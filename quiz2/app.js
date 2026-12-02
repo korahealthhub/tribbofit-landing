@@ -3357,6 +3357,8 @@
         const volta = new URLSearchParams(lead.curto ? { retomar: lead.curto } : { retomar: `${lead.id}.${sig}` });
         if (lead.curto && lead.cupomUrl) volta.set('cupom', lead.cupomUrl);
         for (const [k, val] of Object.entries(utmDoQuiz())) volta.set(k, val);
+        // V4: quem veio do anuncio de caneta volta da Cakto no mesmo ramo (publico=caneta liga o V4 no retomar.js).
+        if (V4 && TF.entradaCanetaV4 && TF.entradaCanetaV4()) volta.set('publico', 'caneta');
         history.replaceState(history.state, '', `${location.pathname}?${volta}`);
       } catch (e) { /* sem troca de endereco, segue normal */ }
     }

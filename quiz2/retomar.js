@@ -26,10 +26,15 @@
   // window.TF_VARIANTE: a versao desta abertura, lida pelo app.js.
   // Quiz V4 (01/12/2026, so em teste, nunca no sorteio): ?quiz_v4=1 abre o v3 com o ramo da caneta (quiz2/caneta.js).
   // Nao grava nada no aparelho e nao pede a flag quiz_v3: quem abre sem o parametro segue exatamente como antes.
-  var v4 = q.get('quiz_v4') === '1';
-  // 02/12/2026: o V4 so muda o caminho de quem vem do anuncio de caneta (utm_campaign com "caneta" ou publico=caneta), que
-  // abre direto na fase do tratamento: em vez da capa pronta do HTML, o "Carregando" ate o caneta.js chegar.
-  var v4Caneta = v4 && !q.has('retomar') && (/caneta/i.test(q.get('utm_campaign') || '') || q.get('publico') === 'caneta');
+  // 02/12/2026 (no ar): o V4 abre sozinho para quem vem do anuncio de caneta (utm_campaign com "caneta" ou publico=caneta),
+  // sem ?quiz_v4=1. Quem nao vem dele segue no funil de hoje (sorteio v3 x control), sem mudanca nenhuma.
+  // O link do e-mail de retomada de quem veio do anuncio de caneta traz publico=caneta (web-lead-reminder); a volta da Cakto
+  // traz a campanha. Desligar em 1 minuto: v4Caneta: false em /js/funil.js (so ?quiz_v4=1 continua abrindo, para teste).
+  var canetaNaUrl = /caneta/i.test(q.get('utm_campaign') || '') || q.get('publico') === 'caneta';
+  var v4 = q.get('quiz_v4') === '1' || (!!F && F.v4Caneta === true && canetaNaUrl);
+  // Quem vem do anuncio de caneta abre direto na fase do tratamento: em vez da capa pronta do HTML, o "Carregando" ate o
+  // caneta.js chegar.
+  var v4Caneta = v4 && !q.has('retomar') && canetaNaUrl;
   if (v4) { window.TF_V4 = true; window.TF_VARIANTE = 'v3'; if (!q.has('retomar') && !v4Caneta) document.documentElement.classList.add('tela1-b'); }
   if (v4Caneta) { document.documentElement.classList.remove('entrada-obj'); document.documentElement.classList.add('retomando'); }
   if (!v4) try {

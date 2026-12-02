@@ -32,6 +32,8 @@ function percursos() {
   // Retomada: link ?retomar= direto no preco.
   const lead = (v) => JSON.parse(fs.readFileSync(path.join(AQUI, 'fixtures', `retomada_${v}.json`), 'utf8'));
   for (const variant of ['v3', 'control']) for (const ua of ['ios_safari', 'and_chrome']) { C.push({ grupo: 'retomada', variant, ua, engine: eng(ua), perfil: 'P02', w: W[k % 4], net: 'normal', resumeAnswers: lead(variant) }); k++; }
+  // 02/12/2026: chave do V4 desligada (v4Caneta: false) com campanha de caneta: o funil de hoje, sem o caneta.js.
+  for (const variant of ['v3', 'control']) for (const ua of ['ios_ig', 'and_fb']) { C.push({ grupo: 'v4_desligado', variant, ua, engine: eng(ua), perfil: PF[k % 12], w: W[k % 4], net: 'normal', campanha: 'teste_caneta_qa', v4Desligado: true }); k++; }
   // V4 (?quiz_v4=1): o v3 com o ramo da caneta. Sem caneta, caneta descoberta na 40A (ja aplica e ainda nao comecou),
   // anuncio de caneta, chave da entrada desligada, codigo de indicacao, telas do app ligadas, voltar e recarregar.
   const V4 = [
