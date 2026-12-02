@@ -269,7 +269,11 @@ window.TF = window.TF || {};
   // ==== Regras ====
   const campanha = Q.get('utm_campaign') || '';
   // So o anuncio de caneta muda alguma coisa. Fora dele, o V4 e o v3 de hoje.
-  TF.entradaCanetaV4 = () => !Q.has('retomar') && (/caneta/i.test(campanha) || Q.get('publico') === 'caneta');
+  // Link de retomada (?retomar=, do e-mail): o ramo vem do proprio lead (entryPath, gravado no envio), porque o link nao
+  // traz a campanha. O app.js guarda as respostas devolvidas em TF.RESPOSTAS_RETOMADA. Precisa do web-lead gravando entryPath.
+  TF.entradaCanetaV4 = () => (Q.has('retomar')
+    ? !!(TF.RESPOSTAS_RETOMADA && TF.RESPOSTAS_RETOMADA.entryPath === 'caneta_anuncio')
+    : (/caneta/i.test(campanha) || Q.get('publico') === 'caneta'));
   TF.usaCanetaV4 = (a) => TF.entradaCanetaV4() || (!!a && Array.isArray(a.medicationCategories) && a.medicationCategories.includes('glp1'));
   TF.ramoV4 = () => (TF.entradaCanetaV4() ? 'caneta_anuncio' : 'sem_caneta');
   const jaAplica = (a) => TF.usaCanetaV4(a) && a.glp1Status === 'using';

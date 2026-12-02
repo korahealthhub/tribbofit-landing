@@ -51,6 +51,25 @@ function percursos() {
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P11', ua: 'and_chrome', w: 320, preoc: ['efeitos', 'esquecer', 'gastar'] },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'and_ig', w: 390, nav: 'recarregar' },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P04', ua: 'ios_ig', w: 360, nav: 'voltar' },
+    // 02/12/2026: nenhuma surpresa no ar. Navegador do Instagram e do Facebook, Safari e Chrome, internet lenta, botao
+    // voltar do celular, recarregar e reabrir o link, video e imagem que falham, cadastro com erro e pendurado.
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390, net: '3g', alem: 'me alimentar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P04', ua: 'and_fb', w: 360, net: '3greal', desafio: 'doses', alem: 'treinar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P08', ua: 'and_ig', w: 360, net: '3greal', desafio: 'alimenta', alem: 'me alimentar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P02', ua: 'ios_safari', w: 390, fault: 'novideo', desafio: 'progresso', alem: 'treinar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P05', ua: 'and_ig', w: 360, fault: 'novideo', desafio: 'efeitos', alem: 'me alimentar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P03', ua: 'and_chrome', w: 360, fault: 'noimg', desafio: 'efeitos' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P07', ua: 'ios_fb', w: 390, fault: 'leaderr' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'and_ig', w: 360, fault: 'leadslow' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P09', ua: 'and_chrome', w: 390, nav: 'voltarCelular' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P10', ua: 'ios_safari', w: 390, nav: 'voltarCelular' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P11', ua: 'and_fb', w: 360, nav: 'recarregarCaneta', alem: 'me alimentar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P12', ua: 'ios_fb', w: 320, nav: 'recarregarCaneta', alem: 'treinar' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390, nav: 'reabrir' },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P02', ua: 'and_ig', w: 360, nav: 'reabrir' },
+    // Link de retomada do e-mail: com o lead completo (preco da caneta) e com o lead sem a caneta (o web-lead de hoje).
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390, resumeAnswers: lead('v4') },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'and_fb', w: 360, resumeAnswers: lead('v4_sem_caneta') },
   ];
   for (const c of V4) C.push({ grupo: 'v4', variant: 'v4', engine: eng(c.ua), net: 'normal', ...c });
   return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.semApp ? ' sem-telas-app' : ''}${c.desafio ? ' desafio=' + c.desafio : ''}${c.alem ? ' alem=' + c.alem : ''}${c.evento ? ' evento=' + c.evento : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
@@ -66,9 +85,11 @@ function buildings() {
   }
   for (const u of ['ios_ig', 'ios_fb', 'ios_safari']) C.push({ MODE: 'nan', VAR: '1', UA: u, a: ['webkit', '390', 'fast', 'f_lose_gym'] });
   for (const u of ['and_chrome', 'and_ig', 'and_fb']) C.push({ MODE: 'nan', VAR: '1', UA: u, a: ['chromium', '360', 'fast', 'f_lose_gym'] });
+  // V4, anuncio de caneta (com o passo da caneta no "montando"): imagens lentas e as falhas da animacao.
+  for (const [e, u, w] of [['webkit', 'ios_ig', '390'], ['chromium', 'and_fb', '360']]) for (const m of ['normal', 'skew', 'stop', 'nan', 'montar']) C.push({ MODE: m, VAR: '1', V4: '1', UA: u, a: [e, w, 'slow', 'f_lose_gym'] });
   return C.map((c) => ({
-    rotulo: `building ${c.MODE} ${c.VAR === '1' ? 'v3' : 'control'} ${c.UA || ''} ${c.a.join(' ')}`,
-    args: ['building.mjs', ...c.a], env: { MODE: c.MODE, VAR: c.VAR, UA: c.UA || '' },
+    rotulo: `building ${c.MODE} ${c.V4 ? 'v4-caneta' : c.VAR === '1' ? 'v3' : 'control'} ${c.UA || ''} ${c.a.join(' ')}`,
+    args: ['building.mjs', ...c.a], env: { MODE: c.MODE, VAR: c.VAR, UA: c.UA || '', V4: c.V4 || '' },
     avalia: (j) => {
       const espera = { nan: 'tick', stop: 'limite', montar: 'montar' }[c.MODE];
       const max = c.MODE === 'stop' ? 13.5 : c.MODE === 'nan' ? 4 : 11;

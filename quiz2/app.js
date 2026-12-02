@@ -3598,6 +3598,8 @@
       for (const k of Object.keys(base)) if (d.answers[k] !== undefined && d.answers[k] !== null) base[k] = d.answers[k];
       if (d.answers.priceExpectationValue != null) base.priceGuess = d.answers.priceExpectationValue;
       a = base;
+      // V4: o ramo da caneta de quem volta pelo link do e-mail vem do lead (entryPath), lido pelo caneta.js.
+      TF.RESPOSTAS_RETOMADA = d.answers;
       if (d.plan === 'mensal' || d.plan === 'trimestral' || d.plan === 'anual') planoWeb = d.plan;
       // A assinatura do link do e-mail (resume) nao vale na /obrigado/: usa o handoff_token se o servidor mandar;
       // sem ele, o callback leva so o lead_id (a /obrigado/ entao avisa que o codigo chega por e-mail).

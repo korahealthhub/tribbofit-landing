@@ -1,6 +1,7 @@
 // QA ponta a ponta do /quiz2/ (control e v3), na previa local. PostHog, Supabase e Cakto presos no teste (nada sai).
 // Uso: node quiz.mjs '<json do cenario>'  -> imprime uma linha JSON com o resultado.
 import { chromium, webkit } from 'playwright';
+import fs from 'node:fs';
 
 const C = JSON.parse(process.argv[2] || '{}');
 const cen = {
@@ -50,9 +51,17 @@ await p.route(/posthog\.com/, (r) => { try { const j = JSON.parse(r.request().po
 await p.route(/supabase\.co/, (r) => {
   const u = r.request().url();
   if (/web-lead-resume/.test(u) && cen.resumeAnswers) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Carla Teste', email: 'carla.teste@exemplo.com', whatsapp: '11987654321', plan: 'anual', answers: cen.resumeAnswers, handoff_token: 'tok123' }) });
+  // Cadastro com erro (500 nas duas tentativas) ou pendurado (sem resposta): o quiz precisa seguir para o preco.
+  if (/web-lead$/.test(u) && ['leaderr', 'leadslow'].includes(cen.fault)) { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } }
+  if (/web-lead$/.test(u) && cen.fault === 'leaderr') return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server"}' });
+  if (/web-lead$/.test(u) && cen.fault === 'leadslow') return new Promise((ok) => setTimeout(ok, 30000)).then(() => r.fulfill({ status: 200, body: '{}' }).catch(() => {}));
   if (/web-lead$/.test(u)) { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lead_id: '11111111-2222-3333-4444-555555555555', handoff_token: 'tok123', resume_token: 'x.0123456789abcdef' }) }); }
   return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
 });
+// 3G de verdade (so no Chromium, pelo DevTools): 750 kb/s de descida, 250 kb/s de subida e 300 ms de latencia.
+if (cen.net === '3greal' && cen.engine === 'chromium') { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 750 * 1024 / 8, uploadThroughput: 250 * 1024 / 8 }); }
+// Video que nao carrega: a capa precisa ficar no lugar.
+if (cen.fault === 'novideo') await p.route(/\.mp4(\?|$)/, (r) => r.abort());
 // Cakto: 204 (o navegador nao sai da pagina) e o endereco fica anotado.
 await p.route(/cakto\.com\.br/, (r) => { ofertas.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
 // Rede: 3G (latencia em tudo e imagens mais lentas), imagens com 6 s, ou imagens que nao carregam.
@@ -158,6 +167,16 @@ const SHOT_STEPS = ['caneta_evento', 'caneta_evento_data', 'prova_social', 'cane
   'caneta_vitrine', 'building', 'plan_summary', 'price_reveal'];
 let ultimoPrint = null;
 const vistos = []; let preso = 0; let ultimo = null; let desdeMudou = Date.now(); let voltou = false, recarregou = false;
+const feitos = new Set(); // navegacao extra do V4 (uma vez por tela)
+const midiaVista = new Set();
+// Midia do celular (video do app ou capa): 'video' (tocando ou com dados), 'capa' (imagem carregada), 'carregando' ou 'vazio'.
+const midia = () => p.evaluate(() => {
+  const cel = document.querySelector('#scroll .k4-cel'); if (!cel) return 'sem-celular';
+  const v = cel.querySelector('video'); const i = cel.querySelector('img');
+  if (v) return v.readyState >= 2 ? 'video' : v.error ? 'video-erro' : 'carregando';
+  if (i) return i.complete && i.naturalWidth > 0 ? 'capa' : 'vazio';
+  return 'vazio';
+});
 const LIMITE_TELA = 15000;
 try {
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -181,6 +200,34 @@ try {
       // Resumo: o card da caneta, abaixo da dobra.
       if (step === 'plan_summary') { const c = await p.$('.k4-resumo-caneta'); if (c) { await c.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_caneta.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); } }
       if (step === 'caneta_remedio' || step === 'caneta_preocupacoes_info') { await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_fim.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+    }
+    // V4: o video do app (solucao e resolvido) toca ou fica a capa; nunca o celular vazio.
+    if (V4 && ['caneta_solucao', 'caneta_resolvido'].includes(step) && !midiaVista.has(step)) {
+      midiaVista.add(step);
+      let m = await midia();
+      for (let k = 0; k < 16 && (m === 'carregando' || m === 'video-erro'); k++) { await p.waitForTimeout(500); m = await midia(); }
+      res.midia = { ...(res.midia || {}), [step]: m };
+      if (m !== 'sem-celular') {
+        if (cen.fault === 'novideo' && m !== 'capa') falha(`${step}: video falhou e a capa nao ficou (${m})`);
+        if (cen.fault !== 'novideo' && cen.fault !== 'noimg' && !['video', 'capa'].includes(m)) falha(`${step}: video nao carregou (${m})`);
+      }
+    }
+    // V4: voltar com o botao do celular (historico do navegador), recarregar e abrir o link de novo, no bloco da caneta.
+    if (V4 && cen.nav === 'voltarCelular' && step === 'caneta_dose' && !feitos.has('voltar')) {
+      feitos.add('voltar'); await p.goBack().catch(() => {}); await p.waitForTimeout(1200);
+      if (!/\/quiz2\//.test(p.url())) falha(`botao voltar saiu do quiz (${p.url()})`);
+      else if (atual() !== 'caneta_remedio') falha(`botao voltar em caneta_dose foi para ${atual()}`);
+      continue;
+    }
+    if (V4 && cen.nav === 'recarregarCaneta' && ['caneta_dose', 'caneta_preocupacoes_info', 'caneta_resolvido'].includes(step) && !feitos.has(step)) {
+      feitos.add(step); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+      if (atual() !== step) falha(`recarregar em ${step} voltou para ${atual()}`);
+      continue;
+    }
+    if (V4 && cen.nav === 'reabrir' && step === 'caneta_projecao' && !feitos.has('reabrir')) {
+      feitos.add('reabrir'); await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+      res.reabriu_em = atual();
+      continue;
     }
     if (step === 'price_reveal') {
       await p.waitForTimeout(1500);
@@ -318,7 +365,9 @@ if (V4) {
   const prop = eventos.flatMap((e) => Object.keys(e.pr)).filter((k) => /glp1|caneta_momento|remedio|dose/i.test(k));
   if (prop.length) falha('propriedade da caneta no PostHog: ' + [...new Set(prop)].join(','));
   const fim = eventos.filter((e) => e.ev === 'web_quiz_price_revealed').pop();
-  const ramoEsp = cen.entrada === 'anuncio' ? 'caneta_anuncio' : 'sem_caneta';
+  // Retomada: o ramo vem do lead (entryPath); sem ele (web-lead de hoje), o preco comum.
+  const ramoEsp = cen.resumeAnswers ? (cen.resumeAnswers.entryPath === 'caneta_anuncio' ? 'caneta_anuncio' : 'sem_caneta') : cen.entrada === 'anuncio' ? 'caneta_anuncio' : 'sem_caneta';
+  if (cen.resumeAnswers && res.chegou_preco && (ramoEsp === 'caneta_anuncio') !== !!(await p.$('.k4-tit-preco').catch(() => null))) falha(`retomada: titulo da caneta no preco ${ramoEsp === 'caneta_anuncio' ? 'faltando' : 'sobrando'}`);
   if (fim && fim.pr.ramo !== ramoEsp) falha(`ramo no preco ${fim.pr.ramo} (esperado ${ramoEsp})`);
   if (cen.ref && !ofertas.some((u) => u.includes(`coupon=${cen.ref}`))) falha('codigo de indicacao nao foi para a Cakto');
 }
@@ -396,12 +445,13 @@ if (!cen.resumeAnswers) {
 }
 
 // Console: sem erro (menos as imagens barradas de proposito).
-const erros = consoleErros.filter((x) => !(cen.fault === 'noimg' && /Failed to load resource|ERR_FAILED|cancel/i.test(x)) && !/net::ERR_ABORTED/.test(x));
+const erros = consoleErros.filter((x) => !(['noimg', 'novideo', 'leaderr', 'leadslow'].includes(cen.fault) && /Failed to load resource|ERR_FAILED|cancel|abort|500/i.test(x)) && !/net::ERR_ABORTED/.test(x));
 const forcados = erros.filter((x) => /falha forcada/.test(x));
 if (erros.length - forcados.length) falha('console: ' + [...new Set(erros.filter((x) => !/falha forcada/.test(x)))].slice(0, 3).join(' | '));
 res.falhas_forcadas = forcados.length;
 res.tempo_s = Math.round((Date.now() - t0) / 1000);
 res.ok = res.falhas.length === 0;
 if (!cen.explore) delete res.passos;
+if (process.env.DUMP_LEAD && leadCorpo) fs.writeFileSync(process.env.DUMP_LEAD, JSON.stringify(leadCorpo, null, 1));
 console.log(JSON.stringify(res));
 await br.close();
