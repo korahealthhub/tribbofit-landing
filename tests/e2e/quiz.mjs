@@ -91,7 +91,7 @@ const base = `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
 // V4 (ramo da caneta): ?quiz_v4=1. cen.entrada 'anuncio': campanha com "caneta". cen.ref: codigo de indicacao no link.
 const V4 = cen.variant === 'v4';
 const tipoV3 = cen.variant === 'v3' || V4; // telas do v3 (o V4 e o v3 com o ramo da caneta)
-const extraV4 = V4 ? `&quiz_v4=1${cen.ref ? `&ref=${cen.ref}` : ''}${cen.app ? '&v4_app=1' : ''}${cen.entradaOff ? '&v4_entrada=0' : ''}` : '';
+const extraV4 = V4 ? `&quiz_v4=1${cen.ref ? `&ref=${cen.ref}` : ''}${cen.app ? '&v4_app=1' : ''}${cen.entradaOff ? '&v4_entrada=0' : ''}${cen.longo ? '&v4_curto=0' : ''}` : '';
 // entradaOff: campanha de caneta com a chave da entrada desligada (a caneta so aparece na 40A).
 const campanha = V4 && (cen.entrada === 'anuncio' || cen.entradaOff) ? 'teste_caneta_qa' : 'teste_qa';
 const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
@@ -142,14 +142,17 @@ function escolhas(step) {
     case 'supplements': return V4 ? [cen.caneta && cen.caneta !== 'nao' ? /caneta para emagrecer/i : /^nenhum/i] : [];
     case 'caneta_momento': return [cen.caneta === 'vai' ? /ainda n[aã]o comecei/i : /j[aá] estou aplicando/i];
     case 'caneta_remedio': return [cen.remedio ? new RegExp(cen.remedio, 'i') : /mounjaro/i];
-    case 'caneta_dose': return [cen.dose === 'naosei' ? /ainda n[aã]o sei/i : cen.dose === 'pers' ? /dose personalizada/i : /^5 mg|^0,5 mg|^7 mg|^1,2 mg|^1,5 mg/i];
+    // Manipulado e Outro nao tem doses na lista: sem dose da lista, "Ainda nao sei".
+    case 'caneta_dose': return cen.dose === 'naosei' ? [/ainda n[aã]o sei/i] : cen.dose === 'pers' ? [/dose personalizada/i] : [/^5 mg|^0,5 mg|^7 mg|^1,2 mg|^1,5 mg/i, /ainda n[aã]o sei/i];
     case 'caneta_frequencia': return cen.freqOutro ? [/^outro$/i] : [];
     case 'main_difficulty': return cen.dificuldade ? [new RegExp(cen.dificuldade, 'i')] : [];
+    case 'caneta_preocupacoes': return (cen.preoc || ['massa magra', 'recuperar o peso']).map((x) => new RegExp(x, 'i'));
     default: return [];
   }
 }
 
-const SHOT_STEPS = ['supplements', 'caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_inicio', 'caneta_peso_inicio', 'caneta_explica', 'main_difficulty', 'espelho_dificuldade', 'rota', 'plan_summary', 'price_reveal'];
+const SHOT_STEPS = ['supplements', 'caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_dia', 'caneta_inicio', 'caneta_peso_inicio', 'caneta_preocupacoes', 'caneta_preocupacoes_info',
+  'caneta_projecao', 'caneta_vitrine', 'weight', 'main_difficulty', 'espelho_dificuldade', 'rota', 'building', 'plan_summary', 'price_reveal'];
 let ultimoPrint = null;
 const vistos = []; let preso = 0; let ultimo = null; let desdeMudou = Date.now(); let voltou = false, recarregou = false;
 const LIMITE_TELA = 15000;
@@ -347,7 +350,16 @@ if (!cen.resumeAnswers) {
       if (!usa && telasCaneta.length) falha(`sem caneta viu ${telasCaneta.join(',')}`);
       if (usa && !telasCaneta.includes('caneta_remedio')) falha('quem usa caneta nao viu o ramo');
       if (cen.entrada === 'anuncio' && (res.passos_todos || [])[1] !== 'caneta_momento') falha(`anuncio: 2a tela ${(res.passos_todos || [])[1]} (esperado caneta_momento)`);
-      if (cen.entrada === 'anuncio' && telasCaneta.includes('caneta_explica')) falha('anuncio viu a explicativa da caneta');
+      if (usa && !telasCaneta.includes('caneta_preocupacoes')) falha('quem usa caneta nao viu as preocupacoes');
+      if (usa && !(ans.glp1Concerns || []).length) falha('lead sem glp1Concerns');
+      const semanal = ans.glp1Frequency === 'weekly' || ans.glp1Frequency === 'biweekly';
+      if (usa && semanal && !(Number.isInteger(ans.glp1Weekday) && ans.glp1Weekday >= 0 && ans.glp1Weekday <= 6)) falha(`glp1Weekday ${ans.glp1Weekday}`);
+      if (usa && !semanal && ans.glp1Weekday != null) falha(`glp1Weekday sem frequencia semanal: ${ans.glp1Weekday}`);
+      // Anuncio no caminho curto (molde do Monju e do Monjamy): ate 33 telas, com a projecao e a vitrine.
+      if (cen.entrada === 'anuncio' && !cen.longo) {
+        if (res.telas_ate_preco > 33) falha(`caminho curto com ${res.telas_ate_preco} telas (max 33)`);
+        for (const t of ['caneta_projecao', 'caneta_vitrine']) if (!(res.passos_todos || []).includes(t)) falha(`caminho curto sem ${t}`);
+      }
       if (cen.caneta === 'vai' && (telasCaneta.includes('caneta_inicio') || telasCaneta.includes('caneta_peso_inicio'))) falha('quem nao comecou viu data ou peso do inicio');
     }
     if ('metaShape' in ans) falha('lead com metaShape');

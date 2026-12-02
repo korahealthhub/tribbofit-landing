@@ -539,6 +539,8 @@ window.TF = window.TF || {};
     const temData = TF.hasWeightChange(a) && a.targetWeightKg != null && !!a.targetDate;
     const imgTreino = a.gender === 'male' ? I.treinoHomem : I.treino; // homem: sem o print de "Gluteos e pernas"
     const etapas = [
+      // Quiz V4 (so com ?quiz_v4=1, quiz2/caneta.js): o remedio e os lembretes de quem usa caneta. Fora do V4, nada entra aqui.
+      ...(TF.montandoCanetaV4 ? TF.montandoCanetaV4(a, I) : []),
       [treinoAuto ? M.treino : M.treinoProprio, imgTreino],
       ...(lesao ? [[M.adapta.replace('{x}', lesao), imgTreino]] : []),
       [comidaAuto ? M.cardapio : M.metas, comidaAuto ? I.cardapio : I.nutricao],

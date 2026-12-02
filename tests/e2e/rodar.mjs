@@ -1,5 +1,5 @@
 // Roda o robo de teste do /quiz2/ e diz se pode fazer o push.
-//   node rodar.mjs             -> os 64 percursos ponta a ponta (quiz.mjs): os 48 de v3 e control e os 16 do V4
+//   node rodar.mjs             -> os 66 percursos ponta a ponta (quiz.mjs): os 48 de v3 e control e os 18 do V4
 //   node rodar.mjs --building  -> as 48 checagens da tela "montando o plano" (building.mjs)
 //   node rodar.mjs --tudo      -> os dois (o que rodar antes de todo push no quiz)
 // Sobe a previa local sozinho (servidor.mjs). Sai com codigo 1 se qualquer percurso falhar.
@@ -44,9 +44,11 @@ function percursos() {
     { caneta: 'vai', entrada: 'anuncio', perfil: 'P12', ua: 'ios_fb', w: 414, remedio: 'olire', app: true, dificuldade: 'lembrar da aplica' },
     { caneta: 'ja', entradaOff: true, perfil: 'P03', ua: 'and_ig', w: 390 }, { caneta: 'ja', perfil: 'P02', ua: 'and_chrome', w: 390, ref: 'AFIL10', app: true },
     { caneta: 'ja', perfil: 'P04', ua: 'ios_ig', w: 360, nav: 'voltar' }, { caneta: 'ja', entrada: 'anuncio', perfil: 'P06', ua: 'and_ig', w: 390, nav: 'recarregar' },
+    { caneta: 'ja', entrada: 'anuncio', longo: true, perfil: 'P08', ua: 'ios_safari', w: 390 },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P11', ua: 'and_chrome', w: 320, app: true, preoc: ['efeitos', 'esquecer', 'gastar'] },
   ];
   for (const c of V4) C.push({ grupo: 'v4', variant: 'v4', engine: eng(c.ua), net: 'normal', ...c });
-  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.entradaOff ? ' entrada-desligada' : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.app ? ' telas-app' : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
+  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.entradaOff ? ' entrada-desligada' : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.app ? ' telas-app' : ''}${c.longo ? ' caminho-longo' : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
 }
 
 // ---- As 48 checagens da building ----

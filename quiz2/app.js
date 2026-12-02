@@ -1180,7 +1180,7 @@
   }
   function Weight() {
     // v3: sem a faixa do IMC ate a pessoa mexer na regua (ou se ja tinha respondido).
-    let mostraFaixa = !V3() || a.weightKg != null;
+    let mostraFaixa = !V3() || a.weightKg != null || (V4 && TF.usaCanetaV4 && TF.usaCanetaV4(a)); // V4: IMC ao vivo para quem usa caneta
     if (a.weightKg == null) a.weightKg = V3() ? pesoTipico() : defaultWeightKg(a.gender);
     const slot = h('div', { class: 'gap16' });
     const btn = primary('Continuar', () => { if (imcPossivel(a.weightKg, a.heightCm)) confirmThen(TF.bodyDataConfirmation({ weight: a.weightKg }), () => next()); });
@@ -3107,7 +3107,9 @@
     atualiza();
 
     const linhas = feitoPraVoce(m, precoOferta, porDia, min);
-    const faq = h('div', { class: 'fx-card fx-faq' }, X.faq.map(([q, r], i) => {
+    // V4 (caneta.js), so quem usa caneta: titulo, beneficios, ancora, FAQ, codigo de indicacao, fontes e aviso.
+    const precoV4 = V4 && TF.precoV4 ? TF.precoV4(a) : null;
+    const faq = h('div', { class: 'fx-card fx-faq' }, ((precoV4 && precoV4.faq) || X.faq).map(([q, r], i) => {
       const resp = h('p', { class: 'fx-faq-r', id: `faq-${i}` }, r);
       const sinal = h('span', { 'aria-hidden': 'true' }, i === 0 ? '−' : '+');
       resp.hidden = i !== 0;
@@ -3134,11 +3136,10 @@
       h('div', { class: `photos fx-caso-fotos${caso.julia ? ' fotos-altas' : ''}` }, h('img', { src: caso.antes, alt: 'antes', loading: 'lazy', decoding: 'async' }), h('i'), h('img', { src: caso.depois, alt: 'depois', loading: 'lazy', decoding: 'async' })),
       caption(FV.casoNota, 'fx-caso-nota'));
     const sete = FV && seteDiasV3(false);
-    const precoV4 = V4 && TF.precoV4 ? TF.precoV4(a) : null; // V4 (caneta.js): caneta, ancora, codigo de indicacao e fontes
     paint({
       body: [
         h('div', { class: 'fx-topo-preco' },
-          h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
+          h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, precoV4 && precoV4.titulo ? precoV4.titulo : V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
           previsaoLinha),
         escolhaTopo,
         precoV4 && precoV4.ancora, precoV4 && precoV4.ref,
@@ -3158,7 +3159,7 @@
         h('div', { class: 'fx-card fx-garantia' }, h('span', { class: 'fx-garantia-emo', 'aria-hidden': 'true' }, X.guarantee.emoji),
           h('div', null, h('b', null, X.guarantee.title), h('span', null, X.guarantee.txt))),
         faq,
-        precoV4 && precoV4.fontes,
+        precoV4 && precoV4.fontes, precoV4 && precoV4.aviso,
         h('div', { class: 'fx-fim' }, escolhaFim),
       ],
       footer: [],

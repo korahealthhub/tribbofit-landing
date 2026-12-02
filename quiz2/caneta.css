@@ -57,3 +57,25 @@
 .k4-ref-linha { display: flex; gap: 8px; align-items: center; }
 .k4-ref-input { flex: 1; min-width: 0; text-transform: uppercase; }
 .k4-ref-btn { padding: 0 16px; height: 48px; border-radius: 14px; border: 0; background: var(--t1); color: #FFFFFF; font-weight: 700; font-size: 15px; }
+
+/* C7B: um cartao por preocupacao marcada. */
+.k4-cartoes { display: flex; flex-direction: column; gap: 10px; }
+.k4-cartao { padding: 14px; }
+.k4-cartao-tit { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.k4-cartao-tit b { font-size: 15px; line-height: 20px; color: var(--t1); }
+.k4-cartao p { margin: 0; font-size: 14px; line-height: 20px; color: var(--t2); }
+
+/* 12C. Projecao do caminho curto. */
+.k4-proj { margin-top: 8px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.k4-proj-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; color: var(--t2); }
+.k4-proj-l b { font-size: 22px; color: var(--t1); white-space: nowrap; }
+.k4-proj-l.forte b { color: var(--teal); font-size: 26px; }
+.k4-proj-seta { font-size: 18px; color: var(--t2); padding-left: 4px; }
+.k4-proj-txt { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--t1); }
+
+/* Preco de quem usa caneta: beneficios e aviso fixo. */
+.k4-benef-l { display: flex; gap: 10px; align-items: flex-start; }
+.k4-benef-l div { display: flex; flex-direction: column; gap: 2px; }
+.k4-benef-l b { font-size: 15px; line-height: 20px; }
+.k4-benef-l span { font-size: 14px; line-height: 19px; color: var(--t2); }
+.k4-aviso { margin: 12px 4px 0; font-size: 13px; line-height: 18px; color: var(--t2); text-align: center; }
