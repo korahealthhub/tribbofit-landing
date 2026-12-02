@@ -123,7 +123,7 @@ window.TF = window.TF || {};
     montando: {
       remedio: 'Personalizando para {r}{f}...', suaCaneta: 'a sua caneta',
       freq: { daily: ': aplicação diária', dailyComp: ': uso diário', weekly: ': aplicação semanal', biweekly: ': aplicação a cada duas semanas', monthly: ': aplicação mensal', custom: ': aplicação a cada {n} dias' },
-      lembreteDia: 'Preparando lembretes: toda {dia}...', lembreteDiario: 'Preparando lembretes: todos os dias...',
+      lembreteDia: 'Preparando lembretes: {dia}...', lembreteDiario: 'Preparando lembretes: todos os dias...',
     },
     // Explicativas da dificuldade (no lugar do espelho 4B do v3), uma por resposta da 4A.
     explica: {
@@ -296,7 +296,7 @@ window.TF = window.TF || {};
     const f = a.glp1Frequency === 'daily' && r && r.comprimido ? M.freq.dailyComp
       : a.glp1Frequency === 'custom' && a.glp1FrequencyDays ? M.freq.custom.replace('{n}', String(a.glp1FrequencyDays)) : (M.freq[a.glp1Frequency] || '');
     const passos = [[M.remedio.replace('{r}', nome).replace('{f}', f), I.inicio]];
-    if (CHAVES.telasApp && comDia(a) && a.glp1Weekday != null) passos.push([M.lembreteDia.replace('{dia}', DIAS[a.glp1Weekday].toLowerCase()), I.inicio]);
+    if (CHAVES.telasApp && comDia(a) && a.glp1Weekday != null) passos.push([M.lembreteDia.replace('{dia}', `${a.glp1Weekday === 0 || a.glp1Weekday === 6 ? 'todo' : 'toda'} ${DIAS[a.glp1Weekday].toLowerCase()}`), I.inicio]); // todo domingo, toda quarta-feira
     else if (CHAVES.telasApp && a.glp1Frequency === 'daily') passos.push([M.lembreteDiario, I.inicio]);
     return passos;
   };

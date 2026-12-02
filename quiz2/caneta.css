@@ -79,3 +79,10 @@
 .k4-benef-l b { font-size: 15px; line-height: 20px; }
 .k4-benef-l span { font-size: 14px; line-height: 19px; color: var(--t2); }
 .k4-aviso { margin: 12px 4px 0; font-size: 13px; line-height: 18px; color: var(--t2); text-align: center; }
+
+/* Titulo do preco de quem usa caneta (mais longo): em telas de 320 px, menor, para o botao de compra caber sem rolar. */
+/* A linha "Previsao" sai nessas telas: a pessoa ja viu a previsao na projecao (12C). */
+@media (max-width: 339px) {
+  .fx-topo-preco .fx-h1.fx-h1-curto.k4-tit-preco { font-size: 18px; line-height: 22px; }
+  .fx-topo-preco:has(.k4-tit-preco) .fx-prev-linha { display: none; }
+}

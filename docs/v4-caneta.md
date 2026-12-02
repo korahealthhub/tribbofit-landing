@@ -10,7 +10,8 @@ Aprovado por Roberto Rosa em 01/12/2026 (proposta: https://claude.ai/artifact/3T
 - Chaves (quiz2/caneta.js, `CHAVES`), com parâmetro de teste:
   - `entradaAnuncio`: ligada. `&v4_entrada=0` desliga (a caneta só aparece na tela de medicamentos).
   - `telasApp`: desligada. `&v4_app=1` liga as telas que dependem do app (lembrete da aplicação, efeitos colaterais).
-  - `ancora`: desligada. `&v4_ancora=1` liga "Uma fração do que você já investe no tratamento".
+  - `ancora`: ligada para quem usa caneta (02/12/2026). `&v4_ancora=0` desliga, para o teste A/B.
+  - `caminhoCurto`: ligada. O anúncio de caneta segue o molde do Monju e do Monjamy (31 telas). `&v4_curto=0` volta ao caminho longo (o v3 inteiro com o ramo).
 
 Eventos do V4 saem com `quiz_variant: 'v4'` e o lead com `quizVersion: 'v4'`: não entram na leitura v3 x control.
 
@@ -38,6 +39,8 @@ Eventos do V4 saem com `quiz_variant: 'v4'` e o lead com `quizVersion: 'v4'`: n�
 | `glp1DoseMg` | número em mg (ex.: `2.5`, `0.75`), ou `null` com "Ainda não sei" | C3 |
 | `glp1Frequency` | `daily`, `weekly`, `biweekly`, `monthly`, `custom`, `unknown`; ou `null` | C4 |
 | `glp1FrequencyDays` | inteiro de 1 a 90, só com `custom`; senão `null` | C4 |
+| `glp1Weekday` | inteiro de 0 (domingo) a 6 (sábado), só com `weekly` ou `biweekly`; senão `null` | C4D |
+| `glp1Concerns` | lista de `lean_mass` (perder massa magra), `regain` (recuperar o peso), `side_effects`, `dose_errors`, `cost` (gastar sem resultado); vazia sem caneta | C7 |
 | `glp1StartDate` | `'AAAA-MM-DD'`, só quem já aplica; `null` com "Não lembro a data" ou se ainda não começou | C5 |
 | `glp1StartWeightKg` | número (kg, 1 casa), só quem já aplica; senão `null` | C6 |
 | `mainDifficulty` | os 4 de hoje (`training`, `food`, `both`, `consistency`) e mais `side_effects` e `dose_routine` (só anúncio de caneta, com a chave `telasApp`) | 4A |
@@ -64,6 +67,8 @@ const MEASURE_ENUMS: Record<string, readonly string[]> = {
   glp1DoseChoice: ['lista', 'personalizada', 'nao_sei'],
   glp1Frequency: ['daily', 'weekly', 'biweekly', 'monthly', 'custom', 'unknown'],
 };
+// Junto das LISTS: glp1Concerns: ['lean_mass', 'regain', 'side_effects', 'dose_errors', 'cost'].
+// Junto dos INTEGER_SETS: glp1Weekday: [0, 1, 2, 3, 4, 5, 6].
 // Junto das LISTS: medicationCategories: ['medication', 'supplement', 'glp1'].
 // Junto dos NUMBERS: glp1DoseMg: [0.01, 100], glp1FrequencyDays: [1, 90], glp1StartWeightKg: [30, 300].
 // Junto dos TEXTS: glp1StartDate: 10 (conferir o formato AAAA-MM-DD), refCode: 40 (conferir /^[A-Z0-9_-]{1,40}$/).
@@ -94,3 +99,47 @@ Registro conferido pela ANVISA (gov.br) e pelas bulas dos fabricantes. O Bulári
 4. Mozaffarian e colegas, American Journal of Clinical Nutrition 2025 (posicionamento de 4 sociedades sobre nutrição com GLP-1, inclui treino de força para preservar músculo): https://pubmed.ncbi.nlm.nih.gov/40450457/
 
 Título, autores, revista e ano conferidos pela API oficial do PubMed. As páginas do PubMed e o Bulário bloqueiam robô: clicar em cada link no navegador antes de ir ao ar.
+
+## Caminho curto do anúncio de caneta (02/12/2026)
+
+Molde comum do Monju e do Monjamy, com as perguntas que a ficha de treino e o cardápio precisam. 31 telas para quem já aplica com frequência semanal; 29 para quem ainda não começou; 30 com frequência diária.
+
+1. Capa (sexo)
+2. Fase do tratamento (C1)
+3. Remédio (C2)
+4. Dose (C3)
+5. Frequência (C4)
+6. Dia da semana (C4D, só semanal ou a cada duas semanas)
+7. Maior dificuldade (4A)
+8. Tela da solução (4B)
+9. Data de nascimento
+10. Altura
+11. Peso, com o IMC ao vivo
+12. Início do tratamento (C5, só quem já aplica)
+13. Peso do início (C6, só quem já aplica)
+14. Meta de peso
+15. Ritmo
+16. Projeção "Perder {X} kg é totalmente possível" (12C)
+17. Nível de atividade
+18. Nível e tempo de treino
+19. Onde treina
+20. Exercícios com o peso do corpo
+21. Dias de treino
+22. Dor, lesão ou condição de saúde
+23. Dieta
+24. Alergias
+25. Preocupações (C7)
+26. "Preocupações válidas, e o que fazer" (C7B)
+27. Vitrine "Vamos te ajudar a chegar lá" (C8)
+28. Montando o plano, com o remédio e o dia do lembrete
+29. Contato
+30. Resumo
+31. Preço
+
+**Fica com padrão no lead (a pessoa ajusta no app):** objetivo `lose_weight`; `workoutDuration` 45; `doesCardio` 'no'; `muscleFocus` ['none']; `planSetupChoice` 'ai'; `mealCount` 4; `foodDislikes` ['none']; `foodBudget` 'moderate'; `mealSetupChoice` 'auto'; `hasNutritionist` false; `supplementsUsage` 'medications'; sono no padrão de 8 h. Não perguntados e vazios: nome (vem do contato), meta de shape, o que atrapalha, já tentou, motivação, como conheceu, alimentos que não come, cardio, foco, quanto sabe de calorias, compromisso.
+
+**O que o app precisa para o caminho curto:**
+- aceitar o lead sem `triedBefore`, `mainMotivation`, `mainObstacle`, `calorieKnowledge` e `commitmentSignedAt` (ficam vazios);
+- deixar a pessoa ajustar no app o que foi para o padrão: duração do treino, cardio, foco, refeições por dia, alimentos que não come, orçamento;
+- ler os campos `glp1*` e pré-preencher o controle da caneta (remédio, dose, frequência, dia da semana, início e peso do início);
+- as funções que destravam a chave `telasApp`: lembrete da aplicação no dia certo (com o dia da semana) e o registro de sintomas com histórico para a consulta.

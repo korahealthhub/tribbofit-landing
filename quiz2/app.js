@@ -3139,7 +3139,7 @@
     paint({
       body: [
         h('div', { class: 'fx-topo-preco' },
-          h('h1', { class: 'fx-h1 fx-h1-curto', tabindex: '-1' }, precoV4 && precoV4.titulo ? precoV4.titulo : V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
+          h('h1', { class: `fx-h1 fx-h1-curto${precoV4 && precoV4.titulo ? ' k4-tit-preco' : ''}`, tabindex: '-1' }, precoV4 && precoV4.titulo ? precoV4.titulo : V3() ? comNome(TF.V3.tituloPreco[a.goal] || TF.V3.tituloPreco.improve_health, m.nome) : X2.titulo),
           previsaoLinha),
         escolhaTopo,
         precoV4 && precoV4.ancora, precoV4 && precoV4.ref,
