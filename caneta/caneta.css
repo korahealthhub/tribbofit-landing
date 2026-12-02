@@ -1,0 +1,172 @@
+/* Pagina de vendas da caneta (/caneta/?site=1, 02/12/2026). Usa o /plano/plano.css (fundo branco e creme alternando,
+   como a /plano/). Roxo so na capa (o degrade da previa og.jpg) e no bloco final. As telas escuras do app ficam no claro.
+   Cartoes no estilo do app: cantos arredondados, sombra suave, icones em circulos coloridos. */
+.pag-caneta {
+  --amarelo: #D7F205; --roxo-a: #3A2A6B; --roxo-b: #17121F; --roxo-c: #0E0B14; --texto-claro: #CFC8E0;
+  --sombra2: 0 1px 2px rgba(14,26,29,.04), 0 10px 30px rgba(14,26,29,.07);
+}
+.pag-caneta section { padding-block: 80px; }
+.pag-caneta h2 { font-size: 34px; }
+.pag-caneta .cab { margin-bottom: 36px; }
+
+/* Circulos coloridos (emoji e icones) e fundos pastel */
+.c-roxo { background: #EFE8FE; color: #6A35E8; } .c-amarelo { background: #F4FAC2; color: #6B7A00; }
+.c-verde { background: #DDF5E8; color: #1F8A55; } .c-azul { background: #E1EEFF; color: #2A66D9; }
+.c-laranja { background: #FFE9D6; color: #C8620F; }
+.m-roxo { background: #EFE8FE; } .m-azul { background: #E6F0FF; } .m-laranja { background: #FFEEDF; } .m-verde { background: #E2F5EA; }
+
+/* Capa roxa */
+.s-roxo { background: radial-gradient(120% 90% at 85% 10%, var(--roxo-a) 0%, var(--roxo-b) 58%, var(--roxo-c) 100%); color: #fff; }
+.pag-caneta .hero { padding-block: 40px 56px; }
+.sobretitulo { font-size: 15px; font-weight: 700; color: #C9B6FF; margin-bottom: 12px; }
+.pag-caneta .hero h1 { color: #fff; }
+.pag-caneta .hero h1 em { color: var(--amarelo); }
+.pag-caneta .hero .sub { color: var(--texto-claro); margin-top: 16px; }
+.pag-caneta .hero .cta { margin-top: 26px; }
+.pag-caneta .hero .btn { --lima: var(--amarelo); }
+.pag-caneta .hero .lojas { margin-top: 18px; }
+.pag-caneta .hero a:focus-visible { outline-color: #fff; }
+
+/* Selo 4,9 com louros (mesmo desenho da tela de preco do quiz) */
+.nota { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 18px; }
+.louro { flex: none; color: #D9AE45; }
+.louro.dir { transform: scaleX(-1); }
+.nota-meio { display: flex; flex-direction: column; align-items: center; color: var(--texto); }
+.nota-est { display: flex; gap: 1px; color: #F2B526; }
+.nota-meio b { font-size: 28px; line-height: 1; font-weight: 700; letter-spacing: -.02em; margin-top: 3px; }
+.nota-meio span { font-size: 11.5px; line-height: 1.2; margin-top: 3px; color: var(--cinza); }
+.hero .nota-meio { color: #fff; }
+.hero .nota-meio span { color: var(--texto-claro); }
+#depoimentos .nota { margin-top: 32px; }
+
+/* Celular da capa com o Tribu e o balao */
+.hero-fone { position: relative; width: 72%; max-width: 280px; margin: 40px auto 0; }
+.hero .moldura { box-shadow: inset 0 0 0 .55cqw #3B4448, inset 0 0 0 .9cqw #161B1E, 0 30px 60px -12px rgba(0,0,0,.6); }
+.tribu-capa { position: relative; z-index: 3; margin: -34px -20% 0; display: flex; justify-content: center; align-items: flex-end; gap: 2px; pointer-events: none; }
+.tribu-capa img { width: 86px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+.tribu-capa .balao { order: 2; margin: 0 0 40px; max-width: 190px; background: #fff; color: #17121F; font-size: 14px; line-height: 1.3; font-weight: 700; padding: 10px 13px; border-radius: 16px 16px 16px 4px; box-shadow: 0 10px 24px rgba(0,0,0,.4); text-align: left; }
+.tela.r916 { aspect-ratio: 9 / 16; }
+
+/* Dores: 5 cartoes com emoji grande num circulo colorido */
+.dores { display: grid; gap: 12px; max-width: 980px; margin: 0 auto; }
+.dor { display: flex; gap: 16px; align-items: flex-start; background: var(--branco); border: 1px solid var(--linha); border-radius: 22px; padding: 20px 18px; box-shadow: var(--sombra2); }
+.circ { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; line-height: 1; }
+.dor h3 { font-size: 18.5px; font-weight: 700; letter-spacing: -.01em; }
+.dor p { color: var(--cinza); font-size: 15.5px; line-height: 1.45; margin-top: 4px; }
+.fecho { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 32px auto 0; max-width: 520px; text-wrap: balance; }
+.nota-medico { text-align: center; font-size: 13.5px; color: var(--cinza2); margin-top: 20px; }
+
+/* Passos */
+.pag-caneta .passos .card { background: var(--branco); border-color: transparent; box-shadow: var(--sombra2); border-radius: 22px; }
+.pag-caneta .passo::before { background: #6A35E8; }
+
+/* Recursos: cartao branco com o texto e uma area pastel com o celular grande */
+.feats { display: grid; gap: 22px; max-width: 1080px; margin: 0 auto; }
+.feat { background: var(--branco); border: 1px solid var(--linha); border-radius: 28px; box-shadow: var(--sombra2); overflow: hidden; display: grid; }
+.feat-txt { padding: 24px 22px 22px; }
+.rotulo { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--cinza); margin-bottom: 12px; }
+.ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.ic svg { width: 19px; height: 19px; }
+.feat h3 { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.feat-txt > p:not(.rotulo) { color: var(--cinza); font-size: 16.5px; margin-top: 10px; }
+.feat-midia { position: relative; margin: 0 12px 12px; border-radius: 22px; padding: 30px 0 0; overflow: hidden; display: flex; justify-content: center; }
+.feat-midia .fone { width: 74%; max-width: 290px; margin-bottom: -22%; }
+.feat .moldura, .controle .moldura { box-shadow: inset 0 0 0 .55cqw #3B4448, inset 0 0 0 .9cqw #161B1E, 0 20px 40px -12px rgba(7,22,27,.35); }
+.feat.destaque { border: 2px solid #CDB8FF; }
+.selo-dif { display: inline-block; font-size: 13px; font-weight: 700; color: #fff; background: #6A35E8; border-radius: 100px; padding: 5px 13px; margin-bottom: 12px; }
+.pag-caneta .checks svg { color: #6A35E8; }
+
+/* Avisos (notificacoes) sobre o celular do lembrete */
+.avisos { position: absolute; z-index: 3; left: 6%; right: 6%; top: 24%; display: grid; gap: 8px; }
+.notif { display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 18px; padding: 11px 12px; text-align: left; box-shadow: 0 10px 26px rgba(14,26,29,.18); }
+.notif img { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+.notif div { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.notif b { font-size: 13.5px; color: var(--texto); display: flex; justify-content: space-between; gap: 6px; }
+.notif small { font-weight: 400; color: var(--cinza2); font-size: 12px; }
+.notif span { font-size: 14px; color: #33403F; line-height: 1.35; margin-top: 1px; }
+.apliquei { font-style: normal; align-self: flex-start; margin-top: 8px; font-size: 13.5px; font-weight: 700; color: #17121F; background: var(--amarelo); border-radius: 100px; padding: 6px 16px; }
+
+/* Sua caneta sob controle */
+.controle-grade { display: grid; gap: 28px; max-width: 980px; margin: 0 auto; align-items: center; }
+.controle-fone .fone { width: 72%; max-width: 300px; }
+.itens-controle { display: grid; gap: 10px; }
+.itens-controle button { width: 100%; display: flex; gap: 14px; align-items: center; text-align: left; font: inherit; color: inherit; background: var(--branco); border: 1.5px solid transparent; border-radius: 20px; padding: 14px 16px; box-shadow: var(--sombra2); cursor: pointer; transition: border-color .2s, transform .2s; }
+.itens-controle .ic { width: 44px; height: 44px; }
+.itens-controle .ic svg { width: 22px; height: 22px; }
+.itens-controle b { display: block; font-size: 16.5px; line-height: 1.25; }
+.itens-controle small { display: block; font-size: 14px; color: var(--cinza); line-height: 1.4; margin-top: 2px; }
+.itens-controle li.on button { border-color: #6A35E8; }
+
+/* Comparativo: cartoes com o boneco de antes e depois (tela 22 do quiz) */
+.compara { display: grid; gap: 14px; max-width: 900px; margin: 0 auto; }
+.compara .col { border-radius: 26px; padding: 22px 20px 24px; background: var(--branco); box-shadow: var(--sombra2); display: grid; grid-template-columns: 96px 1fr; gap: 4px 16px; align-items: start; }
+.compara .col img { grid-row: span 2; width: 96px; height: auto; border-radius: 16px; }
+.compara .so { background: #FBF6F4; border: 1px solid var(--linha); }
+.compara .com { border: 2px solid #6A35E8; box-shadow: 0 16px 36px rgba(106,53,232,.14); }
+.compara h3 { font-size: 20px; font-weight: 700; align-self: end; }
+.compara .com h3 { color: #6A35E8; }
+.compara ul { display: grid; gap: 10px; margin-top: 8px; }
+.compara li { display: flex; gap: 10px; align-items: flex-start; font-size: 15.5px; line-height: 1.4; }
+.compara svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.compara .so li { color: var(--cinza); }
+
+/* Depoimentos: antes e depois e 4 depoimentos */
+.casos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 760px; margin: 0 auto; }
+.caso { margin: 0; background: var(--branco); border-radius: 22px; padding: 8px 8px 12px; box-shadow: var(--sombra2); }
+.fotos { display: flex; border-radius: 16px; overflow: hidden; }
+.fotos img { flex: 1; min-width: 0; width: 50%; aspect-ratio: 3 / 4; object-fit: cover; }
+.fotos i { flex: none; width: 2px; background: #fff; }
+.caso figcaption { font-size: 14.5px; color: var(--cinza); margin: 10px 6px 0; }
+.caso figcaption b { color: var(--texto); }
+.casos-nota { margin: 12px 0 28px; }
+.pag-caneta .depo { background: var(--branco); border-color: transparent; box-shadow: var(--sombra2); border-radius: 22px; }
+
+/* Funciona com */
+.principios, .marcas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 760px; margin: 0 auto; }
+.principios li { font-size: 17px; font-weight: 700; background: #EFE8FE; color: #4A1BB0; border-radius: 100px; padding: 10px 20px; }
+.marcas { margin-top: 16px; gap: 8px; }
+.marcas li { font-size: 15px; font-weight: 700; color: var(--texto); background: var(--branco); border: 1px solid var(--linha); border-radius: 100px; padding: 7px 15px; }
+.nota-marcas { text-align: center; font-size: 12.5px; color: var(--cinza2); margin: 18px auto 0; max-width: 520px; }
+
+/* Perguntas no creme */
+.pag-caneta #perguntas details { background: var(--branco); border-color: transparent; box-shadow: var(--sombra2); }
+
+/* Chamada final roxa com o Tribu comemorando */
+.pag-caneta .final { padding-block: 56px 72px; }
+.pag-caneta .card-final { background: radial-gradient(120% 90% at 85% 10%, var(--roxo-a) 0%, var(--roxo-b) 70%, var(--roxo-c) 100%); box-shadow: 0 24px 50px rgba(23,18,31,.25); }
+.pag-caneta .card-final .sub { color: var(--texto-claro); }
+.pag-caneta .card-final .btn { background: var(--amarelo); color: #17121F; }
+.tribu-final { width: 112px; height: auto; margin: -8px auto 14px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+
+/* As imagens pequenas dentro do celular nao seguem a regra de tela cheia (.tela img) do plano.css */
+.tela .notif img { position: static; inset: auto; }
+
+@media (min-width: 640px) {
+  .dores { grid-template-columns: 1fr 1fr; }
+  .compara { grid-template-columns: 1fr 1fr; }
+  .compara .col { grid-template-columns: 1fr; text-align: left; }
+  .compara .col img { grid-row: auto; width: 140px; margin: 0 auto 8px; }
+  .casos { gap: 16px; }
+}
+@media (min-width: 960px) {
+  .pag-caneta section { padding-block: 104px; }
+  .pag-caneta h2 { font-size: 46px; }
+  .pag-caneta .hero { padding-block: 56px 96px; }
+  .pag-caneta .hero h1 { font-size: 60px; }
+  .nota { justify-content: flex-start; }
+  #depoimentos .nota { justify-content: center; }
+  .hero-fone { margin: 0 auto; }
+  .dores { grid-template-columns: repeat(3, 1fr); }
+  .feats { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .feat-txt { padding: 32px 32px 24px; }
+  .feat h3 { font-size: 30px; }
+  .controle-grade { grid-template-columns: 1fr 1fr; gap: 56px; }
+  .depos { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 380px) {
+  .pag-caneta .hero h1 { font-size: 36px; }
+  .pag-caneta h2 { font-size: 30px; }
+  .tribu-capa img { width: 74px; }
+  .tribu-capa .balao { max-width: 160px; font-size: 13px; }
+  .feat h3 { font-size: 24px; }
+}

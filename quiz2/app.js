@@ -46,7 +46,10 @@
   // Logo e "Voltar ao site" levam a /plano/ com site=1, que desliga o redirecionamento do anuncio (sem volta infinita).
   const PARAMS_SITE = new URLSearchParams(URL_PARAMS); PARAMS_SITE.delete('retomar'); PARAMS_SITE.delete('cupom'); PARAMS_SITE.delete('entrada');
   PARAMS_SITE.set('site', '1'); // sempre, inclusive no link ?retomar= (a /plano/ sem site=1 redireciona para o quiz)
-  const SITE = T.exit.home + (PARAMS_SITE.toString() ? `?${PARAMS_SITE}` : '');
+  // Quiz da caneta (V4, 02/12/2026): o logo e o "Voltar ao site" levam a pagina da caneta (/caneta/?site=1), com os mesmos
+  // parametros (utm, demo, ref). No funil geral nada muda (/plano/).
+  const CANETA_SITE = !!window.TF_V4 && (/caneta/i.test(URL_PARAMS.get('utm_campaign') || '') || URL_PARAMS.get('publico') === 'caneta');
+  const SITE = (CANETA_SITE ? '/caneta/' : T.exit.home) + (PARAMS_SITE.toString() ? `?${PARAMS_SITE}` : '');
 
   let a = TF.emptyAnswers();
   let current = PRIMEIRA;

@@ -3,24 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- tribbofit.com.br/caneta/ (02/12/2026): so a previa do link (Open Graph e Twitter Card) e o caminho para o quiz da caneta
-     (/caneta/ir.js, com toda a query e publico=caneta). Sem medicao e sem pixel aqui. Fora do Google: noindex. -->
+<!-- tribbofit.com.br/caneta/ (02/12/2026).
+     Sem site=1: vai direto ao quiz da caneta (/caneta/ir.js, com toda a query e publico=caneta), como o anuncio.
+     Com site=1: pagina de vendas da caneta (logo e "Voltar ao site" do quiz da caneta). Mesma estrutura da /plano/.
+     /js/funil.js primeiro: com ?demo=1 nada sai (PostHog, pixel). Fora do Google: noindex. Sem nome de remedio na pagina. -->
+<script src="/js/funil.js"></script>
+<script src="/js/medida.js"></script>
 <script src="/caneta/ir.js"></script>
-<title>Tribbo Fit: treino e dieta para quem usa caneta emagrecedora</title>
-<meta name="description" content="Responda o quiz e receba seu plano de treino e cardápio para usar junto com a caneta, com lembrete da aplicação no app.">
+<title>Tribbo Fit: emagreça melhor com a caneta, sem perder músculo</title>
+<meta name="description" content="Controle da sua caneta emagrecedora e um plano de treino e dieta feito para você, num app só.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="googlebot" content="noindex, nofollow">
 <meta name="theme-color" content="#F8F5F4">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://jllkcglzajmzqywyuswq.supabase.co https://www.facebook.com; font-src 'self'; media-src 'self'; connect-src https://www.facebook.com https://connect.facebook.net https://us.i.posthog.com; manifest-src 'self'; form-action 'none'; base-uri 'none'">
 <link rel="canonical" href="https://tribbofit.com.br/caneta/">
 <link rel="icon" href="/plano/assets/icones/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/plano/assets/icones/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="/plano/assets/icones/apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tribbo Fit">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:url" content="https://tribbofit.com.br/caneta/">
-<meta property="og:title" content="Tribbo Fit: treino e dieta para quem usa caneta emagrecedora">
-<meta property="og:description" content="Responda o quiz e receba seu plano de treino e cardápio para usar junto com a caneta, com lembrete da aplicação no app.">
+<meta property="og:title" content="Tribbo Fit: emagreça melhor com a caneta, sem perder músculo">
+<meta property="og:description" content="Controle da sua caneta emagrecedora e um plano de treino e dieta feito para você, num app só.">
 <meta property="og:image" content="https://tribbofit.com.br/caneta/og.jpg">
 <meta property="og:image:secure_url" content="https://tribbofit.com.br/caneta/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -28,12 +33,313 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Telas do app Tribbo Fit: o card da caneta com a próxima aplicação e o treino do dia">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Tribbo Fit: treino e dieta para quem usa caneta emagrecedora">
-<meta name="twitter:description" content="Responda o quiz e receba seu plano de treino e cardápio para usar junto com a caneta, com lembrete da aplicação no app.">
+<meta name="twitter:title" content="Tribbo Fit: emagreça melhor com a caneta, sem perder músculo">
+<meta name="twitter:description" content="Controle da sua caneta emagrecedora e um plano de treino e dieta feito para você, num app só.">
 <meta name="twitter:image" content="https://tribbofit.com.br/caneta/og.jpg">
 <meta name="twitter:image:alt" content="Telas do app Tribbo Fit: o card da caneta com a próxima aplicação e o treino do dia">
+<link rel="preload" href="/quiz/assets/fontes/inter-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/quiz/assets/fontes/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/plano/plano.css">
+<link rel="stylesheet" href="/caneta/caneta.css">
+<script src="/caneta/site.js" defer></script>
+<script src="/consent.js" data-trackers="meta" data-estilo="plano" defer></script>
 </head>
-<body style="margin:0;font-family:system-ui,-apple-system,sans-serif;background:#F8F5F4;color:#111;">
-<p style="margin:40vh 24px 0;text-align:center;font-size:16px;">Abrindo o quiz… <a href="/quiz2/?publico=caneta" style="color:#5B34D6;">Toque aqui se não abrir.</a></p>
+<body class="pag-caneta">
+
+<!-- Menu fixo -->
+<header class="menu">
+  <div class="wrap">
+    <div class="caixa">
+      <a class="marca" href="#" aria-label="Tribbo Fit, voltar ao topo"><img src="/plano/assets/icone.webp" alt="" width="34" height="34"><b>Tribbo Fit</b></a>
+      <nav aria-label="Seções da página">
+        <a href="#desafios">Desafios</a>
+        <a href="#controle">Controle da caneta</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#depoimentos">Depoimentos</a>
+        <a href="#perguntas">Dúvidas</a>
+      </nav>
+      <div class="lojas">
+        <a href="https://apps.apple.com/br/app/id6769632514" rel="noopener" target="_blank"><img src="/plano/assets/app-store.svg" alt="Baixar na App Store" width="108" height="36"></a>
+        <a href="https://play.google.com/store/apps/details?id=com.usekoraapp.health" rel="noopener" target="_blank"><img src="/plano/assets/google-play.webp" alt="Disponível no Google Play" width="121" height="36"></a>
+      </div>
+      <a class="btn btn-mini" href="/quiz2/?publico=caneta" data-quiz>Criar meu plano <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <button type="button" class="abre-menu" id="abre-menu" aria-expanded="false" aria-controls="menu-lista" aria-label="Abrir menu"><svg class="tres" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="menu-lista" id="menu-lista" hidden>
+      <a class="item" href="#desafios">Desafios</a>
+      <a class="item" href="#como-funciona">Como funciona</a>
+      <a class="item" href="#recursos">Recursos</a>
+      <a class="item" href="#depoimentos">Depoimentos</a>
+      <a class="item" href="#perguntas">Dúvidas</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- 1. Capa (roxo, como a og.jpg). Sem nome de marca aqui. -->
+<section class="hero s-roxo">
+  <div class="wrap">
+    <div class="hero-txt">
+      <p class="sobretitulo">O app para quem usa caneta emagrecedora</p>
+      <h1><em>Emagreça melhor</em> com a caneta, sem perder músculo</h1>
+      <p class="sub">Controle da sua caneta emagrecedora e um plano de treino e dieta feito para você, num app só.</p>
+      <div class="cta">
+        <a class="btn" id="cta-topo" href="/quiz2/?publico=caneta" data-quiz>Criar meu plano <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="lojas">
+        <a href="https://apps.apple.com/br/app/id6769632514" rel="noopener" target="_blank"><img src="/plano/assets/app-store.svg" alt="Baixar na App Store" width="138" height="46"></a>
+        <a href="https://play.google.com/store/apps/details?id=com.usekoraapp.health" rel="noopener" target="_blank"><img src="/plano/assets/google-play.webp" alt="Disponível no Google Play" width="155" height="46"></a>
+      </div>
+      <div class="nota" role="img" aria-label="Nota 4,9 de 5 na App Store e no Google Play"><svg class="louro esq" width="30" height="60" viewBox="-1 -2 34 68" fill="currentColor" aria-hidden="true"><path d="M28.7 61.7A24 29 0 0 1 19.3 8.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-194.0) scale(1.28)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-114.0) scale(1.09)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-170.6) scale(1.21)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-90.6) scale(1.03)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-150.2) scale(1.14)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-70.2) scale(0.97)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-131.7) scale(1.07)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-51.7) scale(0.91)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-113.2) scale(1.00)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-33.2) scale(0.85)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-93.3) scale(0.93)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-13.3) scale(0.79)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(19.3 8.4) rotate(-37.1) scale(0.75)"/></svg><div class="nota-meio" aria-hidden="true"><div class="nota-est"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg></div><b>4,9</b><span>App Store e Google Play</span></div><svg class="louro dir" width="30" height="60" viewBox="-1 -2 34 68" fill="currentColor" aria-hidden="true"><path d="M28.7 61.7A24 29 0 0 1 19.3 8.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-194.0) scale(1.28)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-114.0) scale(1.09)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-170.6) scale(1.21)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-90.6) scale(1.03)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-150.2) scale(1.14)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-70.2) scale(0.97)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-131.7) scale(1.07)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-51.7) scale(0.91)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-113.2) scale(1.00)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-33.2) scale(0.85)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-93.3) scale(0.93)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-13.3) scale(0.79)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(19.3 8.4) rotate(-37.1) scale(0.75)"/></svg></div>
+    </div>
+    <div class="hero-fone">
+      <div class="fone"><div class="moldura"><div class="tela" data-video="/caneta/assets/video/registro-home.mp4"><img src="/caneta/assets/video/registro-home.jpg" alt="Registro da aplicação pela tela inicial do app: Sua caneta, Registrar aplicação, local no corpo e quantas aplicações restam" width="750" height="1626" fetchpriority="high"></div></div></div>
+      <figure class="tribu-capa">
+        <p class="balao">Eu te lembro da aplicação e monto seu treino.</p>
+        <img src="/caneta/assets/fala.webp" alt="Tribu, o mascote do Tribbo Fit" width="144" height="260">
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Dores -->
+<section class="s-branco" id="desafios">
+  <div class="wrap">
+    <div class="cab">
+      <h2>Manter o tratamento é mais difícil do que parece</h2>
+    </div>
+    <div class="dores">
+      <div class="dor revela"><span class="circ c-roxo" aria-hidden="true">🔁</span><div><h3>Efeito sanfona</h3><p>Parou a caneta, o peso volta. Sem treino e sem hábito de comida, o corpo recupera o que perdeu.</p></div></div>
+      <div class="dor revela"><span class="circ c-amarelo" aria-hidden="true">💪</span><div><h3>Perder massa magra</h3><p>Parte do peso que você perde pode ser músculo. Sem treino de força e proteína, a força vai junto.</p></div></div>
+      <div class="dor revela"><span class="circ c-verde" aria-hidden="true">🤢</span><div><h3>Efeitos colaterais</h3><p>Enjoo, intestino preso, cansaço, queda de cabelo. E você não sabe se é normal.</p></div></div>
+      <div class="dor revela"><span class="circ c-azul" aria-hidden="true">💉</span><div><h3>Esquecer a aplicação</h3><p>Quando foi a última? Perder a conta atrapalha o tratamento.</p></div></div>
+      <div class="dor revela"><span class="circ c-laranja" aria-hidden="true">⚖️</span><div><h3>O peso para de cair</h3><p>A balança trava e bate a vontade de desistir.</p></div></div>
+    </div>
+    <p class="fecho">O Tribbo cuida de tudo isso, e ainda te dá o treino.</p>
+  </div>
+</section>
+
+<!-- 3. Passos -->
+<section class="s-creme" id="como-funciona">
+  <div class="wrap">
+    <div class="cab">
+      <h2>Do quiz ao controle da sua caneta em 3 passos</h2>
+    </div>
+    <div class="passos">
+      <div class="card passo revela"><h3>Conte sobre a sua caneta</h3><p>Remédio, dose, dia da aplicação, peso e rotina.</p></div>
+      <div class="card passo revela"><h3>Seu app fica pronto</h3><p>Lembretes da aplicação, metas de proteína e água, treino e cardápio montados.</p></div>
+      <div class="card passo revela"><h3>Controle tudo no app</h3><p>Registre aplicações, sintomas, peso e refeições e acompanhe a sua evolução.</p></div>
+    </div>
+    <div class="cta"><a class="btn" href="/quiz2/?publico=caneta" data-quiz>Criar meu plano <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><span class="cancele">Quiz de 3 minutos</span></div>
+  </div>
+</section>
+
+<!-- 4. Recursos: cartoes com celular grande e video em loop -->
+<section class="s-branco" id="recursos">
+  <div class="wrap">
+    <div class="cab">
+      <h2>Tudo o que o seu tratamento precisa, num app só</h2>
+    </div>
+    <div class="feats">
+
+      <article class="feat revela">
+        <div class="feat-txt">
+          <p class="rotulo"><span class="ic c-azul" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>Aplicação</p>
+          <h3>Lembrete na véspera e na hora</h3>
+          <p>O app avisa um dia antes e no horário da aplicação. Aplicou? Toque em Apliquei e o registro fica guardado.</p>
+        </div>
+        <div class="feat-midia m-azul">
+          <div class="avisos" aria-hidden="true">
+            <div class="notif"><img src="/plano/assets/icone.webp" alt="" width="34" height="34" loading="lazy"><div><b>Tribbo Fit <small>ontem, 20:00</small></b><span>Amanhã é dia da aplicação. Deixe a caneta à mão.</span></div></div>
+            <div class="notif"><img src="/plano/assets/icone.webp" alt="" width="34" height="34" loading="lazy"><div><b>Tribbo Fit <small>agora</small></b><span>Hora da aplicação.</span><i class="apliquei">Apliquei</i></div></div>
+          </div>
+          <div class="fone"><div class="moldura"><div class="tela" data-video="/caneta/assets/video/registro-home.mp4"><img src="/caneta/assets/video/registro-home.jpg" alt="Registro da aplicação no app" width="750" height="1626" loading="lazy"></div></div></div>
+        </div>
+      </article>
+
+      <article class="feat destaque revela">
+        <div class="feat-txt">
+          <span class="selo-dif">O diferencial do Tribbo</span>
+          <h3>Proteja seu músculo</h3>
+          <p>Com a caneta, você come menos. Treino de força pronto e a meta de proteína do dia ajudam a manter o músculo enquanto você emagrece.</p>
+          <ul class="checks">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Treino de força pronto, em casa ou na academia</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Proteína do dia, com dicas para quem come pouco</li>
+          </ul>
+        </div>
+        <div class="feat-midia m-roxo">
+          <div class="fone"><div class="moldura"><div class="tela r916" data-video="/quiz2/assets/caneta/resolvido_treino.mp4"><img src="/quiz2/assets/caneta/resolvido_treino.jpg" alt="Treino do dia no app" width="360" height="640" loading="lazy"></div></div></div>
+        </div>
+      </article>
+
+      <article class="feat revela">
+        <div class="feat-txt">
+          <p class="rotulo"><span class="ic c-laranja" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Nutrição</p>
+          <h3>Refeição pela foto</h3>
+          <p>Tire a foto do prato e veja a proteína e as calorias. Também dá para registrar por código de barras, áudio ou texto.</p>
+        </div>
+        <div class="feat-midia m-laranja">
+          <div class="fone"><div class="moldura"><div class="tela" data-video="/caneta/assets/video/refeicao.mp4"><img src="/caneta/assets/video/refeicao.jpg" alt="Resultado da foto do prato no app, com a proteína e as calorias" width="360" height="780" loading="lazy"></div></div></div>
+        </div>
+      </article>
+
+      <article class="feat revela">
+        <div class="feat-txt">
+          <p class="rotulo"><span class="ic c-verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>Coach IA</p>
+          <h3>Tribu, o Coach IA</h3>
+          <p>Tire dúvidas da rotina com a caneta a qualquer hora: o que comer nos dias de enjoo, como bater a proteína, como encaixar o treino. Quem define dose e remédio é quem te acompanha.</p>
+        </div>
+        <div class="feat-midia m-verde">
+          <div class="fone"><div class="moldura"><div class="tela" data-video="/caneta/assets/video/tribu.mp4"><img src="/caneta/assets/video/tribu.jpg" alt="Tribu respondendo o que comer nos dias de enjoo" width="750" height="1626" loading="lazy"></div></div></div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- 5. Sua caneta sob controle: um celular com os videos em sequencia e 4 itens -->
+<section class="s-creme" id="controle">
+  <div class="wrap controle">
+    <div class="cab">
+      <h2>Sua caneta sob controle</h2>
+    </div>
+    <div class="controle-grade">
+      <div class="controle-fone">
+        <div class="fone"><div class="moldura"><div class="tela" id="tela-controle" data-lista="/caneta/assets/video/registro-tratamento.mp4|registro /caneta/assets/video/seringa.mp4|registro /caneta/assets/video/historico.mp4|estoque /caneta/assets/video/sintomas.mp4|como /caneta/assets/video/peso.mp4|peso"><img src="/caneta/assets/video/registro-tratamento.jpg" alt="Tela Tratamento do app: registro da aplicação, guia da seringa, histórico, como você está e gráfico do peso" width="750" height="1626" loading="lazy"></div></div></div>
+      </div>
+      <ul class="itens-controle">
+        <li data-item="registro" class="on"><button type="button"><span class="ic c-azul" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><span><b>Registro com o local do corpo</b><small>Dia, hora e local de cada aplicação, com o guia da seringa.</small></span></button></li>
+        <li data-item="estoque"><button type="button"><span class="ic c-roxo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><span><b>Estoque da caneta</b><small>Quantas aplicações restam e o histórico de cada uma.</small></span></button></li>
+        <li data-item="como"><button type="button"><span class="ic c-verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span><b>Como você está</b><small>Enjoo, apetite, cansaço e intestino, para levar à consulta.</small></span></button></li>
+        <li data-item="peso"><button type="button"><span class="ic c-laranja" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/></svg></span><span><b>Gráfico do peso</b><small>A curva do peso desde o início do tratamento.</small></span></button></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Comparativo -->
+<section class="s-branco" id="comparativo">
+  <div class="wrap">
+    <div class="cab">
+      <h2>A diferença de usar a caneta com um plano</h2>
+    </div>
+    <div class="compara">
+      <div class="col so revela">
+        <img src="/caneta/assets/sem_plano_mulher.webp" alt="" width="200" height="300" loading="lazy">
+        <h3>Só a caneta</h3>
+        <ul>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#FBD5CB"/><path d="M6.8 6.8l6.4 6.4M13.2 6.8l-6.4 6.4" stroke="#C2452D" stroke-width="2.2" stroke-linecap="round"/></svg>Pode perder músculo junto com a gordura</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#FBD5CB"/><path d="M6.8 6.8l6.4 6.4M13.2 6.8l-6.4 6.4" stroke="#C2452D" stroke-width="2.2" stroke-linecap="round"/></svg>O peso volta quando para (efeito sanfona)</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#FBD5CB"/><path d="M6.8 6.8l6.4 6.4M13.2 6.8l-6.4 6.4" stroke="#C2452D" stroke-width="2.2" stroke-linecap="round"/></svg>Não sabe o que comer nos dias de enjoo</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#FBD5CB"/><path d="M6.8 6.8l6.4 6.4M13.2 6.8l-6.4 6.4" stroke="#C2452D" stroke-width="2.2" stroke-linecap="round"/></svg>Sem treino para manter a massa magra</li>
+        </ul>
+      </div>
+      <div class="col com revela">
+        <img src="/caneta/assets/com_plano_mulher.webp" alt="" width="200" height="300" loading="lazy">
+        <h3>Caneta + Tribbo</h3>
+        <ul>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#2FA36B"/><path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Perde gordura protegendo o músculo</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#2FA36B"/><path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Treino e comida viram hábito que fica depois da caneta</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#2FA36B"/><path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Cardápio com proteína, até nos dias de enjoo</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#2FA36B"/><path d="M5.8 10.3l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Treino de força pronto, em casa ou na academia</li>
+        </ul>
+      </div>
+    </div>
+    <p class="nota-medico">Resultados variam de pessoa para pessoa. Converse com quem te acompanha.</p>
+  </div>
+</section>
+
+<!-- 7. Depoimentos: antes e depois autorizados (os mesmos da tela de preco) e 4 depoimentos -->
+<section class="s-creme" id="depoimentos">
+  <div class="wrap">
+    <div class="cab">
+      <h2>Quem usa o Tribbo conta</h2>
+    </div>
+    <div class="casos">
+      <figure class="caso revela"><div class="fotos"><img src="/caneta/assets/julia-antes.webp" alt="Julia, antes" loading="lazy"><i></i><img src="/caneta/assets/julia-depois.webp" alt="Julia, depois" loading="lazy"></div><figcaption><b>Julia</b> começou assim.</figcaption></figure>
+      <figure class="caso revela"><div class="fotos"><img src="/caneta/assets/daniel-antes.webp" alt="Daniel, antes" loading="lazy"><i></i><img src="/caneta/assets/daniel-depois.webp" alt="Daniel, depois" loading="lazy"></div><figcaption><b>Daniel</b> começou assim.</figcaption></figure>
+    </div>
+    <p class="nota-medico casos-nota">Com autorização. Resultados individuais variam.</p>
+    <div class="depos">
+      <figure class="card depo revela"><div class="estrelas" role="img" aria-label="5 estrelas"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg></div><blockquote>"Agora consigo acompanhar minha evolução na academia e não fico mais com dúvida do movimento dos exercícios."</blockquote><figcaption class="quem"><img src="/plano/assets/rev/carol_b.webp" alt="" width="44" height="44" loading="lazy">Carol</figcaption></figure>
+      <figure class="card depo revela"><div class="estrelas" role="img" aria-label="5 estrelas"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg></div><blockquote>"App muito bom!!! Ajuda demais nos treinos e no gerenciamento da rotina"</blockquote><figcaption class="quem"><span class="inicial" aria-hidden="true">R</span><span>Ricardo<small>avaliação na App Store</small></span></figcaption></figure>
+      <figure class="card depo revela"><div class="estrelas" role="img" aria-label="5 estrelas"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg></div><blockquote>"app criou um treino mto bom e estou conseguindo controlar minha alimentação tbm. Adorei!"</blockquote><figcaption class="quem"><span class="inicial" aria-hidden="true">A</span><span>Anna<small>avaliação no Google Play</small></span></figcaption></figure>
+      <figure class="card depo revela"><div class="estrelas" role="img" aria-label="5 estrelas"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 3 6.6 7 .7-5.3 4.8 1.6 7L12 17.5 5.7 21.1l1.6-7L2 9.3l7-.7z"/></svg></div><blockquote>"Aplicativo excelente, consigo manter minha rotina com mais facilidade."</blockquote><figcaption class="quem"><img src="/plano/assets/rev/caio_t.webp" alt="" width="44" height="44" loading="lazy">Caio</figcaption></figure>
+    </div>
+    <div class="nota" role="img" aria-label="Nota 4,9 de 5 na App Store e no Google Play"><svg class="louro esq" width="30" height="60" viewBox="-1 -2 34 68" fill="currentColor" aria-hidden="true"><path d="M28.7 61.7A24 29 0 0 1 19.3 8.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-194.0) scale(1.28)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-114.0) scale(1.09)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-170.6) scale(1.21)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-90.6) scale(1.03)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-150.2) scale(1.14)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-70.2) scale(0.97)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-131.7) scale(1.07)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-51.7) scale(0.91)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-113.2) scale(1.00)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-33.2) scale(0.85)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-93.3) scale(0.93)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-13.3) scale(0.79)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(19.3 8.4) rotate(-37.1) scale(0.75)"/></svg><div class="nota-meio" aria-hidden="true"><div class="nota-est"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z"/></svg></div><b>4,9</b><span>App Store e Google Play</span></div><svg class="louro dir" width="30" height="60" viewBox="-1 -2 34 68" fill="currentColor" aria-hidden="true"><path d="M28.7 61.7A24 29 0 0 1 19.3 8.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-194.0) scale(1.28)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(23.0 59.9) rotate(-114.0) scale(1.09)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-170.6) scale(1.21)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(15.3 53.9) rotate(-90.6) scale(1.03)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-150.2) scale(1.14)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(10.1 44.8) rotate(-70.2) scale(0.97)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-131.7) scale(1.07)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(8.0 34.0) rotate(-51.7) scale(0.91)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-113.2) scale(1.00)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(9.4 23.1) rotate(-33.2) scale(0.85)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-93.3) scale(0.93)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(14.2 13.6) rotate(-13.3) scale(0.79)"/><path d="M0 0C2.6-3.6 7.4-3.8 11 0C7.4 2.6 2.6 2.4 0 0Z" transform="translate(19.3 8.4) rotate(-37.1) scale(0.75)"/></svg></div>
+  </div>
+</section>
+
+<!-- 8. Funciona com: as substancias e as marcas que o app tem. As marcas SO aqui (nunca na capa, no titulo ou na previa). -->
+<section class="s-branco" id="funciona-com">
+  <div class="wrap">
+    <div class="cab">
+      <h2>Funciona com a caneta que o seu médico indicou</h2>
+    </div>
+    <ul class="principios">
+      <li>Semaglutida</li><li>Tirzepatida</li><li>Liraglutida</li><li>Dulaglutida</li><li>Manipuladas</li>
+    </ul>
+    <ul class="marcas">
+      <li>Mounjaro®</li><li>Ozempic®</li><li>Wegovy®</li><li>Rybelsus®</li><li>Trulicity®</li><li>Saxenda®</li><li>Victoza®</li><li>Olire®</li>
+    </ul>
+    <p class="nota-marcas">Marcas registradas dos fabricantes. O Tribbo Fit não vende, não indica nem ajusta remédio.</p>
+  </div>
+</section>
+<!-- 8. Perguntas -->
+<section class="s-creme" id="perguntas">
+  <div class="wrap">
+    <div class="cab">
+      <h2>Perguntas frequentes</h2>
+    </div>
+    <div class="faq">
+      <details><summary>O app indica a dose?</summary><p>Não. O Tribbo só registra as aplicações que você faz. Ele não indica, não ajusta e não muda a dose do seu remédio: isso é sempre com o seu médico.</p></details>
+      <details><summary>Funciona com caneta manipulada?</summary><p>Sim. Você registra a sua caneta no app, seja de farmácia ou manipulada, e o plano de treino e de cardápio é o mesmo.</p></details>
+      <details><summary>Preciso de academia?</summary><p>Não. Tem treino para fazer em casa, só com o peso do corpo, e treino para a academia. Você escolhe no quiz.</p></details>
+      <details><summary>Quanto custa e como cancelo?</summary><p>O quiz é grátis e você vê o seu plano antes de pagar. Os planos e os preços aparecem no fim do quiz. A assinatura renova sozinha, e você cancela a renovação quando quiser pelo app, em Perfil, na opção "Cancelar assinatura".</p></details>
+      <details><summary>Tem garantia?</summary><p>Tem. Você tem 7 dias de garantia: se não gostar, é só pedir e devolvemos o seu dinheiro.</p></details>
+      <details><summary>E os meus dados de saúde?</summary><p>Os dados da caneta e de como você se sente ficam guardados com segurança e são usados só para montar e acompanhar o seu plano, conforme a LGPD. Veja os detalhes na <a href="/privacidade/">Política de Privacidade</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Chamada final -->
+<section class="final s-branco" id="final">
+  <div class="wrap">
+    <div class="card-final">
+      <img class="tribu-final" src="/caneta/assets/comemora-grande.webp" alt="Tribu comemorando" width="185" height="260" loading="lazy">
+      <h2>Comece hoje a tirar o melhor da sua caneta</h2>
+      <p class="sub">Controle da caneta, treino e dieta num app só.</p>
+      <div class="cta"><a class="btn" id="cta-final" href="/quiz2/?publico=caneta" data-quiz>Criar meu plano <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><span class="cancele">Quiz de 3 minutos · 7 dias de garantia</span></div>
+      <div class="lojas">
+        <a href="https://apps.apple.com/br/app/id6769632514" rel="noopener" target="_blank"><img src="/plano/assets/app-store.svg" alt="Baixar na App Store" width="138" height="46" loading="lazy"></a>
+        <a href="https://play.google.com/store/apps/details?id=com.usekoraapp.health" rel="noopener" target="_blank"><img src="/plano/assets/google-play.webp" alt="Disponível no Google Play" width="155" height="46" loading="lazy"></a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="rod">
+      <div class="sobre">
+        <a class="marca" href="#" aria-label="Tribbo Fit, voltar ao topo"><img src="/plano/assets/icone.webp" alt="" width="34" height="34" loading="lazy"><b>Tribbo Fit</b></a>
+        <p>Treino, dieta e o controle da caneta no mesmo app.</p>
+      </div>
+      <div class="colunas">
+        <div><b>Página</b><a href="#desafios">Desafios</a><a href="#como-funciona">Como funciona</a><a href="#recursos">Recursos</a><a href="#depoimentos">Depoimentos</a><a href="#perguntas">Dúvidas</a></div>
+        <div><b>Legal</b><a href="/termos/">Termos de uso</a><a href="/privacidade/">Privacidade</a></div>
+        <div><b>Contato</b><a href="mailto:suporte@tribbofit.com.br">Atendimento</a><a href="https://www.instagram.com/tribbofit/" rel="noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@tribbofit" rel="noopener" target="_blank">TikTok</a><a href="https://apps.apple.com/br/app/id6769632514" rel="noopener" target="_blank">App Store</a><a href="https://play.google.com/store/apps/details?id=com.usekoraapp.health" rel="noopener" target="_blank">Google Play</a></div>
+      </div>
+    </div>
+    <div class="base">
+      <p>O Tribbo Fit é um app de bem-estar e não substitui orientação de médico, nutricionista ou educador físico. O app não indica nem ajusta dose de remédio.</p>
+      <p class="direitos"><span>&copy; 2026 Tribbo Fit.</span> <span>Todos os direitos reservados.</span> <span>KORA SOLUCOES EM TECNOLOGIA LTDA&nbsp;·</span> <span>CNPJ 69.107.211/0001-24&nbsp;·</span> <a href="mailto:suporte@tribbofit.com.br">suporte@tribbofit.com.br</a></p>
+    </div>
+  </div>
+</footer>
+<div class="barra" id="barra" aria-hidden="true"><a class="btn" href="/quiz2/?publico=caneta" data-quiz tabindex="-1">Criar meu plano <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><span class="cancele">Quiz de 3 minutos</span></div>
 </body>
 </html>
