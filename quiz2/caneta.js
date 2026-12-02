@@ -62,14 +62,18 @@ window.TF = window.TF || {};
   // Videos curtos da tela da solucao (mp4 em loop, sem som), um por resposta da dificuldade do tratamento. Enquanto nao
   // houver o arquivo, a tela usa o print do app (ou o cartao de exemplo). Para ligar: o caminho aqui, ex.
   // 'assets/caneta/solucao_alimentacao.mp4' (o arquivo em quiz2/assets/caneta/).
-  // 02/12/2026: alimentacao (registro por foto do cafe da manha, 29 a 37 s da gravacao T49) e doses (gravacao do Roberto:
-  // registro com o boneco, aplicacao registrada e o estoque, 3 a 11 s). Progresso e sintomas: o Claude do app grava em
-  // Kora/docs/caneta/videos/; ate la, o recorte do grafico do peso e a folha "Como voce esta".
-  const VIDEOS = { food: 'assets/caneta/solucao_alimentacao.mp4', doses: 'assets/caneta/solucao_doses.mp4', progress: null, side_effects: null };
-  const POSTERS = { food: 'assets/caneta/solucao_alimentacao.jpg', doses: 'assets/caneta/solucao_doses.jpg' };
+  // Videos (quiz2/assets/caneta/, 360 px, sem som, em loop):
+  // - alimentacao: registro por foto do cafe da manha, 29 a 37 s da gravacao T49 (biblioteca de takes);
+  // - doses: c_tela_tratamento.mp4 do Claude do app (Kora/docs/caneta/videos/), com a linha do nome do remedio desfocada
+  //   enquanto aparece (0 a 3,9 s), para nao mostrar um remedio diferente do que a pessoa escolheu;
+  // - progresso: a_peso_grafico.mp4; sintomas: b_como_voce_esta.mp4 (03/12/2026, do Claude do app).
+  const VIDEOS = { food: 'assets/caneta/solucao_alimentacao.mp4', doses: 'assets/caneta/solucao_doses.mp4', progress: 'assets/caneta/solucao_progresso.mp4', side_effects: 'assets/caneta/solucao_sintomas.mp4' };
+  const POSTERS = { food: 'assets/caneta/solucao_alimentacao.jpg', doses: 'assets/caneta/solucao_doses.jpg', progress: 'assets/caneta/solucao_progresso.jpg', side_effects: 'assets/caneta/solucao_sintomas.jpg' };
+  // "Resolvido": treino do dia (d_treino_do_dia.mp4) e cardapio do dia (e_cardapio_do_dia.mp4). "Os dois" fica com o print.
+  const VIDEOS_RESOLVIDO = { training: ['assets/caneta/resolvido_treino.mp4', 'assets/caneta/resolvido_treino.jpg'], food: ['assets/caneta/resolvido_cardapio.mp4', 'assets/caneta/resolvido_cardapio.jpg'] };
   // Recortes legiveis do app (Kora/docs/caneta/prints/), em quiz2/assets/caneta/.
   const RECORTES = {
-    musculo: 'assets/caneta/musculo_card.jpg', pesoGrafico: 'assets/caneta/peso_grafico.jpg', pesoSoGrafico: 'assets/caneta/peso_so_grafico.jpg',
+    musculo: 'assets/caneta/musculo_card.jpg', // o cartao inteiro, de um quadro do video c_tela_tratamento (o print 3_salvar... tem o titulo cortado) pesoGrafico: 'assets/caneta/peso_grafico.jpg', pesoSoGrafico: 'assets/caneta/peso_so_grafico.jpg',
     pesoDesde: 'assets/caneta/peso_desde_inicio.jpg', sintomasCard: 'assets/caneta/sintomas_card.jpg', sintomasFolha: 'assets/caneta/sintomas_folha.jpg',
     homeCaneta: 'assets/caneta/home_card_caneta.jpg',
   };
@@ -670,7 +674,10 @@ window.TF = window.TF || {};
       const a = ui.a();
       const k = T4.explica[a.mainDifficulty] ? a.mainDifficulty : 'both';
       const cfg = T4.explica[k];
-      paint({ body: [titulo(T4.resolvido[k]), h('p', { class: 'k4-sub k4-sub-forte' }, cfg.t), celular(imgApp(cfg.img, a)), pontosEl(cfg.p)], footer: continuar() });
+      const vid = VIDEOS_RESOLVIDO[k];
+      const midia = vid ? celularVideo(vid[0], vid[1]) : celular(imgApp(cfg.img, a));
+      midia.classList.add('k4-sol');
+      paint({ body: [titulo(T4.resolvido[k]), h('p', { class: 'k4-sub k4-sub-forte' }, cfg.t), midia, pontosEl(cfg.p)], footer: continuar() });
     }
     // C11. Vitrine: o que o app faz, junto com a caneta.
     function Vitrine() {
