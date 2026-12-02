@@ -78,3 +78,11 @@ Variações: sem data especial, 47; quem ainda não começou, 2 a menos (sem in�
 - **Tamanho:** todos os vídeos com 360 px de largura, sem som e em loop; o maior tem 255 KB.
 - **Robô:** 112 de 112 de novo (commit 19c1298).
 - **Página da banca:** atualizada no mesmo link.
+
+## Atualização das 05:50: os 3 ajustes do teste no celular
+
+1. **Vídeos pretos.** O servidor da prévia local não entregava o vídeo em pedaços (Range/206), e o Safari só toca vídeo assim. O site no ar (Vercel) já faz isso. Corrigido em `tests/e2e/servidor.mjs`. No quiz: `muted` e `playsInline` também como propriedade, `play()` ao carregar e a capa no lugar se o vídeo falhar. Os mp4 já estavam em `quiz2/assets/caneta/` (H.264, sem som, com capa); o de alimentação foi recodificado para a faixa de cor padrão. Conferido no WebKit (iPhone) e no Chromium (Android): os 6 vídeos tocam.
+2. **"Seu plano cuida disso"** no lugar de "Preocupações válidas". Por cartão: o ícone e a preocupação em cinza, a solução em negrito, uma linha e o recorte do app pequeno ao lado. Todos os cartões têm imagem; o efeito sanfona usa o gráfico do peso. Na mesma correção voltaram os recortes do gráfico do peso, que um comentário meu tinha apagado de madrugada.
+3. **"Ainda não sei a data"** na tela da data especial. Sem data, a projeção segue sem o cartão do evento (no lead: `specialEvent` fica, `specialEventDate` vai nulo). O robô ganhou esse percurso.
+
+Robô: 112 de 112 (commit 6b025f8). Página da banca atualizada.
