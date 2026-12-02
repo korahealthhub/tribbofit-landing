@@ -52,18 +52,18 @@
 
   // Menu do celular
   var botaoMenu = document.getElementById('abre-menu');
-  var lista = document.getElementById('menu-lista');
-  if (botaoMenu && lista) {
-    var fechar = function () { lista.hidden = true; botaoMenu.setAttribute('aria-expanded', 'false'); botaoMenu.setAttribute('aria-label', 'Abrir menu'); };
+  var listaMenu = document.getElementById('menu-lista');
+  if (botaoMenu && listaMenu) {
+    var fechar = function () { listaMenu.hidden = true; botaoMenu.setAttribute('aria-expanded', 'false'); botaoMenu.setAttribute('aria-label', 'Abrir menu'); };
     botaoMenu.addEventListener('click', function () {
-      var abrir = lista.hidden;
-      lista.hidden = !abrir;
+      var abrir = listaMenu.hidden;
+      listaMenu.hidden = !abrir;
       botaoMenu.setAttribute('aria-expanded', abrir ? 'true' : 'false');
       botaoMenu.setAttribute('aria-label', abrir ? 'Fechar menu' : 'Abrir menu');
     });
-    lista.addEventListener('click', function (e) { if (e.target.closest('a')) fechar(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lista.hidden) { fechar(); botaoMenu.focus(); } });
-    document.addEventListener('click', function (e) { if (!lista.hidden && !e.target.closest('.menu')) fechar(); });
+    listaMenu.addEventListener('click', function (e) { if (e.target.closest('a')) fechar(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !listaMenu.hidden) { fechar(); botaoMenu.focus(); } });
+    document.addEventListener('click', function (e) { if (!listaMenu.hidden && !e.target.closest('.menu')) fechar(); });
   }
 
   var calmo = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -75,11 +75,11 @@
     document.querySelectorAll('.revela').forEach(function (el) { ve.observe(el); });
   }
 
-  // Videos do app: sao conteudo, nao enfeite.
-  // - Sem "Reduzir movimento": tocam sozinhos perto da tela (sem som, em loop). Se o play() falhar
-  //   (modo de pouca energia do iPhone), aparece o botao de play na capa.
-  // - Com "Reduzir movimento": nao tocam sozinhos; a capa fica com o botao de play. Um toque toca, outro pausa.
-  var ICONE_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></svg>';
+  // Videos do app: sao o conteudo da pagina. Tocam sozinhos, sem som e em loop, quando estao perto da tela,
+  // inclusive com "Reduzir movimento" (essa preferencia so desliga as outras animacoes).
+  // Se o iPhone bloquear o autoplay (modo de pouca energia), o mesmo .mp4 vai para a <img> da capa: o Safari anima
+  // um .mp4 dentro de <img> como um GIF. Se o navegador nao souber fazer isso, a <img> volta para a capa .jpg.
+  var temIO = 'IntersectionObserver' in window;
   var novoVideo = function (src, loop) {
     var vid = document.createElement('video');
     vid.muted = true; vid.defaultMuted = true; vid.loop = !!loop; vid.playsInline = true; vid.preload = 'auto';
@@ -89,42 +89,39 @@
     vid.addEventListener('playing', function () { vid.classList.add('on'); });
     return vid;
   };
-  // Liga uma tela de video ao botao de play. obter(): devolve o <video> (cria se preciso).
-  var controlaTela = function (tela, obter) {
-    var bt = document.createElement('button');
-    bt.type = 'button'; bt.className = 'play'; bt.innerHTML = ICONE_PLAY;
-    bt.setAttribute('aria-label', 'Tocar o vídeo');
-    tela.appendChild(bt);
-    var estado = { pediuPausa: false, longe: false };
-    var mostra = function (on) { tela.classList.toggle('com-play', on); bt.setAttribute('aria-label', on ? 'Tocar o vídeo' : 'Pausar o vídeo'); };
-    var tenta = function (doToque) {
-      var vid = obter();
-      var p; try { p = vid.play(); } catch (err) { p = null; mostra(true); return; }
-      if (p && p.then) p.then(function () { mostra(false); }, function () { if (!estado.longe) mostra(true); });
-      else if (!doToque) setTimeout(function () { if (vid.paused && !estado.longe) mostra(true); }, 2500);
-    };
-    var alterna = function (e) {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      var vid = obter();
-      if (vid.paused) { estado.pediuPausa = false; tenta(true); mostra(false); }
-      else { estado.pediuPausa = true; vid.pause(); mostra(true); }
-    };
-    bt.addEventListener('click', alterna);
-    tela.addEventListener('click', function (e) { if (e.target === bt || bt.contains(e.target)) return; alterna(e); });
-    return { tenta: tenta, mostra: mostra, estado: estado, toca: function () { estado.pediuPausa = false; tenta(true); } };
+  // Troca a capa pela imagem animada (o .mp4 na <img>). Devolve false se a pagina ja sabe que nao funciona.
+  var semAutoplay = false;
+  var imgAnimada = function (tela, src) {
+    var img = tela.querySelector('img'); if (!img) return;
+    var capa = img.getAttribute('data-capa') || img.getAttribute('src');
+    img.setAttribute('data-capa', capa);
+    img.onerror = function () { img.onerror = null; img.src = capa; };
+    img.removeAttribute('loading');
+    img.src = src;
+    var v = tela.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }
+    tela.classList.add('animada');
+  };
+  // Tenta tocar; se o navegador recusar (ou nao comecar em 3 s), chama falhou().
+  var tenta = function (vid, falhou) {
+    var deu = false;
+    vid.addEventListener('playing', function () { deu = true; }, { once: true });
+    var p; try { p = vid.play(); } catch (err) { falhou(); return; }
+    if (p && p.catch) p.catch(function (err) { if (err && err.name === 'NotAllowedError') falhou(); });
+    setTimeout(function () { if (!deu && vid.paused && vid.isConnected && document.visibilityState === 'visible') falhou(); }, 3000);
   };
 
-  var temIO = 'IntersectionObserver' in window;
   document.querySelectorAll('.tela[data-video]').forEach(function (t) {
-    var vid = null;
-    var obter = function () { if (!vid) { vid = novoVideo(t.getAttribute('data-video'), true); t.insertBefore(vid, t.querySelector('.play')); } return vid; };
-    var c = controlaTela(t, obter);
-    if (calmo || !temIO) { c.mostra(true); return; }
+    var src = t.getAttribute('data-video'), vid = null, animada = false;
+    var falhou = function () { if (animada) return; animada = true; semAutoplay = true; imgAnimada(t, src); };
+    if (!temIO) { falhou(); return; }
     new IntersectionObserver(function (es) {
       es.forEach(function (e) {
-        c.estado.longe = !e.isIntersecting;
-        if (e.isIntersecting) { if (!c.estado.pediuPausa) c.tenta(false); }
-        else if (vid) vid.pause();
+        if (animada) return;
+        if (e.isIntersecting) {
+          if (semAutoplay) { falhou(); return; }
+          if (!vid) { vid = novoVideo(src, true); t.appendChild(vid); }
+          tenta(vid, falhou);
+        } else if (vid) vid.pause();
       });
     }, { rootMargin: '300px 0px' }).observe(t);
   });
@@ -140,46 +137,51 @@
     }, { passive: true });
   }
 
-  // "Seu peso sob controle": um celular com os videos em sequencia (data-lista: "caminho|item" separados por espaco).
-  // O item da lista ao lado acende com o video que esta passando; tocar num item pula para o video dele (e toca, mesmo com
-  // "Reduzir movimento", porque foi um toque da pessoa).
+  // "Seu peso sob controle": um celular com os videos em sequencia (data-lista: "caminho|item|segundos" separados por
+  // espaco). O item da lista ao lado acende com o video que esta passando; tocar num item pula para o video dele.
+  // Sem autoplay, a sequencia continua com a imagem animada, trocando de trecho pelo tempo de cada um.
   var tc = document.getElementById('tela-controle');
   var itens = document.querySelectorAll('.itens-controle li');
   if (tc && itens.length) {
-    var lista = tc.getAttribute('data-lista').split(/\s+/).map(function (x) { var p = x.split('|'); return { src: p[0], item: p[1] }; });
-    var atual = 0, vc = null;
+    var lista = tc.getAttribute('data-lista').split(/\s+/).map(function (x) { var p = x.split('|'); return { src: p[0], item: p[1], seg: parseFloat(p[2]) || 6 }; });
+    var atual = 0, vc = null, modoImg = false, relogio = null, visivel = false;
     var acende = function () {
       itens.forEach(function (li) { li.classList.toggle('on', li.getAttribute('data-item') === lista[atual].item); });
     };
-    var obterC = function () {
-      if (!vc) {
-        vc = novoVideo(lista[atual].src, false);
-        vc.addEventListener('ended', function () { troca((atual + 1) % lista.length); ctl.tenta(false); });
-        tc.insertBefore(vc, tc.querySelector('.play'));
-      }
-      return vc;
+    var passaImg = function () {
+      clearTimeout(relogio);
+      if (!visivel) return;
+      imgAnimada(tc, lista[atual].src);
+      relogio = setTimeout(function () { troca((atual + 1) % lista.length); }, lista[atual].seg * 1000);
     };
+    var falhouC = function () { if (modoImg) return; modoImg = true; semAutoplay = true; vc = null; passaImg(); };
     var troca = function (i) {
       atual = i; acende();
+      if (modoImg) { passaImg(); return; }
       if (!vc) return;
       vc.classList.remove('on');
       vc.src = lista[atual].src;
-      vc.classList.toggle('inteiro', lista[atual].item === 'resumo');
+      tenta(vc, falhouC);
     };
-    var ctl = controlaTela(tc, obterC);
     itens.forEach(function (li) {
       var b = li.querySelector('button'); if (!b) return;
       b.addEventListener('click', function () {
-        for (var i = 0; i < lista.length; i++) if (lista[i].item === li.getAttribute('data-item')) { obterC(); troca(i); ctl.toca(); break; }
+        for (var i = 0; i < lista.length; i++) if (lista[i].item === li.getAttribute('data-item')) { troca(i); break; }
       });
     });
-    if (calmo || !temIO) ctl.mostra(true);
-    else {
-      new IntersectionObserver(function (es) {
-        ctl.estado.longe = !es[0].isIntersecting;
-        if (es[0].isIntersecting) { if (!ctl.estado.pediuPausa) ctl.tenta(false); }
-        else if (vc) vc.pause();
-      }, { rootMargin: '300px 0px' }).observe(tc);
-    }
+    if (!temIO) { visivel = true; falhouC(); }
+    else new IntersectionObserver(function (es) {
+      visivel = es[0].isIntersecting;
+      if (modoImg) { if (visivel) passaImg(); else clearTimeout(relogio); return; }
+      if (visivel) {
+        if (semAutoplay) { falhouC(); return; }
+        if (!vc) {
+          vc = novoVideo(lista[atual].src, false);
+          vc.addEventListener('ended', function () { troca((atual + 1) % lista.length); });
+          tc.appendChild(vc);
+        }
+        tenta(vc, falhouC);
+      } else if (vc) vc.pause();
+    }, { rootMargin: '300px 0px' }).observe(tc);
   }
 })();

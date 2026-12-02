@@ -223,8 +223,6 @@
 @media (min-width: 960px) { .pag-caneta .hero h1 { font-size: 52px; } }
 @media (max-width: 380px) { .pag-caneta .hero h1 { font-size: 32px; } }
 @media (max-width: 380px) { .tribu-capa .tribu-anima img { height: 130px; } }
-/* O video do resumo e de outra proporcao (iPhone SE): inteiro no celular, sem cortar o texto */
-.tela video.inteiro { object-fit: contain; background: #000; }
 
 /* Comunidade: icones das redes nas cores delas */
 .redes a { color: var(--texto); }
@@ -237,9 +235,6 @@
 .rede-tiktok svg { filter: drop-shadow(1.5px 1px 0 #FE2C55) drop-shadow(-1.5px -1px 0 #25F4EE); }
 .rede-zap { background: #25D366; }
 
-/* Botao de play dos videos do app: aparece com "Reduzir movimento" ou quando o celular nao deixa tocar sozinho */
-.tela .play { position: absolute; z-index: 2; left: 50%; bottom: 18%; width: 64px; height: 64px; margin-left: -32px; border: 0; padding: 0; border-radius: 50%; background: rgba(14,26,29,.78); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.85); display: none; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.tela .play svg { width: 28px; height: 28px; margin-left: 3px; }
-.tela.com-play .play { display: flex; }
-.tela .play:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
-.tela[data-video], #tela-controle { cursor: pointer; }
+
+/* O cartao do destaque tem borda de 2px: a area do celular compensa para o celular ficar do mesmo tamanho dos outros */
+.feat.destaque .feat-midia { margin-left: 11px; margin-right: 11px; }
