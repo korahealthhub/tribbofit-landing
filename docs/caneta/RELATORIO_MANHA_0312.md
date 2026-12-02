@@ -86,3 +86,30 @@ Variações: sem data especial, 47; quem ainda não começou, 2 a menos (sem in�
 3. **"Ainda não sei a data"** na tela da data especial. Sem data, a projeção segue sem o cartão do evento (no lead: `specialEvent` fica, `specialEventDate` vai nulo). O robô ganhou esse percurso.
 
 Robô: 112 de 112 (commit 6b025f8). Página da banca atualizada.
+
+## Atualização de 02/12, à tarde: "nenhuma surpresa no ar" e fidelidade
+
+**Testado no caminho da caneta, até o preço:**
+- navegador do Instagram e do Facebook, no iPhone e no Android, mais o Safari e o Chrome;
+- 3G simulado (atraso em tudo) e 3G de verdade no Chromium (750 kb/s);
+- vídeo que não carrega, imagem que falha e cadastro com erro e pendurado;
+- botão voltar do celular, recarregar no bloco da caneta, reabrir o link e o link de retomada;
+- "montando o plano" da caneta: normal, animação lenta, parada, com erro no relógio e com erro ao montar.
+
+**Quebrou e foi corrigido:**
+- **Link de retomada:** voltava pelo e-mail e abria o preço comum, sem o da caneta, porque o ramo vinha só da campanha. Agora vem do lead (`entryPath`).
+- **Prévia local:** os vídeos ficavam pretos no Safari (corrigido mais cedo).
+
+**Não quebrou:**
+- **Vídeo que falha:** a capa fica no lugar.
+- **Cadastro com erro ou sem resposta:** o quiz faz uma nova tentativa (12 s cada) e depois segue para o preço.
+- **"Montando o plano":** sempre chega ao formulário, uma vez só, em até 12,6 s.
+- **Voltar, recarregar e reabrir:** voltam para a mesma tela.
+
+**Antes de ir ao ar, fora do quiz:**
+- o web-lead precisa gravar `quizVersion` e `entryPath` (já está na proposta);
+- o link do e-mail precisa levar `quiz_v4=1` enquanto o V4 depender do parâmetro.
+
+**Robô:** 138 de 138 (commit 2d4a165). São 26 percursos novos: 16 do caminho da caneta e 10 do "montando" da caneta.
+
+**Fidelidade:** veja `FIDELIDADE_MONJU_MONJAMY.md`.
