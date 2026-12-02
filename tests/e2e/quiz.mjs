@@ -47,9 +47,19 @@ p.on('pageerror', (e) => consoleErros.push('PAGEERROR ' + e.message));
 p.on('console', (m) => { if (m.type() === 'error') consoleErros.push('CONSOLE ' + m.text()); });
 
 // Rede presa no teste.
-await p.route(/posthog\.com/, (r) => { try { const j = JSON.parse(r.request().postData() || '{}'); if (j.event) eventos.push({ ev: j.event, t: Date.now(), pr: j.properties || {} }); } catch (e) { /* flags */ } r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
-await p.route(/supabase\.co/, (r) => {
+// AO_VIVO=1 (teste no ar, so com o OK do Roberto): o site de verdade, o PostHog e o web-lead do PROD de verdade (lead de
+// teste com utm_source=teste e e-mail de teste do Resend, que nao chega em caixa nenhuma). A Cakto continua bloqueada e a ida
+// ao checkout (web-lead-checkout) nao sai.
+const AO_VIVO = process.env.AO_VIVO === '1';
+const EMAIL = AO_VIVO ? (process.env.EMAIL_TESTE || 'delivered+val-v4@resend.dev') : 'carla.teste@exemplo.com';
+await p.route(/posthog\.com/, (r) => { try { const j = JSON.parse(r.request().postData() || '{}'); if (j.event) eventos.push({ ev: j.event, t: Date.now(), pr: j.properties || {} }); } catch (e) { /* flags */ } if (AO_VIVO) return r.continue(); r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
+await p.route(/supabase\.co/, async (r) => {
   const u = r.request().url();
+  if (AO_VIVO) {
+    if (/web-lead-checkout/.test(u)) return r.fulfill({ status: 204, body: '' });
+    if (/web-lead$/.test(u) && r.request().method() === 'POST') { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } const resp = await r.fetch(); try { res.lead_resposta = await resp.json(); } catch (e) { /* */ } return r.fulfill({ response: resp }); }
+    return r.continue();
+  }
   if (/web-lead-resume/.test(u) && cen.resumeAnswers) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Carla Teste', email: 'carla.teste@exemplo.com', whatsapp: '11987654321', plan: 'anual', answers: cen.resumeAnswers, handoff_token: 'tok123' }) });
   // Cadastro com erro (500 nas duas tentativas) ou pendurado (sem resposta): o quiz precisa seguir para o preco.
   if (/web-lead$/.test(u) && ['leaderr', 'leadslow'].includes(cen.fault)) { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } }
@@ -107,7 +117,7 @@ await p.addInitScript((fault) => {
   }
 }, cen.fault);
 
-const base = `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
+const base = AO_VIVO ? 'https://tribbofit.com.br/plano/' : `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
 // V4 (ramo da caneta): ?quiz_v4=1. cen.entrada 'anuncio': campanha com "caneta". cen.ref: codigo de indicacao no link.
 const V4 = cen.variant === 'v4';
 const tipoV3 = cen.variant === 'v3' || V4; // telas do v3 (o V4 e o v3 com o ramo da caneta)
@@ -295,7 +305,7 @@ try {
     }
     if (step === 'lead_form') {
       if (!(await p.$('#f-email'))) continue;
-      await p.fill('#f-nome', 'Carla Teste'); await p.fill('#f-email', 'carla.teste@exemplo.com'); await p.fill('#f-whats', '11987654321');
+      await p.fill('#f-nome', 'Carla Teste'); await p.fill('#f-email', EMAIL); await p.fill('#f-whats', '11987654321');
       const cbs = await p.$$('.lead-cb');
       for (const k of [0, 1]) if (cbs[k] && (await cbs[k].getAttribute('aria-checked')) !== 'true') await clica(cbs[k]);
       const b = await footBtn(); if (b) await clica(b);
