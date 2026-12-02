@@ -1,6 +1,6 @@
 # Quiz V4: o v3 com o ramo da caneta
 
-Aprovado por Roberto Rosa em 01/12/2026 (proposta: https://claude.ai/artifact/3TsHLrT9C8V4qiLbqjF4B4). **Não vai ao ar** até o app ter o controle da caneta aprovado nas lojas. Fica no branch `v4-caneta`, sem deploy e sem mexer na flag `quiz_v3`.
+Aprovado por Roberto Rosa em 01/12/2026 (proposta: https://claude.ai/artifact/3TsHLrT9C8V4qiLbqjF4B4). Pedidos em [prompts/](prompts/); pesquisa dos concorrentes em [pesquisa/](pesquisa/): [quiz do Monju](pesquisa/2026-12-01_quiz-monju.md), [quiz do Monjamy](pesquisa/2026-12-02_quiz-monjamy.md) e [Monju x Monjamy](pesquisa/2026-12-02_monju_x_monjamy_funil.md). **Não vai ao ar** até o app ter o controle da caneta aprovado nas lojas. Fica no branch `v4-caneta`, sem deploy e sem mexer na flag `quiz_v3`.
 
 ## Como abrir (só teste)
 

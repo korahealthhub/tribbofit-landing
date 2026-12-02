@@ -1,7 +1,7 @@
 /*
  * Quiz V4 (01/12/2026, so em teste): o v3 de hoje mais o ramo da caneta para emagrecer. So baixa com ?quiz_v4=1
  * (quiz2/retomar.js poe window.TF_V4); o app.js carrega este arquivo depois do v3.js (carregaV3) e registra as telas daqui
- * por cima das do v3 (TF.telasV4). Proposta aprovada por Roberto Rosa em 01/12/2026 (docs/v4-caneta.md).
+ * por cima das do v3 (TF.telasV4). Proposta aprovada por Roberto Rosa em 01/12/2026 (docs/caneta/v4-caneta.md).
  *
  * Regras que nao mudam:
  * - Nunca sugerir dose, calcular seringa, estimar "nivel do remedio no corpo" nem mandar usar, parar ou trocar o remedio.
@@ -39,7 +39,7 @@ window.TF = window.TF || {};
   // ==== Remedios: so os com registro na ANVISA (01/12/2026, pela ANVISA/gov.br e pelas bulas; o Bulario bloqueia acesso
   // automatico), mais Manipulado e Outro. Fora: Zepbound (sem registro no Brasil; a tirzepatida da Lilly e vendida como
   // Mounjaro), Retatrutida, TG e Lipoless (proibidos pela ANVISA, RE 214/2026 e RE 690/2026). ====
-  // Doses da tabela do Monju (docs/v4-caneta.md), so para registro. freq: a frequencia que ja vem marcada na tela C4.
+  // Doses da tabela do Monju (docs/caneta/v4-caneta.md), so para registro. freq: a frequencia que ja vem marcada na tela C4.
   const REMEDIOS = [
     { value: 'mounjaro', label: 'Mounjaro®', doses: [2.5, 5, 7.5, 10, 12.5, 15], freq: 'weekly' },
     { value: 'ozempic', label: 'Ozempic®', doses: [0.25, 0.5, 1, 2], freq: 'weekly' },
