@@ -1,6 +1,7 @@
 // QA ponta a ponta do /quiz2/ (control e v3), na previa local. PostHog, Supabase e Cakto presos no teste (nada sai).
 // Uso: node quiz.mjs '<json do cenario>'  -> imprime uma linha JSON com o resultado.
 import { chromium, webkit } from 'playwright';
+import fs from 'node:fs';
 
 const C = JSON.parse(process.argv[2] || '{}');
 const cen = {
@@ -50,15 +51,34 @@ await p.route(/posthog\.com/, (r) => { try { const j = JSON.parse(r.request().po
 await p.route(/supabase\.co/, (r) => {
   const u = r.request().url();
   if (/web-lead-resume/.test(u) && cen.resumeAnswers) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: 'Carla Teste', email: 'carla.teste@exemplo.com', whatsapp: '11987654321', plan: 'anual', answers: cen.resumeAnswers, handoff_token: 'tok123' }) });
+  // Cadastro com erro (500 nas duas tentativas) ou pendurado (sem resposta): o quiz precisa seguir para o preco.
+  if (/web-lead$/.test(u) && ['leaderr', 'leadslow'].includes(cen.fault)) { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } }
+  if (/web-lead$/.test(u) && cen.fault === 'leaderr') return r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server"}' });
+  if (/web-lead$/.test(u) && cen.fault === 'leadslow') return new Promise((ok) => setTimeout(ok, 30000)).then(() => r.fulfill({ status: 200, body: '{}' }).catch(() => {}));
   if (/web-lead$/.test(u)) { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ lead_id: '11111111-2222-3333-4444-555555555555', handoff_token: 'tok123', resume_token: 'x.0123456789abcdef' }) }); }
   return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
 });
+// 3G de verdade (so no Chromium, pelo DevTools): 750 kb/s de descida, 250 kb/s de subida e 300 ms de latencia.
+if (cen.net === '3greal' && cen.engine === 'chromium') { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 750 * 1024 / 8, uploadThroughput: 250 * 1024 / 8 }); }
+// Video que nao carrega: a capa precisa ficar no lugar.
+if (cen.fault === 'novideo') await p.route(/\.mp4(\?|$)/, (r) => r.abort());
 // Cakto: 204 (o navegador nao sai da pagina) e o endereco fica anotado.
 await p.route(/cakto\.com\.br/, (r) => { ofertas.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
 // Rede: 3G (latencia em tudo e imagens mais lentas), imagens com 6 s, ou imagens que nao carregam.
 if (cen.net === '3g') await p.route(/127\.0\.0\.1/, async (r) => { const img = /\.(webp|png|jpe?g|gif|svg)(\?|$)/.test(r.request().url()); await new Promise((ok) => setTimeout(ok, img ? 1500 : 400)); r.continue().catch(() => {}); });
 if (cen.net === 'img6' || cen.fault === 'img6') await p.route(/\.(webp|png|jpe?g|gif|svg)(\?|$)/, async (r) => { await new Promise((ok) => setTimeout(ok, 6000)); r.continue().catch(() => {}); });
 if (cen.fault === 'noimg') await p.route(/\.(webp|png|jpe?g|gif|svg)(\?|$)/, (r) => r.abort());
+
+// Chave do V4 desligada (/js/funil.js, v4Caneta: false): o desfazer em 1 minuto.
+// Serve o /js/funil.js com v4Caneta: false (o mesmo arquivo que iria ao ar).
+if (cen.v4Desligado) await p.route(/\/js\/funil\.js(\?|$)/, async (r) => {
+  const resp = await r.fetch(); const txt = await resp.text();
+  if (!/v4Caneta: true/.test(txt)) throw new Error('funil.js sem v4Caneta: true');
+  await r.fulfill({ response: resp, body: txt.replace('v4Caneta: true', 'v4Caneta: false') });
+});
+// O caneta.js so pode baixar no V4.
+const baixouCaneta = [];
+p.on('request', (r) => { if (/\/quiz2\/caneta\.(js|css)/.test(r.url())) baixouCaneta.push(r.url()); });
 
 // Falhas injetadas no navegador.
 await p.addInitScript((fault) => {
@@ -88,8 +108,19 @@ await p.addInitScript((fault) => {
 }, cen.fault);
 
 const base = `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
-const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${cen.variant === "v3" ? 1 : 0}`
-  : `${base}?quiz_v3=${cen.variant === 'v3' ? 1 : 0}&utm_source=teste&utm_campaign=teste_qa`;
+// V4 (ramo da caneta): ?quiz_v4=1. cen.entrada 'anuncio': campanha com "caneta". cen.ref: codigo de indicacao no link.
+const V4 = cen.variant === 'v4';
+const tipoV3 = cen.variant === 'v3' || V4; // telas do v3 (o V4 e o v3 com o ramo da caneta)
+// 02/12/2026 (no ar): o anuncio de caneta abre o V4 sozinho, sem ?quiz_v4=1 (o caminho real). O link do e-mail de quem veio
+// dele traz publico=caneta. ?quiz_v4=1 so nos casos fora do anuncio (teste do V4 sem caneta).
+const resumeCaneta = !!(cen.resumeAnswers && cen.resumeAnswers.entryPath === 'caneta_anuncio');
+const viaLink = V4 && (cen.entrada === 'anuncio' && !cen.resumeAnswers || resumeCaneta);
+const extraV4 = V4 ? `${viaLink ? (resumeCaneta ? '&publico=caneta' : '') : '&quiz_v4=1'}${cen.ref ? `&ref=${cen.ref}` : ''}${cen.semApp ? '&v4_app=0' : ''}` : '';
+// V4: so o anuncio de caneta (campanha com "caneta") muda alguma coisa; o resto e o v3. cen.campanha: forca a campanha
+// (a chave v4Caneta desligada com campanha de caneta tem de dar o funil de hoje).
+const campanha = cen.campanha || (V4 && cen.entrada === 'anuncio' ? 'teste_caneta_qa' : 'teste_qa');
+const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
+  : `${base}?quiz_v3=${tipoV3 ? 1 : 0}&utm_source=teste&utm_campaign=${campanha}${extraV4}`;
 
 const atual = () => { const v = eventos.filter((e) => e.ev === 'web_quiz_step_viewed'); return v.length ? v[v.length - 1].pr.step_name : null; };
 const nViews = () => eventos.filter((e) => e.ev === 'web_quiz_step_viewed').length;
@@ -128,15 +159,41 @@ function escolhas(step) {
     case 'health': return P.cond ? [/hipertens|press[aã]o|diabet/i] : [/nenhuma/i];
     case 'pain': {
       const r = [];
-      if (cen.variant === 'v3') { if (P.dor) r.push(/sinto dor/i, /joelho/i); if (P.cond) r.push(/condi[cç][aã]o de sa[uú]de/i, /hipertens|press[aã]o|diabet/i); if (!r.length) r.push(/nenhuma$/i); return r; }
+      if (tipoV3) { if (P.dor) r.push(/sinto dor/i, /joelho/i); if (P.cond) r.push(/condi[cç][aã]o de sa[uú]de/i, /hipertens|press[aã]o|diabet/i); if (!r.length) r.push(/nenhuma$/i); return r; }
       return P.dor ? [/sim/i, /joelho/i] : [/n[aã]o$|nenhuma$/i];
     }
     case 'diet': return [/como de tudo|onív|omn/i];
+    // V4 (anuncio de caneta): a dificuldade do tratamento e o "alem da caneta" pelo cenario.
+    case 'caneta_dificuldade': return cen.desafio ? [new RegExp(cen.desafio, 'i')] : [];
+    case 'caneta_alem': return cen.alem ? [new RegExp(cen.alem, 'i')] : [];
+    case 'caneta_abandono': return cen.abandono ? [new RegExp(cen.abandono, 'i')] : [];
+    case 'caneta_evento': return [cen.evento ? new RegExp(cen.evento, 'i') : /n[aã]o tenho/i];
+    case 'caneta_momento': return [cen.caneta === 'vai' ? /ainda n[aã]o comecei/i : /j[aá] estou aplicando/i];
+    case 'caneta_remedio': return [cen.remedio ? new RegExp(cen.remedio, 'i') : /mounjaro/i];
+    // Manipulado e Outro nao tem doses na lista: sem dose da lista, "Ainda nao sei".
+    case 'caneta_dose': return cen.dose === 'naosei' ? [/ainda n[aã]o sei/i] : cen.dose === 'pers' ? [/dose personalizada/i] : [/^(5|0,5|7|1,2|1,5) mg$|^ainda n[aã]o sei$/i]; // uma escolha so: a dose da lista (vem antes) ou "Ainda nao sei"
+    case 'caneta_frequencia': return cen.freqOutro ? [/^outro$/i] : [];
+    case 'main_difficulty': return cen.dificuldade ? [new RegExp(cen.dificuldade, 'i')] : [];
+    case 'caneta_preocupacoes': return (cen.preoc || ['massa magra', 'recuperar o peso']).map((x) => new RegExp(x, 'i'));
     default: return [];
   }
 }
 
+const SHOT_STEPS = ['caneta_evento', 'caneta_evento_data', 'prova_social', 'caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_dia', 'caneta_dificuldade', 'caneta_solucao', 'gender', 'weight', 'caneta_inicio', 'caneta_peso_inicio',
+  'caneta_projecao', 'caneta_preocupacoes', 'caneta_preocupacoes_info', 'caneta_abandono', 'caneta_abandono_info', 'caneta_antes_depois', 'target_weight', 'building', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'training_summary', 'food_summary',
+  'caneta_vitrine', 'building', 'plan_summary', 'price_reveal'];
+let ultimoPrint = null;
 const vistos = []; let preso = 0; let ultimo = null; let desdeMudou = Date.now(); let voltou = false, recarregou = false;
+const feitos = new Set(); // navegacao extra do V4 (uma vez por tela)
+const midiaVista = new Set();
+// Midia do celular (video do app ou capa): 'video' (tocando ou com dados), 'capa' (imagem carregada), 'carregando' ou 'vazio'.
+const midia = () => p.evaluate(() => {
+  const cel = document.querySelector('#scroll .k4-cel'); if (!cel) return 'sem-celular';
+  const v = cel.querySelector('video'); const i = cel.querySelector('img');
+  if (v) return v.readyState >= 2 ? 'video' : v.error ? 'video-erro' : 'carregando';
+  if (i) return i.complete && i.naturalWidth > 0 ? 'capa' : 'vazio';
+  return 'vazio';
+});
 const LIMITE_TELA = 15000;
 try {
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -152,7 +209,63 @@ try {
     const n = nViews();
     if (step !== ultimo || n !== preso) { ultimo = step; preso = n; desdeMudou = Date.now(); vistos.push(step); const ruim = await textoRuim(); if (ruim) falha(`texto ruim em ${step}: "${ruim}"`); }
     if (Date.now() - desdeMudou > 45000) { falha(`travou em ${step} (45 s sem mudar)`); break; }
-    if (step === 'price_reveal') { await p.waitForTimeout(1500); break; }
+    // Prints (so com SHOTS=<pasta>, para revisao): cada tela nova ou alterada do V4 na 1a vez que aparece.
+    if (process.env.SHOTS && step !== ultimoPrint && SHOT_STEPS.includes(step)) {
+      ultimoPrint = step; await p.waitForTimeout(step === 'building' ? 350 : 1100);
+      const nome = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_${String(vistos.filter((x) => x !== step).length).padStart(2, '0')}_${step}`;
+      await p.screenshot({ path: `${nome}.png` });
+      // Resumo: o card da caneta, abaixo da dobra.
+      if (step === 'plan_summary') { const c = await p.$('.k4-resumo-caneta'); if (c) { await c.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_caneta.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); } }
+      if (step === 'caneta_remedio' || step === 'caneta_preocupacoes_info') { await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${nome}_fim.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+    }
+    // V4: o video do app (solucao e resolvido) toca ou fica a capa; nunca o celular vazio.
+    if (V4 && ['caneta_solucao', 'caneta_resolvido'].includes(step) && !midiaVista.has(step)) {
+      midiaVista.add(step);
+      let m = await midia();
+      for (let k = 0; k < 16 && (m === 'carregando' || m === 'video-erro'); k++) { await p.waitForTimeout(500); m = await midia(); }
+      res.midia = { ...(res.midia || {}), [step]: m };
+      if (m !== 'sem-celular') {
+        if (cen.fault === 'novideo' && m !== 'capa') falha(`${step}: video falhou e a capa nao ficou (${m})`);
+        if (cen.fault !== 'novideo' && cen.fault !== 'noimg' && !['video', 'capa'].includes(m)) falha(`${step}: video nao carregou (${m})`);
+      }
+    }
+    // V4: voltar com o botao do celular (historico do navegador), recarregar e abrir o link de novo, no bloco da caneta.
+    if (V4 && cen.nav === 'voltarCelular' && step === 'caneta_dose' && !feitos.has('voltar')) {
+      feitos.add('voltar'); await p.goBack().catch(() => {}); await p.waitForTimeout(1200);
+      if (!/\/quiz2\//.test(p.url())) falha(`botao voltar saiu do quiz (${p.url()})`);
+      else if (atual() !== 'caneta_remedio') falha(`botao voltar em caneta_dose foi para ${atual()}`);
+      continue;
+    }
+    if (V4 && cen.nav === 'recarregarCaneta' && ['caneta_dose', 'caneta_preocupacoes_info', 'caneta_resolvido'].includes(step) && !feitos.has(step)) {
+      feitos.add(step); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+      if (atual() !== step) falha(`recarregar em ${step} voltou para ${atual()}`);
+      continue;
+    }
+    if (V4 && cen.nav === 'reabrir' && step === 'caneta_projecao' && !feitos.has('reabrir')) {
+      feitos.add('reabrir'); await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+      res.reabriu_em = atual();
+      continue;
+    }
+    if (step === 'price_reveal') {
+      await p.waitForTimeout(1500);
+      // Prints do preco: o codigo de indicacao aberto e as fontes abertas.
+      if (process.env.SHOTS) {
+        const pre = `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_preco`;
+        await p.screenshot({ path: `${pre}_topo.png` });
+        await p.$eval('#scroll', (x) => { x.scrollTop = x.scrollHeight; }).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${pre}_fim.png` });
+        await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); await p.waitForTimeout(300);
+        const ref = await p.$('.k4-ref-link');
+        if (ref) { await ref.scrollIntoViewIfNeeded(); await ref.click(); await p.waitForTimeout(500); await p.screenshot({ path: `${pre}_codigo.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+        // "O que voce recebe no app", com o controle da caneta.
+        const rec = await p.$('text=Controle da caneta');
+        if (rec) { await rec.scrollIntoViewIfNeeded(); await p.$eval('#scroll', (x) => { x.scrollTop += 120; }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${pre}_recebe.png` }); await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); }
+        const f = await p.$('.k4-fontes-preco summary');
+        if (f) { await f.scrollIntoViewIfNeeded(); await f.click(); await p.waitForTimeout(400); await p.$eval('.k4-fontes-preco', (x) => x.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await p.screenshot({ path: `${pre}_fontes.png` }); }
+        await p.$eval('#scroll', (x) => { x.scrollTop = Math.round(innerHeight * 0.75); }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: `${pre}_meio.png` });
+        await p.$eval('#scroll', (x) => { x.scrollTop = 0; }).catch(() => {}); await p.waitForTimeout(300);
+      }
+      break;
+    }
 
     // Navegacao extra: voltar e trocar resposta; recarregar no meio.
     if (cen.nav === 'voltar' && !voltou && step === 'activity') {
@@ -188,6 +301,13 @@ try {
       const b = await footBtn(); if (b) await clica(b);
       await p.waitForTimeout(2500); continue;
     }
+    // V4: campos da dose personalizada, dos dias e da data do inicio.
+    if (step === 'caneta_dose' && cen.dose === 'pers') { const c = await p.$('#k4-dose'); if (!c) { await marca(/dose personalizada/i); await p.waitForTimeout(300); continue; } await c.fill('0,75'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_campo_dose.png` }); const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
+    if (step === 'caneta_frequencia' && cen.freqOutro) { const c = await p.$('#k4-dias'); if (!c) { await marca(/^outro$/i); await p.waitForTimeout(300); continue; } await c.fill('10'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${cen.w}_${cen.tag || 'v4'}_campo_dias.png` }); const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
+    // V4: data especial daqui a 60 dias.
+    if (step === 'caneta_evento_data' && cen.semData) { const l = p.getByRole('button', { name: /ainda n[aã]o sei a data/i }); if (await l.count()) await clica(l.first()); else falha('sem a saida "Ainda nao sei a data"'); await p.waitForTimeout(500); continue; }
+    if (step === 'caneta_evento_data') { const d = new Date(Date.now() + 60 * 864e5); const t = `${String(d.getDate()).padStart(2, '0')}${String(d.getMonth() + 1).padStart(2, '0')}${d.getFullYear()}`; const i = await p.$('input.date'); if (i) { await i.fill(''); await i.type(t); } const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
+    if (step === 'caneta_inicio') { const i = await p.$('input.date'); if (i) { await i.fill(''); await i.type('15032026'); } const b = await footBtn(); if (b) await clica(b); await p.waitForTimeout(500); continue; }
     if (['building', 'plan_summary_wait'].includes(step)) { if (telaParadaMs > LIMITE_TELA) falha(`${step} nao avancou sozinha em 15 s`); continue; }
 
     // Generico: marca as escolhas do perfil; sem escolha marcada, a primeira opcao; depois o botao.
@@ -216,6 +336,8 @@ try {
     if (telaParadaMs > LIMITE_TELA) falha(`${step} sem saida: sem botao e nao avancou em 15 s`);
   }
   res.passos = vistos;
+  res.passos_todos = [...new Set(vistos)];
+  res.telas_ate_preco = eventos.filter((e) => e.ev === 'web_quiz_step_viewed').map((e) => e.pr.step_name).filter((x, i, l) => l.indexOf(x) === i).length;
   res.chegou_preco = atual() === 'price_reveal';
   if (!res.chegou_preco) falha(`nao chegou ao preco (parou em ${atual()})`);
 
@@ -254,6 +376,35 @@ try {
 const views = eventos.filter((e) => e.ev === 'web_quiz_step_viewed');
 res.eventos_tela = views.length;
 const esperadoVar = cen.resumeAnswers ? null : cen.variant;
+// V4: todo evento com ramo, e nenhum valor da caneta (remedio, dose, momento) nos eventos.
+if (V4) {
+  const semRamo = eventos.filter((e) => /^web_quiz/.test(e.ev) && !['sem_caneta', 'caneta_anuncio'].includes(e.pr.ramo));
+  if (semRamo.length) falha(`evento V4 sem ramo: ${[...new Set(semRamo.map((e) => e.ev))].join(',')}`);
+  const saude = eventos.filter((e) => Object.entries(e.pr).some(([k, v]) => k !== 'step_name' && k !== 'step_number' && /mounjaro|ozempic|wegovy|rybelsus|trulicity|saxenda|victoza|olire|manipulado|glp1|using|planning|dose/i.test(String(v))));
+  if (saude.length) falha('evento com dado da caneta: ' + [...new Set(saude.map((e) => e.ev))].join(','));
+  const prop = eventos.flatMap((e) => Object.keys(e.pr)).filter((k) => /glp1|caneta_momento|remedio|dose/i.test(k));
+  if (prop.length) falha('propriedade da caneta no PostHog: ' + [...new Set(prop)].join(','));
+  const fim = eventos.filter((e) => e.ev === 'web_quiz_price_revealed').pop();
+  // Preco do anuncio de caneta (02/12/2026): sem campo de codigo; selo so com ?ref=; WhatsApp do fundador so no fim; a linha
+  // "Seu acesso vai para" continua.
+  if (res.chegou_preco && cen.entrada === 'anuncio' && !cen.resumeAnswers) {
+    const q = await p.evaluate(() => ({ campo: !!document.querySelector('.k4-ref-link, .k4-ref-input'), selo: !!document.querySelector('.k4-ref-selo'),
+      zap: !!document.querySelector('#scroll .fx-zap'), fim: (document.querySelector('#scroll .k4-fundador a') || {}).href || '',
+      acesso: /Seu acesso vai para/.test(document.querySelector('#scroll').innerText) }));
+    if (q.campo) falha('preco da caneta: ainda tem o campo do codigo');
+    if (q.selo) falha('preco da caneta: selo da indicacao na tela (saiu em 02/12)');
+    if (q.zap) falha('preco da caneta: WhatsApp do fundador ainda embaixo do botao');
+    if (!/wa\.me\/\d+/.test(q.fim)) falha('preco da caneta: sem o link do fundador no fim');
+    if (!q.acesso) falha('preco da caneta: sumiu "Seu acesso vai para"');
+  }
+  // Retomada: o ramo vem do lead (entryPath); sem ele (web-lead de hoje), o preco comum.
+  const ramoEsp = cen.resumeAnswers ? (cen.resumeAnswers.entryPath === 'caneta_anuncio' ? 'caneta_anuncio' : 'sem_caneta') : cen.entrada === 'anuncio' ? 'caneta_anuncio' : 'sem_caneta';
+  if (cen.resumeAnswers && res.chegou_preco && (ramoEsp === 'caneta_anuncio') !== !!(await p.$('.k4-tit-preco').catch(() => null))) falha(`retomada: titulo da caneta no preco ${ramoEsp === 'caneta_anuncio' ? 'faltando' : 'sobrando'}`);
+  if (fim && fim.pr.ramo !== ramoEsp) falha(`ramo no preco ${fim.pr.ramo} (esperado ${ramoEsp})`);
+  if (cen.ref && !ofertas.some((u) => u.includes(`coupon=${cen.ref}`))) falha('codigo de indicacao nao foi para a Cakto');
+}
+if (!V4 && baixouCaneta.length) falha('fora do V4 baixou o caneta.js (o funil de hoje mudou)');
+if (V4 && !baixouCaneta.length) falha('V4 sem o caneta.js');
 const errados = views.filter((e) => esperadoVar && e.pr.quiz_variant !== esperadoVar).map((e) => `${e.pr.step_name}:${e.pr.quiz_variant}`);
 if (errados.length) falha(`quiz_variant errado: ${[...new Set(errados)].slice(0, 6).join(', ')}`);
 res.erros_evento = eventos.filter((e) => e.ev === 'web_quiz_step_error').map((e) => `${e.pr.step_name}:${e.pr.erro}`);
@@ -267,8 +418,60 @@ if (!cen.resumeAnswers) {
     const faltamAns = ['goal', 'gender', 'birthDate', 'heightCm', 'weightKg', 'activityLevel', 'fitnessLevel', 'equipment', 'workoutDays', 'workoutDuration', 'hasPain', 'conditions', 'planSetupChoice', 'mealCount', 'dietType', 'foodRestrictions', 'foodDislikes', 'foodBudget', 'mealSetupChoice', 'commitmentSignedAt', 'fullName', 'quizVersion', 'targets'].filter((k) => !(k in ans));
     if (faltam.length) falha('lead sem: ' + faltam.join(','));
     if (faltamAns.length) falha('lead.answers sem: ' + faltamAns.join(','));
-    if (ans.quizVersion !== (cen.variant === 'v3' ? 'v3' : 'v2')) falha(`quizVersion ${ans.quizVersion}`);
-    if (cen.variant === 'v3' && !ans.mainDifficulty) falha('lead v3 sem mainDifficulty');
+    if (ans.quizVersion !== (V4 ? 'v4' : cen.variant === 'v3' ? 'v3' : 'v2')) falha(`quizVersion ${ans.quizVersion}`);
+    if (tipoV3 && !ans.mainDifficulty) falha('lead v3 sem mainDifficulty');
+    // V4: os campos da caneta, o caminho e o codigo de indicacao.
+    if (V4) {
+      const usa = cen.entrada === 'anuncio';
+      const ramo = usa ? 'caneta_anuncio' : 'sem_caneta';
+      for (const k of ['medicationCategories', 'glp1Status', 'entryPath', 'refCode']) if (!(k in ans)) falha(`lead V4 sem ${k}`);
+      if (ans.entryPath !== ramo) falha(`entryPath ${ans.entryPath} (esperado ${ramo})`);
+      if (usa) {
+        if (!(ans.medicationCategories || []).includes('glp1')) falha('lead sem glp1 em medicationCategories');
+        const st = cen.caneta === 'vai' ? 'planning' : 'using';
+        if (ans.glp1Status !== st) falha(`glp1Status ${ans.glp1Status} (esperado ${st})`);
+        if (!ans.glp1Medication) falha('lead sem glp1Medication');
+        if (!ans.glp1Frequency) falha('lead sem glp1Frequency');
+        if (cen.dose === 'pers' && ans.glp1DoseMg !== 0.75) falha(`dose personalizada ${ans.glp1DoseMg}`);
+        if (cen.dose === 'naosei' && (ans.glp1DoseChoice !== 'nao_sei' || ans.glp1DoseMg !== null)) falha(`dose nao sei: ${ans.glp1DoseChoice} ${ans.glp1DoseMg}`);
+        if (!cen.dose && !/manipulado|outro/.test(cen.remedio || '') && (ans.glp1DoseChoice !== 'lista' || !(ans.glp1DoseMg > 0))) falha(`dose da lista: ${ans.glp1DoseChoice} ${ans.glp1DoseMg}`);
+        if (cen.freqOutro && (ans.glp1Frequency !== 'custom' || ans.glp1FrequencyDays !== 10)) falha(`frequencia outro: ${ans.glp1Frequency} ${ans.glp1FrequencyDays}`);
+        if (st === 'using' && ans.glp1StartDate !== '2026-03-15') falha(`glp1StartDate ${ans.glp1StartDate}`);
+        if (st === 'planning' && (ans.glp1StartDate || ans.glp1StartWeightKg)) falha('quem nao comecou foi com data ou peso do inicio');
+      } else if (ans.glp1Status !== 'none') falha(`glp1Status ${ans.glp1Status} (esperado none)`);
+      if ((ans.refCode || null) !== (cen.ref || null)) falha(`refCode ${ans.refCode} (esperado ${cen.ref || null})`);
+      // Telas do ramo: so quem usa caneta; no anuncio, logo depois da capa e sem a explicativa da caneta.
+      const telasCaneta = (res.passos_todos || []).filter((x) => /^caneta_/.test(x));
+      if (!usa && telasCaneta.length) falha(`sem caneta viu ${telasCaneta.join(',')}`);
+      if (usa && !telasCaneta.includes('caneta_remedio')) falha('quem usa caneta nao viu o ramo');
+      // Anuncio de caneta: abre direto na fase do tratamento, sem capa, como o Monju.
+      if (usa && (res.passos_todos || [])[0] !== 'caneta_momento') falha(`anuncio: 1a tela ${(res.passos_todos || [])[0]} (esperado caneta_momento)`);
+      if (usa && !telasCaneta.includes('caneta_preocupacoes')) falha('quem usa caneta nao viu as preocupacoes');
+      if (usa && !(ans.glp1Concerns || []).length) falha('lead sem glp1Concerns');
+      const semanal = ans.glp1Frequency === 'weekly' || ans.glp1Frequency === 'biweekly';
+      if (usa && semanal && !(Number.isInteger(ans.glp1Weekday) && ans.glp1Weekday >= 0 && ans.glp1Weekday <= 6)) falha(`glp1Weekday ${ans.glp1Weekday}`);
+      if (usa && !semanal && ans.glp1Weekday != null) falha(`glp1Weekday sem frequencia semanal: ${ans.glp1Weekday}`);
+      // Anuncio: os blocos na ordem (caneta, transicao, plano, fechamento), o bloco mais dificil primeiro e o que os geradores usam.
+      if (usa) {
+        const P = res.passos_todos || [], ix = (id) => P.indexOf(id);
+        for (const t of ['caneta_dificuldade', 'caneta_solucao', 'gender', 'caneta_projecao', 'caneta_preocupacoes_info', 'caneta_abandono', 'caneta_abandono_info', 'caneta_antes_depois', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'caneta_vitrine'])
+          if (ix(t) < 0) falha(`anuncio sem ${t}`);
+        if (!(ix('caneta_preocupacoes_info') < ix('caneta_abandono') && ix('caneta_abandono') < ix('caneta_abandono_info') && ix('caneta_abandono_info') < ix('caneta_antes_depois'))) falha('anuncio: telas 24 e 25 do Monjamy fora do lugar');
+        if (!(ix('caneta_antes_depois') < ix('caneta_transicao') && ix('caneta_transicao') < ix('caneta_alem') && ix('caneta_alem') < ix('level') && ix('food_summary') < ix('caneta_vitrine'))) falha('anuncio: blocos fora de ordem');
+        if (ans.mainDifficulty === 'food' ? !(ix('meals') < ix('level')) : !(ix('level') < ix('meals'))) falha(`anuncio: ordem treino/comida errada para ${ans.mainDifficulty}`);
+        for (const t of ['level', 'equipment', 'days', 'duration', 'cardio', 'pain', 'focus', 'meals', 'diet', 'allergies', 'dislikes', 'budget', 'nutritionist', 'sleep']) if (ix(t) < 0) falha(`anuncio sem a pergunta ${t}`);
+        for (const t of ['capa', 'goal', 'supplements', 'meal_places', 'cooking', 'kitchen', 'household', 'rota', 'did_you_know_training', 'did_you_know_food']) if (ix(t) >= 0) falha(`anuncio com a tela ${t}`);
+        // Data especial antes da projecao; prova social depois da vitrine e antes do montando.
+        if (!(ix('caneta_evento') >= 0 && ix('caneta_evento') < ix('caneta_projecao'))) falha('anuncio: data especial fora do lugar');
+        if (cen.evento && cen.semData && !(ix('caneta_evento_data') > ix('caneta_evento') && ans.specialEvent && ans.specialEvent !== 'none' && !ans.specialEventDate)) falha(`data especial sem data no lead: ${ans.specialEvent} ${ans.specialEventDate}`);
+        if (cen.evento && !cen.semData && !(ix('caneta_evento_data') > ix('caneta_evento') && ans.specialEvent && ans.specialEventDate)) falha(`data especial no lead: ${ans.specialEvent} ${ans.specialEventDate}`);
+        if (!cen.evento && (ans.specialEvent !== 'none' || ans.specialEventDate)) falha(`data especial sem evento: ${ans.specialEvent} ${ans.specialEventDate}`);
+        if (!(ix('prova_social') > ix('caneta_vitrine') && ix('prova_social') < ix('building'))) falha('anuncio: prova social fora do lugar');
+        if (!ans.glp1Challenge) falha('lead sem glp1Challenge');
+        res.telas_caneta = ix('caneta_transicao'); res.telas_plano = ix('caneta_vitrine') - ix('caneta_transicao');
+      } else if ((res.passos_todos || []).some((x) => /^caneta_/.test(x))) falha('V4 sem anuncio com tela da caneta');
+      if (cen.caneta === 'vai' && (telasCaneta.includes('caneta_inicio') || telasCaneta.includes('caneta_peso_inicio'))) falha('quem nao comecou viu data ou peso do inicio');
+    }
     if ('metaShape' in ans) falha('lead com metaShape');
     if (!leadCorpo.consents || !leadCorpo.consents.terms_accepted_at || !leadCorpo.consents.health_data_consent_at) falha('lead sem aceites');
     res.lead_chaves = Object.keys(ans).length;
@@ -277,12 +480,13 @@ if (!cen.resumeAnswers) {
 }
 
 // Console: sem erro (menos as imagens barradas de proposito).
-const erros = consoleErros.filter((x) => !(cen.fault === 'noimg' && /Failed to load resource|ERR_FAILED|cancel/i.test(x)) && !/net::ERR_ABORTED/.test(x));
+const erros = consoleErros.filter((x) => !(['noimg', 'novideo', 'leaderr', 'leadslow'].includes(cen.fault) && /Failed to load resource|ERR_FAILED|cancel|abort|500/i.test(x)) && !/net::ERR_ABORTED/.test(x));
 const forcados = erros.filter((x) => /falha forcada/.test(x));
 if (erros.length - forcados.length) falha('console: ' + [...new Set(erros.filter((x) => !/falha forcada/.test(x)))].slice(0, 3).join(' | '));
 res.falhas_forcadas = forcados.length;
 res.tempo_s = Math.round((Date.now() - t0) / 1000);
 res.ok = res.falhas.length === 0;
 if (!cen.explore) delete res.passos;
+if (process.env.DUMP_LEAD && leadCorpo) fs.writeFileSync(process.env.DUMP_LEAD, JSON.stringify(leadCorpo, null, 1));
 console.log(JSON.stringify(res));
 await br.close();

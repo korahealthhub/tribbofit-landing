@@ -1,0 +1,234 @@
+/* Quiz V4 (01/12/2026, so em teste com ?quiz_v4=1): telas do ramo da caneta e explicativas (quiz2/caneta.js). */
+
+/* Explicativas: print do app num celular, 3 pontos com emoji. */
+.k4-cel { align-self: center; margin: 4px auto 0; height: clamp(140px, calc(100vh - 590px), 250px); aspect-ratio: 300 / 560; padding: 6px; border-radius: 26px;
+  background: #0E1116; box-shadow: 0 14px 32px rgba(14,26,29,.18), inset 0 0 0 1.5px #2A2F36; overflow: hidden; }
+.k4-cel img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 20px; }
+.k4-pontos { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.k4-pontos li { display: flex; align-items: center; gap: 12px; }
+.k4-pontos li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.k4-pontos b { font-size: 15px; line-height: 20px; color: var(--t1); }
+.k4-pontos span { font-size: 14px; line-height: 19px; color: var(--t2); }
+.k4-rodape { margin-top: 12px; }
+
+/* Cartoes de exemplo das funcoes que o app ainda vai ter (lembrete e sintomas). */
+.k4-mock { margin-top: 8px; padding: 14px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 6px 20px rgba(14,26,29,.08); display: flex; flex-direction: column; gap: 10px; }
+.k4-mock-tit { font-size: 15px; color: var(--t1); }
+.k4-mock-l { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(123,63,242,.06); }
+.k4-mock-l div { display: flex; flex-direction: column; }
+.k4-mock-l b { font-size: 14px; color: var(--t1); }
+.k4-mock-l span { font-size: 13px; color: var(--t2); }
+.k4-mock-emo { font-size: 22px; }
+.k4-bar { display: grid; grid-template-columns: 112px 1fr 36px; align-items: center; gap: 8px; font-size: 13px; color: var(--t1); }
+.k4-bar i { height: 8px; border-radius: 8px; background: rgba(14,26,29,.08); overflow: hidden; }
+.k4-bar em { display: block; height: 100%; border-radius: inherit; background: var(--teal); }
+.k4-bar b { text-align: right; font-size: 13px; }
+
+/* Campos (dose personalizada e "a cada quantos dias"). */
+.k4-campo { margin-top: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.k4-campo-txt { margin: 0; font-size: 14px; color: var(--t2); }
+.k4-campo-linha { display: flex; align-items: center; gap: 10px; }
+.k4-campo-linha .k4-num { flex: 1; min-width: 0; }
+.k4-campo-linha span { font-weight: 600; color: var(--t2); }
+.k4-link { margin-top: 12px; }
+
+/* Comparativo (43R) de quem usa caneta. */
+.k4-comp-tit { margin-bottom: 14px; }
+.k4-comp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.k4-col { padding: 14px 12px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 6px 20px rgba(14,26,29,.06); }
+.k4-col.com { box-shadow: 0 0 0 2px var(--teal), 0 6px 20px rgba(14,26,29,.06); }
+.k4-col-rot { display: block; font-size: 15px; line-height: 19px; color: var(--t1); margin-bottom: 10px; min-height: 38px; }
+.k4-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.k4-col li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 18px; color: var(--t1); }
+.k4-col li svg { margin-top: 1px; }
+.k4-comp-txt { margin: 14px 0 0; font-size: 15px; line-height: 21px; color: var(--t1); }
+
+/* Fontes (lista com link, fechada por padrao). */
+.k4-fontes { margin-top: 10px; font-size: 13px; line-height: 18px; color: var(--t2); }
+.k4-fontes summary { cursor: pointer; font-weight: 600; }
+.k4-fontes ol { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.k4-fontes a { color: var(--t2); }
+.k4-fontes-preco { padding: 0 4px; }
+
+/* Preco: ancora (chave) e codigo de indicacao discreto. */
+.k4-ancora { margin: 6px 4px 0; font-size: 14px; line-height: 19px; color: var(--t2); text-align: center; }
+.k4-ref { margin: 6px 0 0; text-align: center; }
+.k4-ref-link { font-size: 13px; color: var(--t2); }
+.k4-ref-linha { display: flex; gap: 8px; align-items: center; }
+.k4-ref-input { flex: 1; min-width: 0; text-transform: uppercase; }
+.k4-ref-btn { padding: 0 16px; height: 48px; border-radius: 14px; border: 0; background: var(--t1); color: #FFFFFF; font-weight: 700; font-size: 15px; }
+
+/* C7B: um cartao por preocupacao marcada. */
+.k4-cartoes { display: flex; flex-direction: column; gap: 10px; }
+.k4-cartao { padding: 14px; }
+.k4-cartao-tit { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.k4-cartao-tit b { font-size: 15px; line-height: 20px; color: var(--t1); }
+.k4-cartao p { margin: 0; font-size: 14px; line-height: 20px; color: var(--t2); }
+
+/* 12C. Projecao do caminho curto. */
+.k4-proj { margin-top: 8px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.k4-proj-l { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; color: var(--t2); }
+.k4-proj-l b { font-size: 22px; color: var(--t1); white-space: nowrap; }
+.k4-proj-l.forte b { color: var(--teal); font-size: 26px; }
+.k4-proj-seta { font-size: 18px; color: var(--t2); padding-left: 4px; }
+.k4-proj-txt { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--t1); }
+
+/* Preco de quem usa caneta: beneficios e aviso fixo. */
+.k4-benef-l { display: flex; gap: 10px; align-items: flex-start; }
+.k4-benef-l div { display: flex; flex-direction: column; gap: 2px; }
+.k4-benef-l b { font-size: 15px; line-height: 20px; }
+.k4-benef-l span { font-size: 14px; line-height: 19px; color: var(--t2); }
+.k4-aviso { margin: 12px 4px 0; font-size: 13px; line-height: 18px; color: var(--t2); text-align: center; }
+
+/* Titulo do preco de quem usa caneta (mais longo): em telas de 320 px, menor, para o botao de compra caber sem rolar. */
+/* A linha "Previsao" sai nessas telas: a pessoa ja viu a previsao na projecao (12C). */
+@media (max-width: 339px) {
+  .fx-topo-preco .fx-h1.fx-h1-curto.k4-tit-preco { font-size: 18px; line-height: 22px; }
+  .fx-topo-preco:has(.k4-tit-preco) .fx-prev-linha { display: none; }
+}
+
+/* 02/12/2026, funil do anuncio de caneta. Titulo longo fora do balao e o subtitulo logo abaixo. */
+.k4-tit { margin-bottom: 6px; }
+.k4-sub { margin: 0 0 12px; font-size: 16px; line-height: 22px; color: var(--t2); }
+.k4-sub-forte { font-weight: 700; color: var(--t1); }
+.k4-cel video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 20px; }
+
+/* C7B. Preocupacoes validas: mascote no topo e um cartao por resposta, com a tela do app que resolve. */
+.k4-preoc-topo { display: flex; align-items: center; gap: 10px; }
+.k4-preoc-topo .masc-img.k4-preoc-masc { width: 72px; height: auto; flex: none; }
+.k4-preoc-topo .k4-tit { margin: 0; }
+.k4-cartao { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; align-items: start; }
+.k4-thumb { width: 76px; height: 120px; border-radius: 14px; overflow: hidden; background: #0E1116; padding: 4px; box-shadow: 0 6px 16px rgba(14,26,29,.14); }
+.k4-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 10px; }
+.k4-thumb .k4-mock.mini { margin: 0; height: 100%; padding: 6px; gap: 5px; border-radius: 10px; box-shadow: none; overflow: hidden; }
+.k4-mock.mini .k4-mock-l { padding: 4px; gap: 4px; flex-direction: column; align-items: flex-start; }
+.k4-mock.mini .k4-mock-l b, .k4-mock.mini .k4-mock-tit { font-size: 9px; line-height: 11px; }
+.k4-mock.mini .k4-mock-l span { font-size: 8px; line-height: 10px; }
+.k4-mock.mini .k4-mock-emo { font-size: 14px; }
+.k4-mock.mini .k4-bar { grid-template-columns: 1fr; gap: 2px; font-size: 8px; }
+.k4-mock.mini .k4-bar b { display: none; }
+.k4-cartao-txt b { display: block; font-size: 15px; line-height: 20px; color: var(--t1); margin-bottom: 4px; }
+.k4-cartao-txt p { margin: 0; font-size: 14px; line-height: 20px; color: var(--t2); }
+
+/* C9. Transicao. */
+.k4-trans { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-top: 4px; }
+.k4-trans .masc-img.k4-trans-masc { width: 120px; height: auto; }
+.k4-falta { margin: 16px 0 0; text-align: center; font-weight: 700; font-size: 16px; color: var(--t1); }
+
+/* Tela da solucao so com a imagem (progresso): o celular maior. */
+.k4-cel.grande { height: clamp(260px, calc(100vh - 330px), 440px); margin-top: 12px; }
+
+/* 02/12/2026 (noite). Notificacao no formato da de verdade. */
+.k4-notif { display: flex; gap: 10px; align-items: center; margin: 12px auto 0; max-width: 360px; padding: 10px 12px; border-radius: 18px;
+  background: rgba(245,245,247,.92); box-shadow: 0 8px 24px rgba(14,26,29,.12); border: 1px solid rgba(14,26,29,.06); }
+.k4-notif-ic { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+.k4-notif-txt { flex: 1; min-width: 0; }
+.k4-notif-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.k4-notif-topo b { font-size: 13px; color: var(--t1); }
+.k4-notif-topo span { font-size: 12px; color: var(--t2); }
+.k4-notif-txt p { margin: 2px 0 0; font-size: 14px; line-height: 19px; color: var(--t1); font-weight: 600; }
+
+/* Recorte legivel de um elemento do app. */
+.k4-recorte { margin-top: 4px; border-radius: 16px; overflow: hidden; background: #0E1116; box-shadow: 0 8px 22px rgba(14,26,29,.16); }
+.k4-recorte img { display: block; width: 100%; height: auto; }
+
+/* Preocupacoes validas: o texto e, embaixo, o recorte grande do app. */
+.k4-cartao { display: flex; flex-direction: column; gap: 10px; }
+.k4-cartao .k4-notif { margin: 0; max-width: none; }
+
+/* Cartao do evento na projecao. */
+.k4-evento { margin-top: 10px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+.k4-evento p { margin: 0; font-size: 15px; line-height: 21px; color: var(--t1); font-weight: 600; }
+.k4-evento span { display: block; margin-top: 2px; font-size: 13px; color: var(--t2); }
+
+/* Card da caneta no resumo. */
+.k4-rc-l { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 21px; color: var(--t1); }
+.k4-rc-l span:last-child { color: var(--t2); }
+
+/* Tela da solucao: o celular com o video ou o print maior (o video e o centro da tela, como no Monju). */
+.k4-cel.k4-sol { height: clamp(230px, calc(100vh - 470px), 360px); margin-top: 8px; }
+
+/* Notificacao da vespera: titulo em negrito e o corpo normal. */
+.k4-notif-txt p.k4-notif-corpo { font-weight: 400; font-size: 13px; line-height: 18px; color: var(--t2); }
+
+/* 02/12/2026. C7B "Seu plano cuida disso": cartao compacto, texto a esquerda e o recorte do app pequeno a direita. */
+.k4-pcs { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.card.k4-pc { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; align-items: center; padding: 12px 12px 12px 14px; }
+.k4-pc-medo { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 17px; color: var(--t3, #6B7478); margin-bottom: 3px; }
+.k4-pc-emo { font-size: 15px; line-height: 1; }
+.k4-pc-txt b { display: block; font-size: 15px; line-height: 20px; color: var(--t1); }
+.k4-pc-txt p { margin: 3px 0 0; font-size: 13px; line-height: 18px; color: var(--t2); }
+.k4-pc-img { width: 96px; height: 72px; border-radius: 12px; overflow: hidden; background: #0E1116; box-shadow: 0 4px 12px rgba(14,26,29,.14); }
+.k4-pc-img img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+@media (max-width: 339px) { .card.k4-pc { grid-template-columns: minmax(0, 1fr) 76px; } .k4-pc-img { width: 76px; height: 60px; } }
+.k4-pc-img.inteiro { display: flex; align-items: center; }
+.k4-pc-img.inteiro img { height: auto; object-fit: contain; }
+
+/* 02/12/2026. Preco do anuncio de caneta: selo da indicacao (so com ?ref=) e o WhatsApp do fundador no fim. */
+.k4-ref-selo { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 4px 10px; border-radius: 999px; background: #E7F6EF; color: #1F6B4A; font-size: 13px; font-weight: 600; }
+.k4-fundador { margin: 18px 0 8px; text-align: center; font-size: 13.5px; }
+.k4-fundador a { color: var(--t2); text-decoration: underline; text-underline-offset: 2px; }
+
+/* 02/12/2026. Fidelidade ao molde: faixa do IMC, cartao da meta, curva da projecao e "Desta vez vai ser diferente". */
+.k4-imc-faixa { display: inline-block; margin-top: 2px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.k4-imc-baixo { background: #E6F0FF; color: #2557A7; } .k4-imc-normal { background: #E7F6EF; color: #1F6B4A; }
+.k4-imc-sobre { background: #FFF3D6; color: #8A5A00; } .k4-imc-ob1 { background: #FFE6D6; color: #A4470F; }
+.k4-imc-ob2 { background: #FDE0DC; color: #B3261E; } .k4-imc-ob3 { background: #F9D2CE; color: #8C1D18; }
+.card.k4-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; }
+.k4-meta-kg { font-size: 30px; line-height: 36px; color: var(--t1); } .k4-meta-kg.perde { color: #C2452D; }
+.card.k4-meta span { font-size: 15px; color: var(--t2); }
+.card.k4-curva { margin-top: 8px; padding: 10px 12px 6px; }
+.k4-curva svg { display: block; overflow: visible; }
+.k4-curva-kg { font-size: 15px; font-weight: 800; fill: var(--t1); } .k4-curva-kg.meta { fill: #2FA36B; }
+.k4-curva-eixo { font-size: 12px; fill: var(--t2); }
+.k4-curva-linha { stroke-dasharray: 420; stroke-dashoffset: 420; animation: k4-desenha 1.2s ease-out .15s forwards; }
+@keyframes k4-desenha { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .k4-curva-linha { animation: none; stroke-dashoffset: 0; } }
+.k4-alvo { font-size: 44px; line-height: 1; margin: 4px 0 6px; }
+.card.k4-abandono { margin-top: 12px; padding: 14px 16px; }
+.card.k4-abandono p { margin: 0; font-size: 15.5px; line-height: 22px; color: var(--t1); }
+.card.k4-virada { display: flex; gap: 12px; align-items: flex-start; background: #F1ECFF; border-color: transparent; }
+
+/* 02/12/2026. Tela 25 ("Desta vez vai ser diferente"), no estilo do "Seu plano cuida disso". */
+.k4-ab-linha { margin: 6px 0 0; font-size: 17px; line-height: 23px; font-weight: 800; color: var(--t1); }
+.k4-cel.k4-ab-midia { height: clamp(250px, calc(100vh - 400px), 400px); margin-top: 12px; }
+.k4-ab-faixa { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: #F1ECFF; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--t1); }
+.k4-ab-faixa svg { flex: none; }
+.k4-mock .k4-mock-tela { height: 100%; border-radius: 20px; background: #101014; color: #F4F4F6; padding: 12% 8% 8%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6%; overflow: hidden; font-size: 11px; }
+.k4-mock-rot { margin: 0; font-size: 12px; font-weight: 700; color: #B9B9C6; letter-spacing: .3px; }
+.k4-score { position: relative; width: 92px; height: 92px; flex: none; }
+.k4-score svg { display: block; }
+.k4-score-arco { animation: k4-arco 1.1s ease-out both; }
+@keyframes k4-arco { from { stroke-dasharray: 0 999; } }
+@media (prefers-reduced-motion: reduce) { .k4-score-arco { animation: none; } }
+.k4-score-n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.k4-score-n b { font-size: 26px; line-height: 28px; color: #fff; }
+.k4-score-n span { font-size: 9px; color: #B9B9C6; }
+.k4-score-itens { display: flex; gap: 6px; width: 100%; }
+.k4-score-itens div { flex: 1; background: #1D1D24; border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.k4-score-itens span { font-size: 9px; color: #B9B9C6; } .k4-score-itens b { font-size: 12px; color: #D7F205; }
+.k4-tribu { display: flex; gap: 6px; align-items: flex-end; width: 100%; margin-top: auto; }
+.k4-tribu-masc { width: 34px; height: auto; flex: none; }
+.k4-tribu-bal { background: #2B2140; border-radius: 12px 12px 12px 4px; padding: 7px 9px; animation: k4-sobe .5s ease-out .9s both; }
+.k4-tribu-bal b { font-size: 10px; color: #C9B8FF; } .k4-tribu-bal p { margin: 1px 0 0; font-size: 11px; line-height: 14px; color: #fff; }
+@keyframes k4-sobe { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .k4-tribu-bal, .k4-bloq-notif { animation: none; } }
+.k4-bloqueio .k4-mock-tela { background: linear-gradient(160deg, #2B2140, #101014 70%); gap: 4%; padding-top: 10%; }
+.k4-bloq-data { margin: 0; font-size: 10px; color: #D9D9E3; }
+.k4-bloq-hora { margin: 0 0 4%; font-size: 40px; line-height: 42px; font-weight: 300; color: #fff; }
+.k4-bloq-notif { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.12); border-radius: 12px; padding: 7px 8px; animation: k4-sobe .45s ease-out both; }
+.k4-bloq-notif:nth-child(4) { animation-delay: .5s; } .k4-bloq-notif:nth-child(5) { animation-delay: .8s; }
+.k4-bloq-notif.forte { background: rgba(255,255,255,.2); }
+.k4-bloq-topo { display: flex; gap: 5px; align-items: center; } .k4-bloq-topo img { border-radius: 5px; }
+.k4-bloq-topo b { font-size: 9px; color: #E9E9F0; } .k4-bloq-topo span { margin-left: auto; font-size: 9px; color: #C9C9D3; }
+.k4-bloq-notif p { margin: 3px 0 0; font-size: 12px; font-weight: 700; color: #fff; }
+.k4-bloq-notif small { display: block; font-size: 10px; color: #D9D9E3; }
+.k4-bloq-btn { display: inline-block; margin-top: 5px; padding: 4px 12px; border-radius: 999px; background: #D7F205; color: #101014; font-size: 11px; font-weight: 800; }
+/* Cartoes montados da tela 25: a moldura igual a do video e as imagens no tamanho delas (nao o 100% do print). */
+.k4-cel.k4-mock { background: #000; }
+.k4-cel.k4-mock .k4-mock-tela img { width: auto; height: auto; object-fit: contain; border-radius: 5px; }
+.k4-cel.k4-mock .k4-bloq-topo img { width: 18px; height: 18px; }
+.k4-cel.k4-mock img.k4-tribu-masc { width: 34px; height: auto; border-radius: 0; }
+.k4-ab-linha { font-size: clamp(15px, 4.2vw, 17px); line-height: 1.32; }
+.k4-tribu-bal { flex: 1; min-width: 0; }
+.k4-mock .k4-mock-tela { gap: 5%; }

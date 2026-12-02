@@ -5,6 +5,8 @@
 import { chromium, webkit } from 'playwright';
 const [engine, width, net, perfil] = [process.argv[2], +process.argv[3], process.argv[4], process.argv[5]];
 const MODE = process.env.MODE || 'normal', VAR = process.env.VAR || '1';
+// V4=1: o caminho do anuncio de caneta (?quiz_v4=1, campanha com "caneta"), que chega a building depois da prova social.
+const V4 = process.env.V4 === '1';
 const UAS = {
   ios_ig: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 360.0.0.0 (iPhone14,5; iOS 18_1; pt_BR)',
   ios_fb: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [FBAN/FBIOS;FBAV/480.0.0;FBBV/1;FBDV/iPhone14,5;FBMD/iPhone;FBSN/iOS;FBSV/18.1;FBLC/pt_BR]',
@@ -38,7 +40,7 @@ await p.addInitScript((mode) => {
     return raf((t) => cb(window.__modo === 'nan' ? NaN : mode === 'skew' ? Math.min(t, pedido - 4) : t));
   };
 }, MODE);
-await p.goto(`http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/?quiz_v3=${VAR}&utm_source=teste`);
+await p.goto(`http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/?quiz_v3=${VAR}&utm_source=teste${V4 ? '&quiz_v4=1&utm_campaign=teste_caneta_qa' : ''}`);
 await p.waitForFunction(() => window.TF && TF.emptyAnswers && TF.PACE_OPTIONS);
 await p.evaluate(([pf, tela]) => {
   const a = TF.emptyAnswers();
@@ -48,9 +50,17 @@ await p.evaluate(([pf, tela]) => {
     planSetupChoice: 'ai', mealCount: 4, dietType: 'omnivore', foodRestrictions: ['none'], foodDislikes: ['none'], foodBudget: 'economic', hasNutritionist: false,
     supplementsUsage: 'none', calorieKnowledge: 'no', mainObstacle: 'time', metaShape: pf.gender === 'female' ? 'mulher_forte' : 'homem_forte', injuries: [] }, pf);
   if (a.targetWeightKg) { const d = new Date(); d.setMonth(d.getMonth() + 5); a.targetDate = d.toISOString().slice(0, 10); }
+  if (tela === 'prova_social') Object.assign(a, { medicationCategories: ['glp1'], glp1Status: 'using', glp1Medication: 'mounjaro', glp1DoseMg: 5, glp1DoseChoice: 'lista', glp1Frequency: 'weekly', glp1Weekday: 0, glp1Challenge: 'food', glp1StartDate: '2026-03-15', glp1StartWeightKg: 84, glp1Concerns: ['lean_mass', 'regain'], specialEvent: 'none', mainDifficulty: pf.mainDifficulty === 'consistency' ? 'both' : pf.mainDifficulty, quizVersion: 'v4' });
   sessionStorage.setItem('tf_quiz2_progresso', JSON.stringify({ v: 1, tela, a }));
-}, [PERFIS[perfil], VAR === '1' ? 'commitment' : 'building']);
+}, [PERFIS[perfil], V4 ? 'prova_social' : VAR === '1' ? 'commitment' : 'building']);
 await p.reload();
+if (V4) {
+  // Prova social -> building, com a falha injetada (montar: erro no passo da caneta; nan/stop: no relogio da animacao).
+  await p.waitForSelector('#foot .btn:not([disabled])', { timeout: 20000 });
+  if (MODE === 'montar') await p.evaluate(() => { const o = TF.montandoCanetaV4; let n = 0; TF.montandoCanetaV4 = (...x) => { n += 1; if (n === 1) throw new Error('teste montar caneta'); return o(...x); }; });
+  if (MODE === 'nan' || MODE === 'stop') await p.evaluate((m) => { window.__modo = m; }, MODE);
+  await p.click('#foot .btn');
+} else {
 await p.waitForSelector('#nome', { timeout: 15000 });
 await p.fill('#nome', 'Carla Souza');
 await p.click('#foot .btn');
@@ -61,11 +71,12 @@ if (VAR === '1') {
   if (MODE === 'montar') await p.evaluate(() => { const o = TF.injuryPhrase; let n = 0; TF.injuryPhrase = (x) => { n += 1; if (n === 1) throw new Error('teste montar'); return o(x); }; });
   if (MODE === 'nan' || MODE === 'stop') await p.evaluate((m) => { window.__modo = m; }, MODE);
 }
+}
 await p.waitForTimeout(19000);
 const views = eventos.filter((e) => e.ev === 'web_quiz_step_viewed');
 const tb = (views.find((e) => e.pr.step_name === 'building') || {}).t;
 const leads = views.filter((e) => e.pr.step_name === 'lead_form');
 const erros = eventos.filter((e) => e.ev === 'web_quiz_step_error').map((e) => ({ step: e.pr.step_name, num: e.pr.step_number, erro: e.pr.erro, msg: e.pr.erro_msg, aparelho: e.pr.aparelho, navegador: e.pr.navegador, variant: e.pr.quiz_variant }));
 const h1 = await p.evaluate(() => (document.querySelector('#scroll h1') || {}).textContent || '');
-console.log(JSON.stringify({ engine, width, net, perfil, MODE, VAR, UA: process.env.UA || '', ate_form_s: tb && leads[0] ? ((leads[0].t - tb) / 1000).toFixed(1) : null, lead_form_vezes: leads.length, erros, tela: h1.slice(0, 32), log }));
+console.log(JSON.stringify({ engine, width, net, perfil, MODE, VAR, V4, UA: process.env.UA || '', ate_form_s: tb && leads[0] ? ((leads[0].t - tb) / 1000).toFixed(1) : null, lead_form_vezes: leads.length, erros, tela: h1.slice(0, 32), log }));
 await br.close();
