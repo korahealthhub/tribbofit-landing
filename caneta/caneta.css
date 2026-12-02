@@ -176,7 +176,7 @@
 @media (max-width: 380px) {
   .pag-caneta h2 { font-size: 30px; }
   .tribu-capa img { width: 74px; }
-  .tribu-capa .balao { max-width: 160px; font-size: 13px; }
+  .tribu-capa .balao { max-width: 200px; font-size: 13px; margin-bottom: 14px; }
   .feat h3 { font-size: 24px; }
 }
 
