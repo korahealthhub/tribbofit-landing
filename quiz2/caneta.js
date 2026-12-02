@@ -169,14 +169,16 @@ window.TF = window.TF || {};
       // C7B "Seu plano cuida disso" (02/12/2026, pedido do Roberto): por cartao, o icone e a preocupacao pequenos em cinza,
       // a SOLUCAO em negrito, uma linha de explicacao e o recorte do app ao lado. Sem prometer resultado.
       infoTitle: 'Seu plano cuida disso', infoSub: 'O que o Tribbo faz por cada preocupação que você marcou.',
-      // [solucao, uma linha, recorte do app]; a preocupacao e o icone vem de options.
+      // [solucao, uma linha, recorte do app, inteiro?]; o icone vem de options e a preocupacao, de curto (ou do rotulo).
+      // inteiro: o recorte e largo demais para cortar (mostra todo, com fundo escuro).
+      curto: { regain: 'Efeito sanfona', cost: 'Gastar sem resultado' },
       cartoes: {
         lean_mass: ['Treino de força pronto e proteína todo dia', 'Ajudam a manter o músculo enquanto você emagrece.', 'musculo'],
-        regain: ['O hábito de treino e comida fica depois da caneta', 'Quando parar o remédio, você combina com o médico.', 'pesoSoGrafico'],
-        side_effects: ['Anote como se sente e leve para a consulta', 'Veja como cada sintoma muda semana a semana.', 'sintomasCard'],
+        regain: ['O hábito de treino e comida fica depois da caneta', 'Quando parar o remédio, você combina com o médico.', 'pesoGrafico'],
+        side_effects: ['Anote como se sente e leve para a consulta', 'Veja como cada sintoma muda semana a semana.', 'sintomasCard', true],
         dose_errors: ['Lembrete na véspera e na hora', 'E o histórico de cada aplicação guardado no app.', 'homeCaneta'],
-        cost: ['Seu progresso à vista, semana a semana', 'O remédio faz a parte dele; o plano cuida do resto.', 'pesoDesde'],
-        geral: ['Seu plano cuida do treino e da comida', 'O resto, converse com quem te acompanha.', 'pesoDesde'],
+        cost: ['Seu progresso à vista, semana a semana', 'O remédio faz a parte dele; o plano cuida do resto.', 'pesoDesde', true],
+        geral: ['Seu plano cuida do treino e da comida', 'O resto, converse com quem te acompanha.', 'pesoGrafico'],
       },
       soApp: ['side_effects', 'dose_errors'],
       rodape: 'O Tribbo não substitui o seu médico.',
@@ -642,13 +644,13 @@ window.TF = window.TF || {};
       const marcadas = X.options.map((o) => o.value).filter((v) => a.glp1Concerns.includes(v) && (CHAVES.telasApp || !X.soApp.includes(v)));
       const lista = marcadas.length ? marcadas : ['geral'];
       const cartao = (v) => {
-        const [sol, linha, rec] = X.cartoes[v];
+        const [sol, linha, rec, inteiro] = X.cartoes[v];
         const o = X.options.find((x) => x.value === v);
         return h('div', { class: 'card k4-pc' },
           h('div', { class: 'k4-pc-txt' },
-            o ? h('span', { class: 'k4-pc-medo' }, h('span', { class: 'k4-pc-emo', 'aria-hidden': 'true' }, o.emo), o.label) : null,
+            o ? h('span', { class: 'k4-pc-medo' }, h('span', { class: 'k4-pc-emo', 'aria-hidden': 'true' }, o.emo), X.curto[v] || o.label) : null,
             h('b', null, sol), h('p', null, linha)),
-          h('div', { class: 'k4-pc-img', 'aria-hidden': 'true' }, h('img', { src: RECORTES[rec], alt: '', decoding: 'async' })));
+          h('div', { class: inteiro ? 'k4-pc-img inteiro' : 'k4-pc-img', 'aria-hidden': 'true' }, h('img', { src: RECORTES[rec], alt: '', decoding: 'async' })));
       };
       paint({
         body: [titulo(X.infoTitle), h('p', { class: 'k4-sub' }, X.infoSub), h('div', { class: 'k4-pcs' }, lista.map(cartao)), caption(X.rodape, 'k4-rodape')],
