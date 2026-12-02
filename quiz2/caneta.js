@@ -199,7 +199,7 @@ window.TF = window.TF || {};
         motivation: 'Você vê o seu dia virar nota, e o Tribu te chama quando você some.',
         forget: 'O app lembra por você: dose, água e refeição.',
         no_results: 'O gráfico mostra o quanto você já avançou, mesmo quando a balança para.',
-        routine: 'Treino pronto de 30 min, em casa ou na academia.',
+        routine: 'Treino pronto, em casa ou na academia.',
         first_time: 'Você recebe o plano pronto, é só seguir.',
       },
       virada: '+ treino de força e proteína do dia, para emagrecer protegendo o músculo.',
@@ -717,7 +717,8 @@ window.TF = window.TF || {};
       const a = ui.a();
       const X = T4.abandono;
       const k = X.linhas[a.routineDropoff] ? a.routineDropoff : 'first_time';
-      const VID = { no_results: [VIDEOS.progress, POSTERS.progress], routine: VIDEOS_RESOLVIDO.training, first_time: [VIDEOS.doses, POSTERS.doses] };
+      const VID = { no_results: [VIDEOS.progress, 'assets/caneta/progresso_grafico_capa.jpg'], // capa: o quadro do grafico do peso (4 s)
+        routine: VIDEOS_RESOLVIDO.training, first_time: [VIDEOS.doses, POSTERS.doses] };
       let midia;
       if (VID[k]) midia = celularVideo(VID[k][0], VID[k][1]);
       else if (k === 'motivation') {
