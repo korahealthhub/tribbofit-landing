@@ -243,3 +243,42 @@
 .tela img.anim { opacity: 0; transition: opacity .25s ease; z-index: 1; }
 .tela img.anim.on { opacity: 1; }
 .tela video { z-index: 1; }
+
+/* Recursos (02/12/2026): grade de 8 cartoes, como a secao de recursos do monju.app. Etiqueta colorida com icone, titulo,
+   uma ou duas linhas e o celular com o video em loop num fundo pastel da cor da etiqueta. 1 coluna no celular, 2 no computador.
+   O "Proteja seu musculo" fica em destaque (largura toda no computador). */
+.k-roxo    { --k: #6A35E8; --k-bg: #EFE8FE; --k-fundo: #F1EBFF; }
+.k-azul    { --k: #2563EB; --k-bg: #E3EDFF; --k-fundo: #E9F1FF; }
+.k-laranja { --k: #D45A0A; --k-bg: #FFE9D6; --k-fundo: #FFF0E3; }
+.k-verde   { --k: #15803D; --k-bg: #DCF3E4; --k-fundo: #E5F6EB; }
+.k-rosa    { --k: #C2185B; --k-bg: #FDE3EE; --k-fundo: #FEEBF3; }
+.k-amarelo { --k: #6B7A00; --k-bg: #F1F8BE; --k-fundo: #F6FAD6; }
+.k-teal    { --k: #0F766E; --k-bg: #D6F2EF; --k-fundo: #E1F6F3; }
+.k-lilas   { --k: #7E22CE; --k-bg: #F1E3FC; --k-fundo: #F6ECFD; }
+.recs { display: grid; grid-template-columns: 1fr; gap: 16px; max-width: 1120px; margin: 0 auto; }
+.rec { background: var(--branco); border: 1px solid var(--linha); border-radius: 28px; box-shadow: var(--sombra2); overflow: hidden; display: flex; flex-direction: column; }
+.rec-txt { padding: 22px 22px 18px; }
+.rec .etiqueta { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 12px; padding: 6px 12px 6px 8px; border-radius: 100px; background: var(--k-bg); color: var(--k); font-size: 13.5px; font-weight: 700; line-height: 1; }
+.rec .etiqueta span { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; }
+.rec .etiqueta svg { width: 17px; height: 17px; }
+.rec h3 { font-size: 23px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; }
+.rec-txt > p:not(.etiqueta) { color: var(--cinza); font-size: 16px; line-height: 1.5; margin-top: 8px; }
+.rec .selo-dif { display: table; }
+.rec-midia { position: relative; margin: auto 12px 12px; border-radius: 22px; padding: 28px 0 0; background: var(--k-fundo); overflow: hidden; display: flex; justify-content: center; }
+.rec-midia .fone { width: 70%; max-width: 280px; margin-bottom: -24%; }
+.rec.destaque { border: 2px solid #CDB8FF; }
+.rec.destaque .rec-midia { margin-left: 11px; margin-right: 11px; }
+.rec .avisos { top: 22%; }
+@media (min-width: 760px) {
+  .recs { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .rec-txt { padding: 28px 28px 20px; }
+  .rec h3 { font-size: 26px; }
+  .rec-midia .fone { width: 56%; }
+  /* Destaque (treino) e o ultimo (Tribu) na largura toda: texto de um lado, celular do outro (7 + 1 cartoes fecham a grade) */
+  .rec.destaque, .rec.largo { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+  .rec.destaque .rec-txt, .rec.largo .rec-txt { padding: 40px 44px; }
+  .rec.destaque h3, .rec.largo h3 { font-size: 34px; }
+  .rec.destaque .rec-txt > p:not(.etiqueta), .rec.largo .rec-txt > p:not(.etiqueta) { font-size: 18px; }
+  .rec.destaque .rec-midia, .rec.largo .rec-midia { margin: 12px 12px 12px 0; height: calc(100% - 24px); align-items: flex-start; }
+  .rec.destaque .rec-midia .fone, .rec.largo .rec-midia .fone { width: 52%; margin-bottom: 0; }
+}
