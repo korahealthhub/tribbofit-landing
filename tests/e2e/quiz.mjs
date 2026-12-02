@@ -91,9 +91,9 @@ const base = `http://127.0.0.1:${process.env.PORTA || 8765}/quiz2/`;
 // V4 (ramo da caneta): ?quiz_v4=1. cen.entrada 'anuncio': campanha com "caneta". cen.ref: codigo de indicacao no link.
 const V4 = cen.variant === 'v4';
 const tipoV3 = cen.variant === 'v3' || V4; // telas do v3 (o V4 e o v3 com o ramo da caneta)
-const extraV4 = V4 ? `&quiz_v4=1${cen.ref ? `&ref=${cen.ref}` : ''}${cen.app ? '&v4_app=1' : ''}${cen.entradaOff ? '&v4_entrada=0' : ''}${cen.longo ? '&v4_curto=0' : ''}` : '';
-// entradaOff: campanha de caneta com a chave da entrada desligada (a caneta so aparece na 40A).
-const campanha = V4 && (cen.entrada === 'anuncio' || cen.entradaOff) ? 'teste_caneta_qa' : 'teste_qa';
+const extraV4 = V4 ? `&quiz_v4=1${cen.ref ? `&ref=${cen.ref}` : ''}${cen.semApp ? '&v4_app=0' : ''}` : '';
+// V4: so o anuncio de caneta (campanha com "caneta") muda alguma coisa; o resto e o v3.
+const campanha = V4 && cen.entrada === 'anuncio' ? 'teste_caneta_qa' : 'teste_qa';
 const url = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
   : `${base}?quiz_v3=${tipoV3 ? 1 : 0}&utm_source=teste&utm_campaign=${campanha}${extraV4}`;
 
@@ -138,8 +138,9 @@ function escolhas(step) {
       return P.dor ? [/sim/i, /joelho/i] : [/n[aã]o$|nenhuma$/i];
     }
     case 'diet': return [/como de tudo|onív|omn/i];
-    // V4: a 40A marca a caneta (quem usa) ou Nenhum; o ramo da caneta pelo cenario.
-    case 'supplements': return V4 ? [cen.caneta && cen.caneta !== 'nao' ? /caneta para emagrecer/i : /^nenhum/i] : [];
+    // V4 (anuncio de caneta): a dificuldade do tratamento e o "alem da caneta" pelo cenario.
+    case 'caneta_dificuldade': return cen.desafio ? [new RegExp(cen.desafio, 'i')] : [];
+    case 'caneta_alem': return cen.alem ? [new RegExp(cen.alem, 'i')] : [];
     case 'caneta_momento': return [cen.caneta === 'vai' ? /ainda n[aã]o comecei/i : /j[aá] estou aplicando/i];
     case 'caneta_remedio': return [cen.remedio ? new RegExp(cen.remedio, 'i') : /mounjaro/i];
     // Manipulado e Outro nao tem doses na lista: sem dose da lista, "Ainda nao sei".
@@ -151,8 +152,9 @@ function escolhas(step) {
   }
 }
 
-const SHOT_STEPS = ['supplements', 'caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_dia', 'caneta_inicio', 'caneta_peso_inicio', 'caneta_preocupacoes', 'caneta_preocupacoes_info',
-  'caneta_projecao', 'caneta_vitrine', 'weight', 'main_difficulty', 'espelho_dificuldade', 'rota', 'building', 'plan_summary', 'price_reveal'];
+const SHOT_STEPS = ['caneta_momento', 'caneta_remedio', 'caneta_dose', 'caneta_frequencia', 'caneta_dia', 'caneta_dificuldade', 'caneta_solucao', 'gender', 'weight', 'caneta_inicio', 'caneta_peso_inicio',
+  'caneta_projecao', 'caneta_preocupacoes', 'caneta_preocupacoes_info', 'caneta_antes_depois', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'training_summary', 'food_summary',
+  'caneta_vitrine', 'building', 'plan_summary', 'price_reveal'];
 let ultimoPrint = null;
 const vistos = []; let preso = 0; let ultimo = null; let desdeMudou = Date.now(); let voltou = false, recarregou = false;
 const LIMITE_TELA = 15000;
@@ -300,14 +302,14 @@ res.eventos_tela = views.length;
 const esperadoVar = cen.resumeAnswers ? null : cen.variant;
 // V4: todo evento com ramo, e nenhum valor da caneta (remedio, dose, momento) nos eventos.
 if (V4) {
-  const semRamo = eventos.filter((e) => /^web_quiz/.test(e.ev) && !['sem_caneta', 'caneta_quiz', 'caneta_anuncio'].includes(e.pr.ramo));
+  const semRamo = eventos.filter((e) => /^web_quiz/.test(e.ev) && !['sem_caneta', 'caneta_anuncio'].includes(e.pr.ramo));
   if (semRamo.length) falha(`evento V4 sem ramo: ${[...new Set(semRamo.map((e) => e.ev))].join(',')}`);
   const saude = eventos.filter((e) => Object.entries(e.pr).some(([k, v]) => k !== 'step_name' && k !== 'step_number' && /mounjaro|ozempic|wegovy|rybelsus|trulicity|saxenda|victoza|olire|manipulado|glp1|using|planning|dose/i.test(String(v))));
   if (saude.length) falha('evento com dado da caneta: ' + [...new Set(saude.map((e) => e.ev))].join(','));
   const prop = eventos.flatMap((e) => Object.keys(e.pr)).filter((k) => /glp1|caneta_momento|remedio|dose/i.test(k));
   if (prop.length) falha('propriedade da caneta no PostHog: ' + [...new Set(prop)].join(','));
   const fim = eventos.filter((e) => e.ev === 'web_quiz_price_revealed').pop();
-  const ramoEsp = cen.entrada === 'anuncio' ? 'caneta_anuncio' : (cen.caneta && cen.caneta !== 'nao') ? 'caneta_quiz' : 'sem_caneta';
+  const ramoEsp = cen.entrada === 'anuncio' ? 'caneta_anuncio' : 'sem_caneta';
   if (fim && fim.pr.ramo !== ramoEsp) falha(`ramo no preco ${fim.pr.ramo} (esperado ${ramoEsp})`);
   if (cen.ref && !ofertas.some((u) => u.includes(`coupon=${cen.ref}`))) falha('codigo de indicacao nao foi para a Cakto');
 }
@@ -328,8 +330,8 @@ if (!cen.resumeAnswers) {
     if (tipoV3 && !ans.mainDifficulty) falha('lead v3 sem mainDifficulty');
     // V4: os campos da caneta, o caminho e o codigo de indicacao.
     if (V4) {
-      const usa = cen.caneta && cen.caneta !== 'nao' || cen.entrada === 'anuncio';
-      const ramo = cen.entrada === 'anuncio' ? 'caneta_anuncio' : usa ? 'caneta_quiz' : 'sem_caneta';
+      const usa = cen.entrada === 'anuncio';
+      const ramo = usa ? 'caneta_anuncio' : 'sem_caneta';
       for (const k of ['medicationCategories', 'glp1Status', 'entryPath', 'refCode']) if (!(k in ans)) falha(`lead V4 sem ${k}`);
       if (ans.entryPath !== ramo) falha(`entryPath ${ans.entryPath} (esperado ${ramo})`);
       if (usa) {
@@ -349,17 +351,25 @@ if (!cen.resumeAnswers) {
       const telasCaneta = (res.passos_todos || []).filter((x) => /^caneta_/.test(x));
       if (!usa && telasCaneta.length) falha(`sem caneta viu ${telasCaneta.join(',')}`);
       if (usa && !telasCaneta.includes('caneta_remedio')) falha('quem usa caneta nao viu o ramo');
-      if (cen.entrada === 'anuncio' && (res.passos_todos || [])[1] !== 'caneta_momento') falha(`anuncio: 2a tela ${(res.passos_todos || [])[1]} (esperado caneta_momento)`);
+      // Anuncio de caneta: abre direto na fase do tratamento, sem capa, como o Monju.
+      if (usa && (res.passos_todos || [])[0] !== 'caneta_momento') falha(`anuncio: 1a tela ${(res.passos_todos || [])[0]} (esperado caneta_momento)`);
       if (usa && !telasCaneta.includes('caneta_preocupacoes')) falha('quem usa caneta nao viu as preocupacoes');
       if (usa && !(ans.glp1Concerns || []).length) falha('lead sem glp1Concerns');
       const semanal = ans.glp1Frequency === 'weekly' || ans.glp1Frequency === 'biweekly';
       if (usa && semanal && !(Number.isInteger(ans.glp1Weekday) && ans.glp1Weekday >= 0 && ans.glp1Weekday <= 6)) falha(`glp1Weekday ${ans.glp1Weekday}`);
       if (usa && !semanal && ans.glp1Weekday != null) falha(`glp1Weekday sem frequencia semanal: ${ans.glp1Weekday}`);
-      // Anuncio no caminho curto (molde do Monju e do Monjamy): ate 33 telas, com a projecao e a vitrine.
-      if (cen.entrada === 'anuncio' && !cen.longo) {
-        if (res.telas_ate_preco > 33) falha(`caminho curto com ${res.telas_ate_preco} telas (max 33)`);
-        for (const t of ['caneta_projecao', 'caneta_vitrine']) if (!(res.passos_todos || []).includes(t)) falha(`caminho curto sem ${t}`);
-      }
+      // Anuncio: os blocos na ordem (caneta, transicao, plano, fechamento), o bloco mais dificil primeiro e o que os geradores usam.
+      if (usa) {
+        const P = res.passos_todos || [], ix = (id) => P.indexOf(id);
+        for (const t of ['caneta_dificuldade', 'caneta_solucao', 'gender', 'caneta_projecao', 'caneta_preocupacoes_info', 'caneta_antes_depois', 'caneta_transicao', 'caneta_alem', 'caneta_resolvido', 'caneta_vitrine'])
+          if (ix(t) < 0) falha(`anuncio sem ${t}`);
+        if (!(ix('caneta_antes_depois') < ix('caneta_transicao') && ix('caneta_transicao') < ix('caneta_alem') && ix('caneta_alem') < ix('level') && ix('food_summary') < ix('caneta_vitrine'))) falha('anuncio: blocos fora de ordem');
+        if (ans.mainDifficulty === 'food' ? !(ix('meals') < ix('level')) : !(ix('level') < ix('meals'))) falha(`anuncio: ordem treino/comida errada para ${ans.mainDifficulty}`);
+        for (const t of ['level', 'equipment', 'days', 'duration', 'cardio', 'pain', 'focus', 'meals', 'diet', 'allergies', 'dislikes', 'budget', 'nutritionist', 'sleep']) if (ix(t) < 0) falha(`anuncio sem a pergunta ${t}`);
+        for (const t of ['capa', 'goal', 'supplements', 'meal_places', 'cooking', 'kitchen', 'household', 'rota']) if (ix(t) >= 0) falha(`anuncio com a tela ${t}`);
+        if (!ans.glp1Challenge) falha('lead sem glp1Challenge');
+        res.telas_caneta = ix('caneta_transicao'); res.telas_plano = ix('caneta_vitrine') - ix('caneta_transicao');
+      } else if ((res.passos_todos || []).some((x) => /^caneta_/.test(x))) falha('V4 sem anuncio com tela da caneta');
       if (cen.caneta === 'vai' && (telasCaneta.includes('caneta_inicio') || telasCaneta.includes('caneta_peso_inicio'))) falha('quem nao comecou viu data ou peso do inicio');
     }
     if ('metaShape' in ans) falha('lead com metaShape');

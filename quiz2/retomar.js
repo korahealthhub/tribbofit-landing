@@ -27,7 +27,11 @@
   // Quiz V4 (01/12/2026, so em teste, nunca no sorteio): ?quiz_v4=1 abre o v3 com o ramo da caneta (quiz2/caneta.js).
   // Nao grava nada no aparelho e nao pede a flag quiz_v3: quem abre sem o parametro segue exatamente como antes.
   var v4 = q.get('quiz_v4') === '1';
-  if (v4) { window.TF_V4 = true; window.TF_VARIANTE = 'v3'; if (!q.has('retomar')) document.documentElement.classList.add('tela1-b'); }
+  // 02/12/2026: o V4 so muda o caminho de quem vem do anuncio de caneta (utm_campaign com "caneta" ou publico=caneta), que
+  // abre direto na fase do tratamento: em vez da capa pronta do HTML, o "Carregando" ate o caneta.js chegar.
+  var v4Caneta = v4 && !q.has('retomar') && (/caneta/i.test(q.get('utm_campaign') || '') || q.get('publico') === 'caneta');
+  if (v4) { window.TF_V4 = true; window.TF_VARIANTE = 'v3'; if (!q.has('retomar') && !v4Caneta) document.documentElement.classList.add('tela1-b'); }
+  if (v4Caneta) { document.documentElement.classList.remove('entrada-obj'); document.documentElement.classList.add('retomando'); }
   if (!v4) try {
     var lojas = [];
     try { if (window.localStorage) lojas.push(window.localStorage); } catch (e) { /* sem localStorage */ }

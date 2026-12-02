@@ -39,8 +39,10 @@
   delete TF.utm.entrada;
   if (ENTRADA) TF.STEPS = TF.ordemEntradaObjetivo(TF.STEPS);
   // Quiz v3 (30/11/2026): a tela 1 e a capa, que ja pergunta o sexo. Ela entra na lista ja aqui (o v3.js chega depois).
-  if (ENTRADA && window.TF_VARIANTE === 'v3') TF.STEPS = [{ id: 'capa', code: '1C', section: 'corpo' }, ...TF.STEPS];
-  const PRIMEIRA = ENTRADA ? (window.TF_VARIANTE === 'v3' ? 'capa' : 'goal') : 'welcome';
+  // Quiz V4 (so com ?quiz_v4=1): quem vem do anuncio de caneta abre direto na fase do tratamento (quiz2/caneta.js).
+  const V4_CANETA = ENTRADA && window.TF_VARIANTE === 'v3' && !!window.TF_V4 && (/caneta/i.test(URL_PARAMS.get('utm_campaign') || '') || URL_PARAMS.get('publico') === 'caneta');
+  if (ENTRADA && window.TF_VARIANTE === 'v3') TF.STEPS = [{ id: V4_CANETA ? 'caneta_momento' : 'capa', code: V4_CANETA ? 'C1' : '1C', section: 'corpo' }, ...TF.STEPS];
+  const PRIMEIRA = ENTRADA ? (V4_CANETA ? 'caneta_momento' : window.TF_VARIANTE === 'v3' ? 'capa' : 'goal') : 'welcome';
   // Logo e "Voltar ao site" levam a /plano/ com site=1, que desliga o redirecionamento do anuncio (sem volta infinita).
   const PARAMS_SITE = new URLSearchParams(URL_PARAMS); PARAMS_SITE.delete('retomar'); PARAMS_SITE.delete('cupom'); PARAMS_SITE.delete('entrada');
   PARAMS_SITE.set('site', '1'); // sempre, inclusive no link ?retomar= (a /plano/ sem site=1 redireciona para o quiz)
@@ -65,10 +67,10 @@
   // Quiz V4 (01/12/2026, so em teste com ?quiz_v4=1, quiz2/retomar.js): o v3 mais o ramo da caneta (quiz2/caneta.js e
   // caneta.css, que so baixam no V4). Sem o parametro, nada do V4 roda. Eventos com quiz_variant 'v4' (fora da leitura v3 x control).
   const V4 = window.TF_VARIANTE === 'v3' && !!window.TF_V4;
-  if (V4) for (const k of ['quiz_v4', 'publico', 'ref', 'v4_app', 'v4_entrada', 'v4_ancora']) delete TF.utm[k]; // nao sao UTM
+  if (V4) for (const k of ['quiz_v4', 'publico', 'ref', 'v4_app', 'v4_ancora']) delete TF.utm[k]; // nao sao UTM
   const passosV = () => (V4 && TF.passosV4 ? TF.passosV4(a) : TF.passosV3(a));
   // Ramo das 1as telas, antes de o caneta.js chegar (a mesma regra de TF.entradaCanetaV4, com a chave ligada).
-  const RAMO_INICIAL_V4 = V4 && URL_PARAMS.get('v4_entrada') !== '0' && (/caneta/i.test(URL_PARAMS.get('utm_campaign') || '') || URL_PARAMS.get('publico') === 'caneta') ? 'caneta_anuncio' : 'sem_caneta';
+  const RAMO_INICIAL_V4 = V4_CANETA ? 'caneta_anuncio' : 'sem_caneta';
   // A tela 1 nova e a do v3 (html.tela1-b); quem a ve tem "Emagrecer" e "Definir o corpo" nas telas seguintes.
   const TELA1 = VARIANTE === 'v3' ? 'b' : 'a';
   const nomeObjetivo = (g) => (TELA1 === 'b' && TF.TELA1B.objetivoTxt[g]) || T.triedTitle[g ?? 'improve_health'];
@@ -3744,7 +3746,7 @@
     a: () => a, h, svg, icon, paint, header, opts, optionCard, autoNext, primary, pausa, caption, legend, yoYoChart, seloNota, stars,
     beforeAfterPerson, metaFim, later, next, update, limpa: (f) => cleanups.push(f), REDUCED, C, T, singleChoice, lineChart,
     emojiBubble, modoFim, nomeObjetivo, TELA1, firstNameFrom, confetti, medirErro, avancaEm,
-    ruler, reactionCard, URL_PARAMS, // V4 (caneta.js)
+    ruler, reactionCard, URL_PARAMS, imgMascote, // V4 (caneta.js)
   };
 
   // Com ?retomar= valido, abre direto na revelacao do preco; senao, o quiz do comeco.
@@ -3757,7 +3759,8 @@
     retomar().then((ok) => comV3(() => { fimCarregando(); show(ok ? 'price_reveal' : 'welcome', false); }));
   } else {
     const temProgresso = (() => { try { return !!sessionStorage.getItem(CHAVE_PROGRESSO); } catch (e) { return false; } })();
-    if (temProgresso && VARIANTE === 'v3') comV3(comeca); else { iniciaVariante(); comeca(); }
+    // V4, anuncio de caneta: a 1a tela vem do caneta.js, entao ele chega antes (com o "Carregando" na tela).
+    if ((temProgresso && VARIANTE === 'v3') || V4_CANETA) comV3(comeca); else { iniciaVariante(); comeca(); }
   }
   function comeca() {
     fimCarregando();
