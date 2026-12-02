@@ -115,6 +115,7 @@
       if (!vc) return;
       vc.classList.remove('on');
       vc.src = lista[atual].src;
+      vc.classList.toggle('inteiro', lista[atual].item === 'resumo');
       var p = vc.play(); if (p && p.catch) p.catch(function () {});
     };
     itens.forEach(function (li) {

@@ -96,14 +96,16 @@
 .itens-controle b { display: block; font-size: 16.5px; line-height: 1.25; }
 .itens-controle small { display: block; font-size: 14px; color: var(--cinza); line-height: 1.4; margin-top: 2px; }
 .itens-controle li.on button { border-color: #6A35E8; }
+.itens-controle .item-fixo { display: flex; gap: 14px; align-items: center; background: var(--branco); border-radius: 20px; padding: 14px 16px; box-shadow: var(--sombra2); }
 
 /* Comparativo: cartoes com o boneco de antes e depois (tela 22 do quiz) */
 .compara { display: grid; gap: 14px; max-width: 900px; margin: 0 auto; }
-.compara .col { border-radius: 26px; padding: 22px 20px 24px; background: var(--branco); box-shadow: var(--sombra2); display: grid; grid-template-columns: 96px 1fr; gap: 4px 16px; align-items: start; }
-.compara .col img { grid-row: span 2; width: 96px; height: auto; border-radius: 16px; }
+.compara .col { border-radius: 26px; padding: 16px 18px 24px; background: var(--branco); box-shadow: var(--sombra2); }
+.par { display: flex; justify-content: center; align-items: flex-end; gap: 0; margin: 0 auto 10px; max-width: 250px; }
+.par img { width: 50%; height: auto; }
 .compara .so { background: #FBF6F4; border: 1px solid var(--linha); }
 .compara .com { border: 2px solid #6A35E8; box-shadow: 0 16px 36px rgba(106,53,232,.14); }
-.compara h3 { font-size: 20px; font-weight: 700; align-self: end; }
+.compara h3 { font-size: 20px; font-weight: 700; text-align: center; }
 .compara .com h3 { color: #6A35E8; }
 .compara ul { display: grid; gap: 10px; margin-top: 8px; }
 .compara li { display: flex; gap: 10px; align-items: flex-start; font-size: 15.5px; line-height: 1.4; }
@@ -136,7 +138,6 @@
 .pag-caneta .card-final { background: radial-gradient(120% 90% at 85% 10%, var(--roxo-a) 0%, var(--roxo-b) 70%, var(--roxo-c) 100%); box-shadow: 0 24px 50px rgba(23,18,31,.25); }
 .pag-caneta .card-final .sub { color: var(--texto-claro); }
 .pag-caneta .card-final .btn { background: var(--amarelo); color: #17121F; }
-.tribu-final { width: 112px; height: auto; margin: -8px auto 14px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
 
 /* As imagens pequenas dentro do celular nao seguem a regra de tela cheia (.tela img) do plano.css */
 .tela .notif img { position: static; inset: auto; }
@@ -144,15 +145,12 @@
 @media (min-width: 640px) {
   .dores { grid-template-columns: 1fr 1fr; }
   .compara { grid-template-columns: 1fr 1fr; }
-  .compara .col { grid-template-columns: 1fr; text-align: left; }
-  .compara .col img { grid-row: auto; width: 140px; margin: 0 auto 8px; }
   .casos { gap: 16px; }
 }
 @media (min-width: 960px) {
   .pag-caneta section { padding-block: 104px; }
   .pag-caneta h2 { font-size: 46px; }
   .pag-caneta .hero { padding-block: 56px 96px; }
-  .pag-caneta .hero h1 { font-size: 60px; }
   .nota { justify-content: flex-start; }
   #depoimentos .nota { justify-content: center; }
   .hero-fone { margin: 0 auto; }
@@ -164,9 +162,54 @@
   .depos { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 380px) {
-  .pag-caneta .hero h1 { font-size: 36px; }
   .pag-caneta h2 { font-size: 30px; }
   .tribu-capa img { width: 74px; }
   .tribu-capa .balao { max-width: 160px; font-size: 13px; }
   .feat h3 { font-size: 24px; }
 }
+
+/* Capa: titulo um pouco menor para caber bem no celular */
+.pag-caneta .hero h1 { font-size: 35px; line-height: 1.08; }
+
+/* Comunidade */
+.redes { display: grid; gap: 10px; max-width: 760px; margin: 0 auto; }
+.redes a { display: flex; gap: 14px; align-items: center; text-decoration: none; background: var(--branco); border-radius: 20px; padding: 14px 16px; box-shadow: var(--sombra2); }
+.redes .ic { width: 44px; height: 44px; }
+.redes .ic svg { width: 22px; height: 22px; }
+.redes b { display: block; font-size: 16.5px; }
+.redes small { display: block; font-size: 14px; color: var(--cinza); line-height: 1.4; margin-top: 2px; }
+
+/* Tribu: troca leve entre as poses (fala e comemora) com um pulinho; parado com "Reduzir movimento" */
+.tribu-anima { position: relative; display: block; flex: none; }
+.tribu-anima .pose-b { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); opacity: 0; }
+.tribu-capa .tribu-anima img { width: auto; height: 150px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tribu-anima { animation: tribu-pulo 6s ease-in-out infinite; }
+  .tribu-anima .pose-a { animation: tribu-a 6s step-end infinite; }
+  .tribu-anima .pose-b { animation: tribu-b 6s step-end infinite; }
+  .tribu-final img { animation: tribu-festa 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+
+  /* Lembrete: as notificacoes saltam da tela, uma depois da outra, quando o celular aparece */
+  .anima .salta .notif { opacity: 0; transform: translateY(14px) scale(.9); }
+  .anima .visto .salta .notif { animation: notif-salta .7s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .anima .visto .salta .notif + .notif { animation-delay: .9s; }
+}
+@keyframes tribu-pulo { 0%, 40%, 62%, 100% { transform: translateY(0); } 48% { transform: translateY(-14px); } 55% { transform: translateY(0); } }
+@keyframes tribu-a { 0% { opacity: 1; } 45% { opacity: 0; } 75% { opacity: 1; } }
+@keyframes tribu-b { 0% { opacity: 0; } 45% { opacity: 1; } 75% { opacity: 0; } }
+@keyframes tribu-festa { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-10px) rotate(-4deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-6px) rotate(4deg); } }
+@keyframes notif-salta {
+  0% { opacity: 0; transform: translateY(14px) scale(.9); }
+  60% { opacity: 1; transform: translateY(-4px) scale(1.1); }
+  100% { opacity: 1; transform: scale(1.08); }
+}
+/* As notificacoes saem um pouco para fora do celular, com sombra */
+.avisos { left: 7%; right: 7%; }
+.avisos .notif { box-shadow: 0 14px 34px rgba(14,26,29,.24); }
+.tribu-final { display: block; width: 112px; margin: -8px auto 14px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+.tribu-final img { width: 100%; height: auto; }
+@media (min-width: 960px) { .pag-caneta .hero h1 { font-size: 52px; } }
+@media (max-width: 380px) { .pag-caneta .hero h1 { font-size: 32px; } }
+@media (max-width: 380px) { .tribu-capa .tribu-anima img { height: 130px; } }
+/* O video do resumo e de outra proporcao (iPhone SE): inteiro no celular, sem cortar o texto */
+.tela video.inteiro { object-fit: contain; background: #000; }
