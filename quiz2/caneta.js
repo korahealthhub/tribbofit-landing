@@ -193,14 +193,18 @@ window.TF = window.TF || {};
       options: [{ value: 'motivation', label: 'Perco a motivação' }, { value: 'forget', label: 'Esqueço de registrar' },
         { value: 'no_results', label: 'Não vejo resultado e desisto' }, { value: 'routine', label: 'A rotina atrapalha' }, { value: 'first_time', label: 'É minha primeira vez' }],
       infoTitle: 'Desta vez vai ser diferente',
-      cartoes: {
-        motivation: 'Ver o progresso ajuda: o gráfico do peso junto com as doses mostra o quanto você já avançou, mesmo nas semanas em que a balança para.',
-        forget: 'Os lembretes de dose, água e refeições fazem o trabalho de lembrar por você.',
-        no_results: 'Com a caneta, o resultado aparece em semanas, não em dias. O app mostra a tendência do peso, não só o número de hoje.',
-        routine: 'Registrar uma refeição leva segundos: é só tirar uma foto do prato.',
-        first_time: 'Ótimo momento para começar com tudo organizado desde o primeiro dia.',
+      // 02/12/2026: no estilo do "Seu plano cuida disso": uma linha por resposta e o visual grande no meio (video em loop,
+      // sem som, com capa; ou o cartao montado). Nada de nome de remedio.
+      linhas: {
+        motivation: 'Você vê o seu dia virar nota, e o Tribu te chama quando você some.',
+        forget: 'O app lembra por você: dose, água e refeição.',
+        no_results: 'O gráfico mostra o quanto você já avançou, mesmo quando a balança para.',
+        routine: 'Treino pronto de 30 min, em casa ou na academia.',
+        first_time: 'Você recebe o plano pronto, é só seguir.',
       },
-      virada: 'E desta vez você não depende só da caneta: o Tribbo te dá o treino de força pronto e uma meta de proteína por dia, para emagrecer protegendo o músculo.',
+      virada: '+ treino de força e proteína do dia, para emagrecer protegendo o músculo.',
+      score: { rotulo: 'Tribbo Score', dia: 'Nota de hoje', itens: [['Treino', '✓'], ['Proteína', '92 g'], ['Água', '1,8 L']], tribu: 'Tribu', msg: 'Sumiu hoje? Bora fechar o dia 💪' },
+      lembretes: { hora: '09:00', data: 'seg., 7 de dezembro', apliquei: 'Apliquei', outros: [['💧', 'Hora da água', '2 de 8 copos hoje'], ['🍽️', 'Registre o almoço', 'É só tirar uma foto do prato']] },
     },
     // C8. Antes e depois (a tela "A diferenca de ter um plano" do v3, com o corpo pelo sexo), adaptada para a caneta.
     antesDepois: {
@@ -707,15 +711,40 @@ window.TF = window.TF || {};
       });
       draw();
     }
-    // C7D. "Desta vez vai ser diferente" (Monjamy 25): o cartao da resposta e a virada para o treino de forca e a proteina.
+    // C7D. "Desta vez vai ser diferente" (Monjamy 25), no estilo do "Seu plano cuida disso": titulo, a linha da resposta em
+    // negrito, o visual grande no meio e a faixa do treino de forca e da proteina.
     function AbandonoInfo() {
       const a = ui.a();
       const X = T4.abandono;
-      const txt = X.cartoes[a.routineDropoff] || X.cartoes.first_time;
+      const k = X.linhas[a.routineDropoff] ? a.routineDropoff : 'first_time';
+      const VID = { no_results: [VIDEOS.progress, POSTERS.progress], routine: VIDEOS_RESOLVIDO.training, first_time: [VIDEOS.doses, POSTERS.doses] };
+      let midia;
+      if (VID[k]) midia = celularVideo(VID[k][0], VID[k][1]);
+      else if (k === 'motivation') {
+        const S = X.score, r = 34, c = 2 * Math.PI * r;
+        midia = h('div', { class: 'k4-cel k4-mock', 'aria-hidden': 'true' }, h('div', { class: 'k4-mock-tela' },
+          h('p', { class: 'k4-mock-rot' }, S.rotulo),
+          h('div', { class: 'k4-score' }, svg('svg', { viewBox: '0 0 84 84', width: 92, height: 92 },
+            svg('circle', { cx: 42, cy: 42, r, fill: 'none', stroke: '#2A2A33', 'stroke-width': 8 }),
+            svg('circle', { class: 'k4-score-arco', cx: 42, cy: 42, r, fill: 'none', stroke: '#D7F205', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-dasharray': `${c * 0.82} ${c}`, transform: 'rotate(-90 42 42)' })),
+            h('div', { class: 'k4-score-n' }, h('b', null, '82'), h('span', null, S.dia))),
+          h('div', { class: 'k4-score-itens' }, S.itens.map(([n, v]) => h('div', null, h('span', null, n), h('b', null, v)))),
+          h('div', { class: 'k4-tribu' }, imgMascote('fala', 'k4-tribu-masc', true), h('div', { class: 'k4-tribu-bal' }, h('b', null, S.tribu), h('p', null, S.msg)))));
+      } else {
+        const L = X.lembretes, N = T4.notif;
+        midia = h('div', { class: 'k4-cel k4-mock k4-bloqueio', 'aria-hidden': 'true' }, h('div', { class: 'k4-mock-tela' },
+          h('p', { class: 'k4-bloq-data' }, L.data), h('p', { class: 'k4-bloq-hora' }, L.hora),
+          h('div', { class: 'k4-bloq-notif forte' },
+            h('div', { class: 'k4-bloq-topo' }, h('img', { src: '/app-icon-tribbo.png', alt: '', width: 20, height: 20 }), h('b', null, N.app), h('span', null, N.quando)),
+            h('p', null, N.texto), h('span', { class: 'k4-bloq-btn' }, L.apliquei)),
+          L.outros.map(([e, t, d]) => h('div', { class: 'k4-bloq-notif' },
+            h('div', { class: 'k4-bloq-topo' }, h('img', { src: '/app-icon-tribbo.png', alt: '', width: 20, height: 20 }), h('b', null, N.app)),
+            h('p', null, `${e} ${t}`), h('small', null, d)))));
+      }
+      midia.classList.add('k4-sol', 'k4-ab-midia');
       paint({
-        body: [h('div', { class: 'k4-alvo', 'aria-hidden': 'true' }, '🎯'), titulo(X.infoTitle),
-          h('div', { class: 'card k4-abandono' }, h('p', null, txt)),
-          h('div', { class: 'card k4-abandono k4-virada' }, icon('barbell-outline', 22, '#5B34D6'), h('p', null, X.virada))],
+        body: [titulo(X.infoTitle), h('p', { class: 'k4-ab-linha' }, X.linhas[k]), midia,
+          h('div', { class: 'k4-ab-faixa' }, icon('barbell-outline', 20, '#5B34D6'), h('span', null, X.virada))],
         footer: continuar(),
       });
     }

@@ -188,3 +188,47 @@
 .card.k4-abandono { margin-top: 12px; padding: 14px 16px; }
 .card.k4-abandono p { margin: 0; font-size: 15.5px; line-height: 22px; color: var(--t1); }
 .card.k4-virada { display: flex; gap: 12px; align-items: flex-start; background: #F1ECFF; border-color: transparent; }
+
+/* 02/12/2026. Tela 25 ("Desta vez vai ser diferente"), no estilo do "Seu plano cuida disso". */
+.k4-ab-linha { margin: 6px 0 0; font-size: 17px; line-height: 23px; font-weight: 800; color: var(--t1); }
+.k4-cel.k4-ab-midia { height: clamp(250px, calc(100vh - 400px), 400px); margin-top: 12px; }
+.k4-ab-faixa { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: #F1ECFF; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--t1); }
+.k4-ab-faixa svg { flex: none; }
+.k4-mock .k4-mock-tela { height: 100%; border-radius: 20px; background: #101014; color: #F4F4F6; padding: 12% 8% 8%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6%; overflow: hidden; font-size: 11px; }
+.k4-mock-rot { margin: 0; font-size: 12px; font-weight: 700; color: #B9B9C6; letter-spacing: .3px; }
+.k4-score { position: relative; width: 92px; height: 92px; flex: none; }
+.k4-score svg { display: block; }
+.k4-score-arco { animation: k4-arco 1.1s ease-out both; }
+@keyframes k4-arco { from { stroke-dasharray: 0 999; } }
+@media (prefers-reduced-motion: reduce) { .k4-score-arco { animation: none; } }
+.k4-score-n { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.k4-score-n b { font-size: 26px; line-height: 28px; color: #fff; }
+.k4-score-n span { font-size: 9px; color: #B9B9C6; }
+.k4-score-itens { display: flex; gap: 6px; width: 100%; }
+.k4-score-itens div { flex: 1; background: #1D1D24; border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.k4-score-itens span { font-size: 9px; color: #B9B9C6; } .k4-score-itens b { font-size: 12px; color: #D7F205; }
+.k4-tribu { display: flex; gap: 6px; align-items: flex-end; width: 100%; margin-top: auto; }
+.k4-tribu-masc { width: 34px; height: auto; flex: none; }
+.k4-tribu-bal { background: #2B2140; border-radius: 12px 12px 12px 4px; padding: 7px 9px; animation: k4-sobe .5s ease-out .9s both; }
+.k4-tribu-bal b { font-size: 10px; color: #C9B8FF; } .k4-tribu-bal p { margin: 1px 0 0; font-size: 11px; line-height: 14px; color: #fff; }
+@keyframes k4-sobe { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .k4-tribu-bal, .k4-bloq-notif { animation: none; } }
+.k4-bloqueio .k4-mock-tela { background: linear-gradient(160deg, #2B2140, #101014 70%); gap: 4%; padding-top: 10%; }
+.k4-bloq-data { margin: 0; font-size: 10px; color: #D9D9E3; }
+.k4-bloq-hora { margin: 0 0 4%; font-size: 40px; line-height: 42px; font-weight: 300; color: #fff; }
+.k4-bloq-notif { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.12); border-radius: 12px; padding: 7px 8px; animation: k4-sobe .45s ease-out both; }
+.k4-bloq-notif:nth-child(4) { animation-delay: .5s; } .k4-bloq-notif:nth-child(5) { animation-delay: .8s; }
+.k4-bloq-notif.forte { background: rgba(255,255,255,.2); }
+.k4-bloq-topo { display: flex; gap: 5px; align-items: center; } .k4-bloq-topo img { border-radius: 5px; }
+.k4-bloq-topo b { font-size: 9px; color: #E9E9F0; } .k4-bloq-topo span { margin-left: auto; font-size: 9px; color: #C9C9D3; }
+.k4-bloq-notif p { margin: 3px 0 0; font-size: 12px; font-weight: 700; color: #fff; }
+.k4-bloq-notif small { display: block; font-size: 10px; color: #D9D9E3; }
+.k4-bloq-btn { display: inline-block; margin-top: 5px; padding: 4px 12px; border-radius: 999px; background: #D7F205; color: #101014; font-size: 11px; font-weight: 800; }
+/* Cartoes montados da tela 25: a moldura igual a do video e as imagens no tamanho delas (nao o 100% do print). */
+.k4-cel.k4-mock { background: #000; }
+.k4-cel.k4-mock .k4-mock-tela img { width: auto; height: auto; object-fit: contain; border-radius: 5px; }
+.k4-cel.k4-mock .k4-bloq-topo img { width: 18px; height: 18px; }
+.k4-cel.k4-mock img.k4-tribu-masc { width: 34px; height: auto; border-radius: 0; }
+.k4-ab-linha { font-size: clamp(15px, 4.2vw, 17px); line-height: 1.32; }
+.k4-tribu-bal { flex: 1; min-width: 0; }
+.k4-mock .k4-mock-tela { gap: 5%; }

@@ -163,6 +163,7 @@ function escolhas(step) {
     // V4 (anuncio de caneta): a dificuldade do tratamento e o "alem da caneta" pelo cenario.
     case 'caneta_dificuldade': return cen.desafio ? [new RegExp(cen.desafio, 'i')] : [];
     case 'caneta_alem': return cen.alem ? [new RegExp(cen.alem, 'i')] : [];
+    case 'caneta_abandono': return cen.abandono ? [new RegExp(cen.abandono, 'i')] : [];
     case 'caneta_evento': return [cen.evento ? new RegExp(cen.evento, 'i') : /n[aã]o tenho/i];
     case 'caneta_momento': return [cen.caneta === 'vai' ? /ainda n[aã]o comecei/i : /j[aá] estou aplicando/i];
     case 'caneta_remedio': return [cen.remedio ? new RegExp(cen.remedio, 'i') : /mounjaro/i];
