@@ -21,8 +21,9 @@
   // (localStorage, com sessionStorage de reserva) em tf_quiz_sorteio. control = tela 1 de hoje + quiz atual; v3 = tela 1 nova
   // (html.tela1-b, partes .t1b-* do #pre-obj) + quiz v3. ?quiz_v3=1 ou ?quiz_v3=0 forca (testes) e fica guardado.
   // A flag quiz_v3 do PostHog e so o liga/desliga do teste: o pedido sai aqui em segundo plano (nunca segura a tela) e a
-  // resposta fica guardada em tf_quiz_v3_ligado para a proxima abertura. Com o teste desligado, todo mundo ve o control
-  // (menos quem forca com ?quiz_v3=1). Sem resposta guardada ainda, o teste vale como ligado.
+  // resposta fica guardada em tf_quiz_v3_ligado para a proxima abertura. Desligada, so pega quem volta em ate 30 minutos
+  // (FLAG_VALIDADE_MS, abaixo); sem resposta guardada valendo (1a abertura inclusive), o teste vale como ligado. Para parar
+  // o teste de verdade para todo mundo, e preciso mexer no codigo (a flag sozinha nao segura quem abre pela 1a vez).
   // window.TF_VARIANTE: a versao desta abertura, lida pelo app.js.
   // Quiz V4 (01/12/2026, so em teste, nunca no sorteio): ?quiz_v4=1 abre o v3 com o ramo da caneta (quiz2/caneta.js).
   // Nao grava nada no aparelho e nao pede a flag quiz_v3: quem abre sem o parametro segue exatamente como antes.
@@ -44,18 +45,31 @@
     var le = function (k) { for (var i = 0; i < lojas.length; i++) { try { var v = lojas[i].getItem(k); if (v != null) return v; } catch (e) { /* segue */ } } return null; };
     var grava = function (k, v) { for (var i = 0; i < lojas.length; i++) { try { lojas[i].setItem(k, v); return; } catch (e) { /* tenta a proxima */ } } };
     var forca = q.get('quiz_v3');
-    // Versao guardada pelo codigo de 29/11 (tf_quiz_variante): v3 e control continuam na mesma versao; v2_timeout (ou
-    // qualquer outro valor) e apagado e entra no sorteio. A chave antiga e apagada depois de lida.
-    if (!le('tf_quiz_sorteio')) {
-      var antiga = le('tf_quiz_variante');
-      if (antiga === 'v3' || antiga === 'control') grava('tf_quiz_sorteio', antiga);
-    }
+    // 04/12/2026: a chave do codigo de 29/11 (tf_quiz_variante) NAO vale mais. Naquela versao a flag estava em 0% e o
+    // aparelho guardava 'control' para sempre; quem tem so ela e sorteado agora como qualquer pessoa nova. Ela e apagada.
     for (var k = 0; k < lojas.length; k++) { try { lojas[k].removeItem('tf_quiz_variante'); } catch (e) { /* segue */ } }
-    var sorteio = forca === '1' ? 'v3' : forca === '0' ? 'control' : le('tf_quiz_sorteio');
+    var guardado = le('tf_quiz_sorteio');
+    var origem = forca === '1' || forca === '0' ? 'forcado' : guardado === 'v3' || guardado === 'control' ? 'guardado' : 'novo';
+    var sorteio = forca === '1' ? 'v3' : forca === '0' ? 'control' : guardado;
     if (sorteio !== 'v3' && sorteio !== 'control') sorteio = Math.random() < 0.5 ? 'v3' : 'control';
     grava('tf_quiz_sorteio', sorteio);
-    var ligado = le('tf_quiz_v3_ligado') !== '0';
+    // Flag desligada guardada (04/12/2026): a resposta da flag de uma abertura anterior so vale por FLAG_VALIDADE_MS.
+    // Antes, um '0' guardado durante o desligamento de 01/12 mandava a pessoa para o control na volta seguinte, mesmo com
+    // a flag ja religada. Agora o '0' vem com a hora ('0:<ms>'); velho, ou no formato antigo sem hora, e ignorado e vale o
+    // braco sorteado (como para quem abre pela 1a vez, que nunca teve resposta guardada).
+    var FLAG_VALIDADE_MS = 30 * 60 * 1000;
+    var flagGuardada = le('tf_quiz_v3_ligado');
+    var flagOffGuardada = !!flagGuardada && flagGuardada.charAt(0) === '0';
+    var horaOff = flagOffGuardada ? Number(flagGuardada.split(':')[1]) : NaN;
+    var flagOffValendo = flagOffGuardada && isFinite(horaOff) && Date.now() - horaOff >= 0 && Date.now() - horaOff < FLAG_VALIDADE_MS;
+    var ligado = !flagOffValendo;
     window.TF_VARIANTE = forca === '1' ? 'v3' : forca === '0' ? 'control' : ligado ? sorteio : 'control';
+    // Evento quiz_variant_assigned (PostHog, /js/medida.js), uma vez por abertura, quando a medicao ja carregou (os scripts
+    // defer rodam antes do DOMContentLoaded): o braco desta abertura, se o sorteio e novo, guardado ou forcado (?quiz_v3=),
+    // se havia flag desligada guardada e se ela ainda valeu (control por causa dela).
+    var infoSorteio = { quiz_variant: window.TF_VARIANTE, origem_braco: origem, flag_off_guardada: flagOffGuardada, flag_off_valeu: flagOffValendo && !forca };
+    var mandaSorteio = function () { if (window.tribboMedida) window.tribboMedida('quiz_variant_assigned', infoSorteio); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mandaSorteio); else setTimeout(mandaSorteio, 0);
     if (window.TF_VARIANTE === 'v3' && !q.has('retomar')) document.documentElement.classList.add('tela1-b');
     // Liga/desliga em segundo plano (mesmo identificador dos eventos, /js/medida.js; chave publica de la).
     if (window.fetch) {
@@ -68,7 +82,7 @@
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {
           var f = d && !d.errorsWhileComputingFlags && d.flags && d.flags.quiz_v3;
-          if (f && typeof f.enabled === 'boolean') grava('tf_quiz_v3_ligado', f.enabled ? '1' : '0');
+          if (f && typeof f.enabled === 'boolean') grava('tf_quiz_v3_ligado', f.enabled ? '1' : '0:' + Date.now());
         }, function () { /* sem resposta: fica como estava */ });
     }
   } catch (e) { window.TF_VARIANTE = window.TF_VARIANTE || 'control'; }
