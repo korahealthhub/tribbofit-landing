@@ -2786,7 +2786,7 @@
   // por dia, "menos de R$ X por dia" e a renovacao.
   // 04/12/2026 (pedido do Roberto): volta a R$ 99,90 por ano na oferta 4ygww7e da Cakto (R$ 0,27 por dia, economize R$ 130,
   // 57% abaixo dos R$ 229,90). De 01/12 a 04/12 foi R$ 129,90 na 3apmxus.
-  // Mensal (6fxjnt9) e trimestral (358bsew) nao mudam. Nao vale junto do cupom do suporte (como a Black).
+  // Mensal (6fxjnt9) nao muda; o trimestral (358bsew) saiu das telas em 04/12. Nao vale junto do cupom do suporte (como a Black).
   const ANUAL_NOVO = { inicio: Date.parse('2026-12-01T00:00:00-03:00'), preco: 99.90, url: 'https://pay.cakto.com.br/4ygww7e' };
   // ?preco=novo (teste do anual novo antes de 01/12) nao e mais preciso: o anual novo vale sempre.
   delete TF.utm.preco; // nao e UTM
@@ -2973,7 +2973,7 @@
     };
     const escolhas = [];
     function escolha() {
-      // Cartao: a esquerda o nome e, embaixo, o total cobrado; a direita o valor por dia (anual / 365, trimestral / 90, mensal / 30).
+      // Cartao: a esquerda o nome e, embaixo, o total cobrado; a direita o valor por dia (anual / 365, mensal / 30).
       const plano = (key, badge, titulo, preco, total) => h(escolhe ? 'button' : 'div', {
         type: escolhe ? 'button' : null, role: escolhe ? 'radio' : null, class: 'fx-plano', 'data-plano': key,
         onclick: escolhe ? () => { if (planoWeb !== key) { planoWeb = key; medir('web_quiz_plan_selected', { plan: key }); atualiza(); } } : null,
@@ -2993,11 +2993,8 @@
             X.monthly, [h('s', null, brl(P.mensal)), h('b', { class: 'fx-grande' }, precoOferta), h('span', { class: 'fx-roxo-forte' }, X.firstMonth)],
             `${X.then} ${brl(P.mensal)}${X.perMonthShort}`)
           : plano('mensal', null, X.monthly, porDiaDe(P.mensal, 30), X2.mensalTotal.replace('{valor}', brl(P.mensal)));
-      // Trimestral so com a oferta em js/funil.js (sem ela, o toque cairia no anual).
-      const cartaoTrimestral = P.trimestral && window.TF_FUNIL && window.TF_FUNIL.cakto.trimestral
-        ? (novoCard ? plano('trimestral', null, X2.trimestral, totalGrande(P.trimestral, PV.porTri), porDiaPequeno(P.trimestral, 90))
-          : plano('trimestral', null, X2.trimestral, porDiaDe(P.trimestral, 90), X2.trimestralTotal.replace('{valor}', brl(P.trimestral))))
-        : null;
+      // 04/12/2026 (pedido do Roberto): sem o trimestral nas telas de preco (v2, v3 e caneta). A oferta 358bsew segue ativa
+      // na Cakto para quem ja assina; o site nao leva mais a ela.
       // Anual: na Black, selo preto com a economia sobre o anual normal, e o normal riscado antes do total.
       // Depois dela, o selo com a economia contra 12 meses no Mensal (R$ 478,80 - R$ 229,90 = R$ 248,90), sem riscado.
       const totalAnual = X2.anualTotal.replace('{valor}', brl(precoAnual));
@@ -3012,8 +3009,9 @@
         : plano('anual', oferta ? null : h('span', { class: 'fx-selo-eco' }, X2.recomendado.replace('{valor}', inteiro(P.mensal * 12 - precoAnual))),
           X.annual, porDiaDe(precoAnual, 365), totalAnual);
       if (fimAnual || novoAnual) cartaoAnual.classList.add('fx-black');
-      if (novoCard) for (const c of [cartaoAnual, cartaoTrimestral, cartaoMensal]) if (c) c.classList.add('fx-v3total');
-      const cartoes = (oferta ? [cartaoMensal, cartaoTrimestral, cartaoAnual] : [cartaoAnual, cartaoTrimestral, cartaoMensal]).filter(Boolean);
+      if (novoCard) for (const c of [cartaoAnual, cartaoMensal]) if (c) c.classList.add('fx-v3total');
+      // 04/12/2026: mensal em cima e anual embaixo (o anual continua marcado, menos com o cupom do suporte).
+      const cartoes = [cartaoMensal, cartaoAnual].filter(Boolean);
       const btn = primary(F.buttonPay, comprar);
       const hoje = h('p', { class: 'fx-hoje' });
       const acessoEl = escolhe && lead && lead.email ? acesso() : null;
@@ -3043,10 +3041,10 @@
       const ofertaNoMensal = oferta && planoWeb === 'mensal';
       const rotulo = !escolhe ? R.button : ofertaNoMensal ? X.buttonOffer.replace('{preco}', precoOferta) : F.buttonPay;
       const RV = V3() && !oferta && TF.V3 && TF.V3.preco && TF.V3.preco.renova; // v3: a renovacao com o valor
-      const linha = !escolhe ? '' : RV ? RV[planoWeb].replace('{valor}', brl(planoWeb === 'anual' ? precoAnual : planoWeb === 'trimestral' ? P.trimestral : P.mensal))
+      const linha = !escolhe ? '' : RV ? RV[planoWeb].replace('{valor}', brl(planoWeb === 'anual' ? precoAnual : P.mensal))
         : planoWeb === 'anual' ? X.todayAnnual
           : ofertaNoMensal ? X.todayOffer.replace('{oferta}', precoOferta).replace('{mensal}', brl(P.mensal))
-            : planoWeb === 'trimestral' ? X.todayQuarterly : X.todayMonthly;
+            : X.todayMonthly;
       for (const e of escolhas) {
         for (const c of e.cartoes) {
           const sel = escolhe && c.dataset.plano === planoWeb;
@@ -3633,7 +3631,7 @@
       a = base;
       // V4: o ramo da caneta de quem volta pelo link do e-mail vem do lead (entryPath), lido pelo caneta.js.
       TF.RESPOSTAS_RETOMADA = d.answers;
-      if (d.plan === 'mensal' || d.plan === 'trimestral' || d.plan === 'anual') planoWeb = d.plan;
+      if (d.plan === 'mensal' || d.plan === 'anual') planoWeb = d.plan; // trimestral (fora desde 04/12): fica o anual
       // A assinatura do link do e-mail (resume) nao vale na /obrigado/: usa o handoff_token se o servidor mandar;
       // sem ele, o callback leva so o lead_id (a /obrigado/ entao avisa que o codigo chega por e-mail).
       lead = { id: curto ? d.lead_id.toLowerCase() : m[1].toLowerCase(), resumeSig: curto ? null : m[2].toLowerCase(),

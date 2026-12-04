@@ -144,7 +144,7 @@ window.TF = window.TF || {};
     tudoPronto: 'Tudo pronto, {nome}!', tudoProntoSemNome: 'Tudo pronto!',
     preco: {
       // Cartoes: a esquerda o nome e, embaixo, o total cobrado; a direita o valor por dia (calculado no app.js). Nada de parcelas na tela.
-      trimestral: 'Trimestral', mensalTotal: '{valor} por mês', trimestralTotal: '{valor} a cada 3 meses', anualTotal: '{valor} por ano',
+      mensalTotal: '{valor} por mês', anualTotal: '{valor} por ano', // trimestral fora das telas desde 04/12/2026
       // Primeira tela do preco (sem rolar): titulo curto, previsao numa linha, planos, botao, confianca e prova.
       titulo: 'Seu plano está pronto', previsao: '{alvo} kg até {mes}',
       nota: '4,9', notaTxt: 'avaliações', notaAlt: 'Nota 4,9 de 5 nas avaliações', // App Store 4,86 (conferido em 25/11/2026)
@@ -738,7 +738,6 @@ window.TF = window.TF || {};
         // Linha embaixo do botao, pelo plano marcado: a renovacao, numa linha so (renova pelo preco da compra: conferido na Cakto em 24/11/2026).
         todayAnnual: 'Renova a cada 12 meses pelo mesmo valor. Cancele quando quiser.',
         todayMonthly: 'Renova todo mês. Cancele quando quiser.',
-        todayQuarterly: 'Renova a cada 3 meses. Cancele quando quiser.',
         todayOffer: '{oferta} no 1º mês, depois {mensal} · cancele quando quiser',
         get: {
           title: 'O que você recebe no app',

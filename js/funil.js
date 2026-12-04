@@ -61,13 +61,13 @@
     leadCheckout: SUPABASE[AMBIENTE] + '/functions/v1/web-lead-checkout',
     // "corrigir" da tela de preço: troca o e-mail do lead ainda não pago (mesmo callback assinado da Cakto).
     leadEmail: SUPABASE[AMBIENTE] + '/functions/v1/web-lead-email',
+    // 04/12/2026: o trimestral (358bsew, R$ 89,90) saiu do site; a oferta segue ativa na Cakto para quem ja assina.
     // Escada de precos (24/11/2026): mensal R$ 39,90, trimestral R$ 89,90 e anual R$ 229,90 (conferidos no checkout, com a
     // taxa de R$ 0,99). Durante a Black, o /quiz2/ manda o anual para a oferta 37fuap8, R$ 99,90 (ate 25/11 era a 32m7nk7, R$ 149,90; BLACK em quiz2/app.js).
     // A partir de 01/12/2026 00:00 (Brasilia), o anual do /quiz2/ vai para a oferta 3apmxus, R$ 129,90; desde 04/12/2026, para a
     // 4ygww7e, R$ 99,90 (ANUAL_NOVO em quiz2/app.js).
     cakto: {
       mensal: 'https://pay.cakto.com.br/6fxjnt9',
-      trimestral: 'https://pay.cakto.com.br/358bsew',
       anual: 'https://pay.cakto.com.br/cons8xz_1298173'
     },
     // Cupom do link curto do suporte (tribo15, 1o mes a R$ 14,99): so existe na oferta antiga do mensal (vck2kfj).
