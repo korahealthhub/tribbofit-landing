@@ -79,8 +79,7 @@ window.TF = window.TF || {};
     // 01/12/2026: dor e condicoes de saude numa tela so; agua com a meta e a dica.
     saude: { title: 'Tem dor, lesão ou condição de saúde?', subtitle: 'Pode marcar mais de uma.', nenhuma: 'Nenhuma', dor: 'Sinto dor ou tenho lesão', condOpcao: 'Tenho alguma condição de saúde', qual: 'Qual?', condicoes: 'Alguma dessas situações se aplica a você hoje?' },
     agua: { meta: 'Sua meta: {l} L por dia', dica: 'Comece com o que você já bebe e aumente aos poucos até lá.' },
-    // Parcela do anual de R$ 129,90 (checkout 3apmxus): 12x de R$ 13,32.
-    preco: { parcelasNovo: 'ou 12x de R$ 13,32 no cartão (total R$ 159,84)', equivale: 'equivale a {valor} por dia', parcelas: 'ou em até 12x no cartão', porAno: 'por ano', porMes: 'por mês', porTri: 'a cada 3 meses',
+    preco: { equivale: 'equivale a {valor} por dia', parcelas: 'ou em até 12x no cartão', porAno: 'por ano', porMes: 'por mês', porTri: 'a cada 3 meses',
       renova: { anual: 'Renova por {valor} por ano. Cancele quando quiser.', mensal: 'Renova por {valor} por mês. Cancele quando quiser.', trimestral: 'Renova por {valor} a cada 3 meses. Cancele quando quiser.' },
       codigo: 'Depois do pagamento, o código para entrar no app chega no seu e-mail e no WhatsApp.' },
     // Persuasao no preco e no "Tudo pronto" (01/12/2026, resultados/PERSUASAO.md). Sem escassez, sem resultado com prazo

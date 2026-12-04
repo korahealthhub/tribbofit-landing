@@ -2781,11 +2781,13 @@
   const OFERTA_BLACK_URL = 'https://pay.cakto.com.br/37fuap8';
   // 01/12/2026: Black desligada no codigo (nem com a data do celular errada aparece a faixa ou a 37fuap8).
   const BLACK = { ativa: false, fim: Date.parse('2026-12-01T00:00:00-03:00'), preco: 99.90, url: OFERTA_BLACK_URL };
-  // Anual novo (01/12/2026 00:00, Brasilia, sozinho pela hora): R$ 129,90 por ano na oferta 3apmxus da Cakto (R$ 129,90 no
-  // total, conferido pelo Roberto), com o R$ 229,90 riscado e o selo "Economize R$ 100" no lugar do selo da Black (mesmo
-  // estilo), sem faixa nem contador. R$ 0,36 por dia. ?preco=novo mostra o anual novo antes da hora (teste).
+  // Anual novo: em todos os quizzes do /quiz2/ (v2, v3 e V4 da caneta), com o R$ 229,90 riscado e o selo de economia no
+  // lugar do selo da Black (mesmo estilo), sem faixa nem contador. Tudo na tela sai de ANUAL_NOVO.preco: economia, valor
+  // por dia, "menos de R$ X por dia" e a renovacao.
+  // 04/12/2026 (pedido do Roberto): volta a R$ 99,90 por ano na oferta 4ygww7e da Cakto (R$ 0,27 por dia, economize R$ 130,
+  // 57% abaixo dos R$ 229,90). De 01/12 a 04/12 foi R$ 129,90 na 3apmxus.
   // Mensal (6fxjnt9) e trimestral (358bsew) nao mudam. Nao vale junto do cupom do suporte (como a Black).
-  const ANUAL_NOVO = { inicio: Date.parse('2026-12-01T00:00:00-03:00'), preco: 129.90, url: 'https://pay.cakto.com.br/3apmxus' };
+  const ANUAL_NOVO = { inicio: Date.parse('2026-12-01T00:00:00-03:00'), preco: 99.90, url: 'https://pay.cakto.com.br/4ygww7e' };
   // ?preco=novo (teste do anual novo antes de 01/12) nao e mais preciso: o anual novo vale sempre.
   delete TF.utm.preco; // nao e UTM
   function anualNovo() {
@@ -2915,7 +2917,7 @@
     // "Menos de R$ 0,65 por dia" (Feito pro que voce contou): o anual / 365, arredondado para cima nos 5 centavos.
     // Durante a Black Friday, o anual da Black / 365, arredondado para cima no centavo: "menos de R$ 0,28 por dia"
     // (99,90 / 365 = 0,2737; o card mostra R$ 0,27, arredondado no centavo).
-    // Anual novo: 129,90 / 365 = 0,3559, "menos de R$ 0,36 por dia" (o mesmo R$ 0,36 do card).
+    // Anual novo (99,90 desde 04/12): 99,90 / 365 = 0,2737, "menos de R$ 0,28 por dia" (o card mostra R$ 0,27).
     const porDia = brl(fimAnual || novoAnual ? Math.ceil((precoAnual / 365) * 100) / 100 : Math.ceil((P.anual / 365) * 20) / 20);
     const BF = TF.V2.preco.black;
     const X2 = TF.V2.preco;
@@ -2999,7 +3001,7 @@
       // Anual: na Black, selo preto com a economia sobre o anual normal, e o normal riscado antes do total.
       // Depois dela, o selo com a economia contra 12 meses no Mensal (R$ 478,80 - R$ 229,90 = R$ 248,90), sem riscado.
       const totalAnual = X2.anualTotal.replace('{valor}', brl(precoAnual));
-      // Anual novo (01/12): o mesmo cartao da Black (selo no mesmo lugar e estilo, normal riscado), com "Economize R$ 100".
+      // Anual novo: o mesmo cartao da Black (selo no mesmo lugar e estilo, normal riscado), com "Economize R$ 130" (229,90 - 99,90).
       const seloAnual = (fimAnual || novoAnual) && h('span', { class: 'fx-selo-black' }, (fimAnual ? BF.etiqueta : X2.economizeAnual).replace('{valor}', inteiro(P.anual - precoAnual)));
       const cartaoAnual = novoCard
         ? plano('anual', seloAnual || h('span', { class: 'fx-selo-eco' }, X2.recomendado.replace('{valor}', inteiro(P.mensal * 12 - precoAnual))),
@@ -3343,7 +3345,7 @@
     const plano = F.cakto[planoWeb] ? planoWeb : 'anual';
     const cupom = plano === 'mensal' && lead.cupom ? lead.cupom.codigo : null;
     // Black Friday: o anual vai para a oferta propria da Cakto (sem cupom), com os mesmos parametros.
-    // Anual novo (01/12 ou ?preco=novo): a oferta 3apmxus (R$ 129,90).
+    // Anual novo: a oferta 4ygww7e (R$ 99,90, desde 04/12; de 01/12 a 04/12 era a 3apmxus, R$ 129,90).
     const destino = plano === 'anual' && fimOfertaAnual() ? BLACK.url : plano === 'anual' && anualNovo() ? ANUAL_NOVO.url : F.cakto[plano];
     medir('web_quiz_checkout_started', { plan: plano, offer: !!cupom });
     const callback = lead.id ? (lead.token ? `${lead.id}.${lead.token}` : lead.id) : null;

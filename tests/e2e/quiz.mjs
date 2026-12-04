@@ -421,9 +421,21 @@ try {
       if (!btn) { falha('preco sem botao de compra'); break; }
       await clica(btn); await p.waitForTimeout(1200);
       res.ofertas[plano] = ofertas.length > n0 ? ofertas[ofertas.length - 1].split('?')[0].split('/').pop() : null;
+      if (process.env.URL_CAKTO && plano === 'anual' && ofertas.length > n0) res.url_cakto_anual = ofertas[ofertas.length - 1];
       await p.evaluate(() => window.scrollTo(0, 0)); await p.$eval('#scroll', (s) => { s.scrollTop = 0; }).catch(() => {});
     }
-    const ESPERADO = { anual: '3apmxus', mensal: '6fxjnt9', trimestral: '358bsew' };
+    // 04/12/2026: anual de volta a R$ 99,90 na oferta 4ygww7e (de 01/12 a 04/12, 3apmxus, R$ 129,90).
+    const ESPERADO = { anual: '4ygww7e', mensal: '6fxjnt9', trimestral: '358bsew' };
+    // Valores na tela do preco (sem cupom): anual 99,90 com 229,90 riscado, R$ 0,27 por dia e economia de R$ 130; mensal e
+    // trimestral iguais. Nada de 129,90 ou 0,36 sobrando.
+    if (!DEMO && !cen.cupom) {
+      const t = await p.evaluate(() => { const c = [...document.querySelectorAll('#scroll .fx-plano[data-plano]')]; const tx = (k) => (c.find((e) => e.dataset.plano === k) || {}).innerText || ''; return { anual: tx('anual').replace(/\s+/g, ' '), mensal: tx('mensal').replace(/\s+/g, ' '), trimestral: tx('trimestral').replace(/\s+/g, ' '), tudo: document.querySelector('#scroll').innerText }; });
+      res.preco_tela = { anual: t.anual, mensal: t.mensal, trimestral: t.trimestral };
+      if (!/99,90/.test(t.anual) || !/229,90/.test(t.anual) || !/0,27/.test(t.anual) || !/130/.test(t.anual)) falha(`preco: cartao do anual sem 99,90/229,90/0,27/130: ${t.anual}`);
+      if (!/39,90/.test(t.mensal)) falha(`preco: mensal mudou: ${t.mensal}`);
+      if (t.trimestral && !/89,90/.test(t.trimestral)) falha(`preco: trimestral mudou: ${t.trimestral}`);
+      if (/129,90|0,36|R\$\s?100\b/.test(t.tudo)) falha('preco: sobrou valor do anual de R$ 129,90 na tela');
+    }
     if (!DEMO) for (const [k, v] of Object.entries(ESPERADO)) if (res.ofertas[k] !== v) falha(`oferta ${k}: ${res.ofertas[k]} (esperado ${v})`);
   }
 } catch (e) {
