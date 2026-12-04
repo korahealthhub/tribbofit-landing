@@ -10,16 +10,25 @@
   'use strict';
   if (window.TF_REDIRECIONANDO) return;
 
-  var medir = function (ev, extra) { if (window.tribboMedida) window.tribboMedida(ev, extra); };
-  medir('web_plano_viewed', { page: 'caneta' });
-
-  // Link do quiz: a query da pagina sem site=1, com publico=caneta.
+  // Teste A/B da entrada (04/12/2026, caneta/ir.js): lp=pagina para quem caiu na pagina pelo sorteio; quem volta do quiz
+  // (site=1) traz o lp na query e segue com ele. Sem lp: fora do teste (link direto para a pagina).
   var q;
   try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
-  var destino = '/quiz2/?publico=caneta';
+  var lp = window.TF_CANETA_LP || (q && ['direto', 'pagina'].indexOf(q.get('lp')) >= 0 ? q.get('lp') : null);
+  var medir = function (ev, extra) {
+    if (!window.tribboMedida) return;
+    var p = extra || {};
+    if (lp) p.lp = lp;
+    window.tribboMedida(ev, p);
+  };
+  medir('web_plano_viewed', { page: 'caneta' });
+
+  // Link do quiz: a query da pagina sem site=1, com publico=caneta (e lp, no teste).
+  var destino = '/quiz2/?publico=caneta' + (lp ? '&lp=' + lp : '');
   if (q) {
     q.delete('site');
     q.set('publico', 'caneta');
+    if (lp) q.set('lp', lp); else q.delete('lp');
     destino = '/quiz2/?' + q.toString();
   }
   document.querySelectorAll('a[data-quiz]').forEach(function (a) { a.setAttribute('href', destino); });

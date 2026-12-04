@@ -37,6 +37,10 @@
   const ENTRADA_URL = URL_PARAMS.get('entrada') === 'objetivo' && !URL_PARAMS.has('retomar') && !!(window.TF_FUNIL && window.TF_FUNIL.entradaObjetivo);
   const ENTRADA = !URL_PARAMS.has('retomar');
   delete TF.utm.entrada;
+  // Teste A/B da entrada da caneta (04/12/2026, caneta/ir.js): lp=direto ou lp=pagina vem na query. Vai em todos os eventos
+  // (como o quiz_variant) e no lead (answers.lp); nao e UTM. Sem lp (ou outro valor): nada muda.
+  const LP = ['direto', 'pagina'].includes(URL_PARAMS.get('lp')) ? URL_PARAMS.get('lp') : null;
+  delete TF.utm.lp;
   if (ENTRADA) TF.STEPS = TF.ordemEntradaObjetivo(TF.STEPS);
   // Quiz v3 (30/11/2026): a tela 1 e a capa, que ja pergunta o sexo. Ela entra na lista ja aqui (o v3.js chega depois).
   // Quiz V4 (so com ?quiz_v4=1): quem vem do anuncio de caneta abre direto na fase do tratamento (quiz2/caneta.js).
@@ -110,7 +114,7 @@
   // price_game (23/11/2026): 'off' com o jogo do preco desligado (TF.MOSTRAR_JOGO_PRECO, perguntas.js), 'on' com ele ligado.
   const PRICE_GAME = TF.MOSTRAR_JOGO_PRECO === false ? 'off' : 'on';
   // Quiz v3: quiz_variant, tela1 e maior_dificuldade em todos os eventos (excecao em /js/medida.js).
-  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: V4 ? 'v4' : VARIANTE, ...(V4 ? { ramo: TF.ramoV4 ? TF.ramoV4(a) : RAMO_INICIAL_V4 } : {}), ...(a && a.mainDifficulty && (!V4 || !TF.dificuldadePostHogV4 || TF.dificuldadePostHogV4(a.mainDifficulty)) ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}) }); };
+  const medir = (evento, extra) => { if (window.tribboMedida) window.tribboMedida(evento, { ...extra, quiz_version: QUIZ_VERSION, price_game: PRICE_GAME, quiz_variant: V4 ? 'v4' : VARIANTE, ...(V4 ? { ramo: TF.ramoV4 ? TF.ramoV4(a) : RAMO_INICIAL_V4 } : {}), ...(a && a.mainDifficulty && (!V4 || !TF.dificuldadePostHogV4 || TF.dificuldadePostHogV4(a.mainDifficulty)) ? { maior_dificuldade: a.mainDifficulty } : {}), ...(a && a.metaShape ? { meta_shape: a.metaShape } : {}), ...(ENTRADA_URL ? { entrada: 'objetivo' } : {}), ...(LP ? { lp: LP } : {}) }); };
   const telaInfo = (id) => { const s = TF.STEPS.find((x) => x.id === id); return { step_number: s ? s.code : '', step_name: id }; };
   let comecou = false;
   // Erro numa tela (01/12/2026, hoje so a building do v3): web_quiz_step_error com a tela, o tipo (montar, tick, limite ou
@@ -3512,6 +3516,7 @@
       const respostas = { ...TF.comPadroes(a), fullName: v.n, quizVersion: V4 ? 'v4' : V3() ? 'v3' : QUIZ_VERSION };
       // V4: caminho (entryPath) e codigo de indicacao (refCode) no lead; caneta so no lead, nunca no PostHog nem na Meta.
       if (V4 && TF.leadV4) Object.assign(respostas, TF.leadV4(a));
+      if (LP) respostas.lp = LP; // teste A/B da entrada da caneta (web-lead: MEASURE_ENUMS lp)
       // Quiz v3: quem chega com utm_source nao ve "Como conheceu"; a resposta vem da utm (TF.origemPorUtm, v3.js).
       if (V3() && respostas.acquisitionSource == null && TF.utm && TF.utm.utm_source) respostas.acquisitionSource = TF.origemPorUtm(TF.utm.utm_source);
       if (a.priceGuess != null) respostas.priceExpectationValue = a.priceGuess;

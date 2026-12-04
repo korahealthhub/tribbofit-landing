@@ -52,11 +52,14 @@ p.on('console', (m) => { if (m.type() === 'error') consoleErros.push('CONSOLE ' 
 // teste com utm_source=teste e e-mail de teste do Resend, que nao chega em caixa nenhuma). A Cakto continua bloqueada e a ida
 // ao checkout (web-lead-checkout) nao sai.
 const AO_VIVO = process.env.AO_VIVO === '1';
-const EMAIL = AO_VIVO ? (process.env.EMAIL_TESTE || 'delivered+val-v4@resend.dev') : 'carla.teste@exemplo.com';
+// LEAD_PROD=1 (04/12/2026, so com o OK do Roberto): o site LOCAL, mas o cadastro vai ao web-lead do PROD de verdade (lead de
+// teste com utm_source=teste e e-mail de teste do Resend). O PostHog fica preso no teste (os eventos so sao conferidos aqui).
+const LEAD_PROD = process.env.LEAD_PROD === '1';
+const EMAIL = AO_VIVO || LEAD_PROD ? (process.env.EMAIL_TESTE || 'delivered+val-v4@resend.dev') : 'carla.teste@exemplo.com';
 await p.route(/posthog\.com/, (r) => { try { const j = JSON.parse(r.request().postData() || '{}'); if (j.event) eventos.push({ ev: j.event, t: Date.now(), pr: j.properties || {} }); } catch (e) { /* flags */ } if (AO_VIVO) return r.continue(); r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
 await p.route(/supabase\.co/, async (r) => {
   const u = r.request().url();
-  if (AO_VIVO) {
+  if (AO_VIVO || LEAD_PROD) {
     if (/web-lead-checkout/.test(u)) return r.fulfill({ status: 204, body: '' });
     if (/web-lead$/.test(u) && r.request().method() === 'POST') { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } const resp = await r.fetch(); try { res.lead_resposta = await resp.json(); } catch (e) { /* */ } return r.fulfill({ response: resp }); }
     return r.continue();
@@ -152,7 +155,12 @@ const extraV4 = V4 ? `${viaLink ? (resumeCaneta ? '&publico=caneta' : '') : '&qu
 const campanha = cen.campanha || (V4 && cen.entrada === 'anuncio' ? 'teste_caneta_qa' : 'teste_qa');
 const urlBase = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555555555555.0123456789abcdef&utm_source=teste&quiz_v3=${tipoV3 ? 1 : 0}${extraV4}`
   : `${base}?quiz_v3=${tipoV3 ? 1 : 0}&utm_source=teste&utm_campaign=${campanha}${extraV4}`;
-const url = DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
+// Teste A/B da entrada da caneta (04/12/2026, caneta/ir.js): cen.lp 'direto' ou 'pagina' entra por /caneta/ com o lado ja
+// guardado no navegador (como se o sorteio tivesse dado esse lado), com utm_* e fbclid; 'pagina' toca no botao do topo.
+const FBCLID = cen.lp ? `IwTESTE_${cen.lp}_${Date.now().toString(36)}` : null;
+const urlLp = cen.lp ? `http://127.0.0.1:${process.env.PORTA || 8765}/caneta/?utm_source=teste&utm_medium=teste_lp&utm_campaign=teste_caneta_lp&utm_content=lado_${cen.lp}&utm_term=t1&fbclid=${FBCLID}` : null;
+if (cen.lp) await ctx.addInitScript((lado) => { try { if (location.pathname.startsWith('/caneta/') && !localStorage.getItem('tf_caneta_lp')) localStorage.setItem('tf_caneta_lp', lado); } catch (e) { /* */ } }, cen.lp);
+const url = urlLp ? urlLp : DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
 
 const atual = () => { const v = eventos.filter((e) => e.ev === 'web_quiz_step_viewed'); return v.length ? v[v.length - 1].pr.step_name : null; };
 const nViews = () => eventos.filter((e) => e.ev === 'web_quiz_step_viewed').length;
@@ -229,6 +237,17 @@ const midia = () => p.evaluate(() => {
 const LIMITE_TELA = 15000;
 try {
   await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  if (cen.lp) {
+    if (cen.lp === 'pagina') {
+      await p.waitForSelector('#cta-topo', { timeout: 15000 });
+      res.lp_pagina_visivel = await p.evaluate(() => getComputedStyle(document.documentElement).visibility !== 'hidden' && !!document.querySelector('.hero h1'));
+      res.lp_href_botao = await p.$eval('#cta-topo', (a) => a.getAttribute('href'));
+      await p.waitForTimeout(600);
+      await p.click('#cta-topo');
+    }
+    await p.waitForURL(/\/quiz2\//, { timeout: 20000 });
+    res.lp_url_quiz = p.url().replace(/^https?:\/\/[^/]+/, '');
+  }
   for (let volta = 0; volta < 400; volta++) {
     if (Date.now() - t0 > 420000) { falha('tempo total acima de 7 min'); break; }
     await p.waitForTimeout(450);
@@ -514,6 +533,13 @@ if (!cen.resumeAnswers) {
     if ('metaShape' in ans) falha('lead com metaShape');
     if (!leadCorpo.consents || !leadCorpo.consents.terms_accepted_at || !leadCorpo.consents.health_data_consent_at) falha('lead sem aceites');
     res.lead_chaves = Object.keys(ans).length;
+    if (cen.lp) {
+      const u = leadCorpo.utm || {};
+      res.lp_lead = { answers_lp: ans.lp, utm: u, fbclid: leadCorpo.fbclid };
+      if (ans.lp !== cen.lp) falha(`lead: answers.lp ${ans.lp} (esperado ${cen.lp})`);
+      if (u.utm_source !== 'teste' || u.utm_campaign !== 'teste_caneta_lp' || u.utm_content !== `lado_${cen.lp}` || u.utm_medium !== 'teste_lp' || u.utm_term !== 't1') falha('lead: utm_* nao chegaram inteiras');
+      if (leadCorpo.fbclid !== FBCLID) falha('lead: fbclid nao chegou');
+    }
     if (cen.guardaLead) res.lead_answers = ans;
   }
 }
@@ -523,6 +549,18 @@ const erros = consoleErros.filter((x) => !(['noimg', 'novideo', 'leaderr', 'lead
 const forcados = erros.filter((x) => /falha forcada/.test(x));
 if (erros.length - forcados.length) falha('console: ' + [...new Set(erros.filter((x) => !/falha forcada/.test(x)))].slice(0, 3).join(' | '));
 res.falhas_forcadas = forcados.length;
+if (cen.lp) {
+  const atribuido = eventos.filter((e) => e.ev === 'caneta_lp_assigned');
+  if (!atribuido.length || atribuido.some((e) => e.pr.lp !== cen.lp)) falha('PostHog: sem caneta_lp_assigned com o lado');
+  const doQuiz = eventos.filter((e) => /^web_quiz_/.test(e.ev));
+  const semLp = doQuiz.filter((e) => e.pr.lp !== cen.lp);
+  if (!doQuiz.length || semLp.length) falha(`PostHog: ${semLp.length} de ${doQuiz.length} eventos do quiz sem lp=${cen.lp}`);
+  const daPagina = eventos.filter((e) => /^web_plano_/.test(e.ev));
+  res.lp_eventos = { caneta_lp_assigned: atribuido.length, quiz: doQuiz.length, quiz_com_lp: doQuiz.length - semLp.length, pagina: daPagina.map((e) => `${e.ev}:${e.pr.lp}`) };
+  if (cen.lp === 'pagina' && !res.lp_pagina_visivel) falha('pagina nao apareceu no lado pagina');
+  if (cen.lp === 'direto' && daPagina.length) falha('lado direto mostrou a pagina');
+  if (!/[?&]lp=/.test(res.lp_url_quiz || '') || !(res.lp_url_quiz || '').includes(`lp=${cen.lp}`) || !(res.lp_url_quiz || '').includes(`fbclid=${FBCLID}`) || !(res.lp_url_quiz || '').includes('utm_content=lado_')) falha('URL do quiz sem lp, fbclid ou utm');
+}
 res.tempo_s = Math.round((Date.now() - t0) / 1000);
 res.ok = res.falhas.length === 0;
 if (!cen.explore) delete res.passos;
