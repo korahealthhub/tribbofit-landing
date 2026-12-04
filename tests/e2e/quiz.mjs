@@ -416,6 +416,12 @@ try {
       if (!ordem.length || ordem.some((o) => o !== esperada)) falha(`preco: planos ${JSON.stringify(ordem)} (esperado ${esperada})`);
       if (/trimestral|a cada 3 meses|89,90/i.test(await p.$eval('#scroll', (e) => e.innerText))) falha('preco: ainda aparece o trimestral');
     }
+    // 04/12/2026: botao de pagar 'Ativar meu plano agora' (topo e fim), em uma linha.
+    if (!DEMO && !cen.cupom) {
+      const bts = await p.$$eval('#scroll .fx-cta .btn', (bs) => bs.map((b) => { const cs = getComputedStyle(b); const r = document.createRange(); r.selectNodeContents(b); const linhas = r.getClientRects().length; return { t: b.textContent.trim(), linhas, w: Math.round(b.getBoundingClientRect().width), sw: b.scrollWidth, cw: b.clientWidth }; }));
+      res.botoes_pagar = bts;
+      if (!bts.length || bts.some((b) => b.t !== 'Ativar meu plano agora' || b.linhas !== 1 || b.sw > b.cw)) falha(`preco: botao de pagar ${JSON.stringify(bts)}`);
+    }
     for (const plano of DEMO ? [] : ['anual', 'mensal']) {
       const n0 = ofertas.length;
       const card = await p.evaluateHandle((pl) => {

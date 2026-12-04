@@ -794,7 +794,7 @@ window.TF = window.TF || {};
         ],
         proof: '⭐ 4,9 na App Store · mais de 6 mil pessoas · Pix ou cartão', // nao aparece na tela hoje; o selo do preco usa TF.V2.preco.nota
       },
-      buttonPay: 'Começar meu plano',
+      buttonPay: 'Ativar meu plano agora', // 04/12/2026 (pedido do Roberto); antes 'Começar meu plano'
     },
     // So na web: cadastro (tela 48L, com TF.PAGAMENTO_ATIVO), depois do resultado e antes do preco. Envia para o web-lead.
     leadForm: {
