@@ -558,6 +558,10 @@ if (!cen.resumeAnswers) {
     if ('metaShape' in ans) falha('lead com metaShape');
     if (!leadCorpo.consents || !leadCorpo.consents.terms_accepted_at || !leadCorpo.consents.health_data_consent_at) falha('lead sem aceites');
     res.lead_chaves = Object.keys(ans).length;
+    // 04/12/2026: ph_id no lead = distinct_id dos eventos do quiz no PostHog.
+    const ids = [...new Set(eventos.map((e) => e.pr.distinct_id).filter(Boolean))];
+    res.ph_id = { lead: ans.ph_id, eventos: ids };
+    if (!DEMO && (!ans.ph_id || ids.length !== 1 || ans.ph_id !== ids[0])) falha(`lead: ph_id ${ans.ph_id} x eventos ${JSON.stringify(ids)}`);
     if (cen.lp) {
       const u = leadCorpo.utm || {};
       res.lp_lead = { answers_lp: ans.lp, utm: u, fbclid: leadCorpo.fbclid };

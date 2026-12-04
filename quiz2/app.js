@@ -3517,6 +3517,9 @@
       // V4: caminho (entryPath) e codigo de indicacao (refCode) no lead; caneta so no lead, nunca no PostHog nem na Meta.
       if (V4 && TF.leadV4) Object.assign(respostas, TF.leadV4(a));
       if (LP) respostas.lp = LP; // teste A/B da entrada da caneta (web-lead: MEASURE_ENUMS lp)
+      // 04/12/2026 (pedido do Roberto): ph_id, o distinct_id do PostHog desta pagina (js/medida.js, window.tribboMedidaId; o site
+      // nao usa a posthog-js, entao nao ha posthog.get_distinct_id()). Liga o lead (e a venda) aos eventos do quiz. So medicao.
+      if (typeof window.tribboMedidaId === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(window.tribboMedidaId)) respostas.ph_id = window.tribboMedidaId;
       // Quiz v3: quem chega com utm_source nao ve "Como conheceu"; a resposta vem da utm (TF.origemPorUtm, v3.js).
       if (V3() && respostas.acquisitionSource == null && TF.utm && TF.utm.utm_source) respostas.acquisitionSource = TF.origemPorUtm(TF.utm.utm_source);
       if (a.priceGuess != null) respostas.priceExpectationValue = a.priceGuess;
