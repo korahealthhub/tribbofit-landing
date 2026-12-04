@@ -11,8 +11,10 @@
  * Nos dois lados sai o evento caneta_lp_assigned (PostHog, /js/medida.js) com lp, inclusive para quem fecha sem fazer nada.
  * O quiz grava lp em todos os eventos e no lead (quiz2/app.js).
  *
- * Com site=1 (logo e "Voltar ao site" do quiz da caneta, ou link direto): sempre a pagina, fora do sorteio. Quem volta
- * do quiz traz o lp na query e segue com ele nos botoes.
+ * Volta do quiz (logo e "Voltar ao site" do quiz da caneta: site=1 junto de publico=caneta, que o quiz sempre traz):
+ * sempre a pagina, fora do sorteio; o lp vem na query e segue nos botoes.
+ * 04/12/2026: os anuncios apontam para /caneta/?site=1 (sem publico=caneta). Antes, todo site=1 pulava o sorteio, e
+ * ninguem do anuncio entrava no teste (todos viam a pagina, sem lp). Agora site=1 sem publico=caneta e sorteado como /caneta/.
  * Para desligar o teste: SORTEIO = false (todo mundo vai direto, como antes, sem lp).
  * ?lp=direto ou ?lp=pagina na URL forca o lado (teste), sem mexer no sorteio guardado.
  */
@@ -23,7 +25,8 @@
   var LADOS = ['direto', 'pagina'];
   var q;
   try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
-  if (q && q.get('site') === '1') return;
+  // Volta do quiz: fora do sorteio (a pagina, com o lp da query).
+  if (q && q.get('site') === '1' && q.get('publico') === 'caneta') return;
 
   var lp = null;
   if (SORTEIO) {
@@ -44,6 +47,7 @@
   window.TF_REDIRECIONANDO = true;
   document.documentElement.style.visibility = 'hidden';
   if (!q) { location.replace('/quiz2/?publico=caneta' + (lp ? '&lp=' + lp : '')); return; }
+  q.delete('site');
   q.set('publico', 'caneta');
   if (lp) q.set('lp', lp);
   location.replace('/quiz2/?' + q.toString() + location.hash);
