@@ -55,11 +55,19 @@ const AO_VIVO = process.env.AO_VIVO === '1';
 // LEAD_PROD=1 (04/12/2026, so com o OK do Roberto): o site LOCAL, mas o cadastro vai ao web-lead do PROD de verdade (lead de
 // teste com utm_source=teste e e-mail de teste do Resend). O PostHog fica preso no teste (os eventos so sao conferidos aqui).
 const LEAD_PROD = process.env.LEAD_PROD === '1';
-const EMAIL = AO_VIVO || LEAD_PROD ? (process.env.EMAIL_TESTE || 'delivered+val-v4@resend.dev') : 'carla.teste@exemplo.com';
+// LEAD_DEV=1 (07/12/2026): o site LOCAL com o funil no Supabase de DEV (AMBIENTE 'dev' no /js/funil.js e a CSP do quiz com o
+// DEV): o cadastro vai ao web-lead do DEV de verdade. A Cakto e o web-lead-checkout continuam presos no teste.
+const LEAD_DEV = process.env.LEAD_DEV === '1';
+const DEV_URL = 'https://wqdxxdwplaoyirdirjif.supabase.co';
+if (LEAD_DEV) {
+  await p.route(/\/js\/funil\.js/, async (r) => { const resp = await r.fetch(); const t = (await resp.text()).replace("var AMBIENTE = 'prod';", "var AMBIENTE = 'dev';"); r.fulfill({ response: resp, body: t }); });
+  await p.route((u) => u.pathname === '/quiz2/' || u.pathname === '/quiz2/index.html', async (r) => { const resp = await r.fetch(); const t = (await resp.text()).replace('connect-src https://us.i.posthog.com https://jllkcglzajmzqywyuswq.supabase.co', `connect-src https://us.i.posthog.com ${DEV_URL}`); r.fulfill({ response: resp, body: t }); });
+}
+const EMAIL = AO_VIVO || LEAD_PROD || LEAD_DEV ? (process.env.EMAIL_TESTE || 'delivered+val-v4@resend.dev') : 'carla.teste@exemplo.com';
 await p.route(/posthog\.com/, (r) => { try { const j = JSON.parse(r.request().postData() || '{}'); if (j.event) eventos.push({ ev: j.event, t: Date.now(), pr: j.properties || {} }); } catch (e) { /* flags */ } if (AO_VIVO) return r.continue(); r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });
 await p.route(/supabase\.co/, async (r) => {
   const u = r.request().url();
-  if (AO_VIVO || LEAD_PROD) {
+  if (AO_VIVO || LEAD_PROD || LEAD_DEV) {
     if (/web-lead-checkout/.test(u)) return r.fulfill({ status: 204, body: '' });
     if (/web-lead$/.test(u) && r.request().method() === 'POST') { try { leadCorpo = JSON.parse(r.request().postData()); } catch (e) { /* */ } const resp = await r.fetch(); try { res.lead_resposta = await resp.json(); } catch (e) { /* */ } return r.fulfill({ response: resp }); }
     return r.continue();
@@ -160,7 +168,13 @@ const urlBase = cen.resumeAnswers ? `${base}?retomar=11111111-2222-3333-4444-555
 const FBCLID = cen.lp ? `IwTESTE_${cen.lp}_${Date.now().toString(36)}` : null;
 const urlLp = cen.lp ? `http://127.0.0.1:${process.env.PORTA || 8765}/caneta/?utm_source=teste&utm_medium=teste_lp&utm_campaign=teste_caneta_lp&utm_content=lado_${cen.lp}&utm_term=t1&fbclid=${FBCLID}` : null;
 if (cen.lp) await ctx.addInitScript((lado) => { try { if (location.pathname.startsWith('/caneta/') && !localStorage.getItem('tf_caneta_lp')) localStorage.setItem('tf_caneta_lp', lado); } catch (e) { /* */ } }, cen.lp);
-const url = urlLp ? urlLp : DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
+// Embaixadores (07/12/2026): cen.embUrl = caminho e query de entrada (ex.: '/c/teste/?utm_source=teste'), a partir da previa
+// local; cen.embEsperado = apelido que tem de ir para a Cakto (null = nenhum affiliate); cen.embGuardado = apelido ja guardado
+// no navegador (visita anterior), com cen.embIdadeDias de idade.
+const EMB_LISTA = JSON.parse(fs.readFileSync(new URL('../../embaixadores.json', import.meta.url), 'utf8')).embaixadores;
+const urlEmb = cen.embUrl ? `http://127.0.0.1:${process.env.PORTA || 8765}${cen.embUrl}` : null;
+if (cen.embGuardado) await ctx.addInitScript(([ap, dias]) => { try { if (!sessionStorage.getItem('__emb')) { sessionStorage.setItem('__emb', '1'); localStorage.setItem('tf_emb', JSON.stringify({ emb: ap, em: Date.now() - dias * 864e5 })); } } catch (e) { /* */ } }, [cen.embGuardado, cen.embIdadeDias || 0]);
+const url = urlEmb ? urlEmb : urlLp ? urlLp : DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
 
 const atual = () => { const v = eventos.filter((e) => e.ev === 'web_quiz_step_viewed'); return v.length ? v[v.length - 1].pr.step_name : null; };
 const nViews = () => eventos.filter((e) => e.ev === 'web_quiz_step_viewed').length;
@@ -435,6 +449,7 @@ try {
       if (!btn) { falha('preco sem botao de compra'); break; }
       await clica(btn); await p.waitForTimeout(1200);
       res.ofertas[plano] = ofertas.length > n0 ? ofertas[ofertas.length - 1].split('?')[0].split('/').pop() : null;
+      if (ofertas.length > n0) (res.cakto_urls = res.cakto_urls || {})[plano] = ofertas[ofertas.length - 1];
       if (process.env.URL_CAKTO && plano === 'anual' && ofertas.length > n0) res.url_cakto_anual = ofertas[ofertas.length - 1];
       await p.evaluate(() => window.scrollTo(0, 0)); await p.$eval('#scroll', (s) => { s.scrollTop = 0; }).catch(() => {});
     }
@@ -570,6 +585,12 @@ if (!cen.resumeAnswers) {
       if (leadCorpo.fbclid !== FBCLID) falha('lead: fbclid nao chegou');
     }
     if (cen.guardaLead) res.lead_answers = ans;
+    if ('embEsperado' in cen) {
+      res.emb_lead = ans.emb;
+      if ((ans.emb || null) !== (cen.embEsperado || null)) falha(`lead: answers.emb ${ans.emb} (esperado ${cen.embEsperado})`);
+      if (ans.lp) falha(`lead: embaixador com lp=${ans.lp} (devia ficar fora do teste A/B)`);
+      if (leadCorpo.utm && (leadCorpo.utm.emb || leadCorpo.utm.affiliate)) falha('lead: emb/affiliate dentro das utm');
+    }
   }
 }
 
@@ -589,6 +610,26 @@ if (cen.lp) {
   if (cen.lp === 'pagina' && !res.lp_pagina_visivel) falha('pagina nao apareceu no lado pagina');
   if (cen.lp === 'direto' && daPagina.length) falha('lado direto mostrou a pagina');
   if (!/[?&]lp=/.test(res.lp_url_quiz || '') || !(res.lp_url_quiz || '').includes(`lp=${cen.lp}`) || !(res.lp_url_quiz || '').includes(`fbclid=${FBCLID}`) || !(res.lp_url_quiz || '').includes('utm_content=lado_')) falha('URL do quiz sem lp, fbclid ou utm');
+}
+// Embaixadores: affiliate certo por produto, com callback, utm e fbclid iguais; fora do teste A/B.
+if ('embEsperado' in cen) {
+  const e = EMB_LISTA.find((x) => x.apelido === cen.embEsperado);
+  for (const plano of ['mensal', 'anual']) {
+    const u = (res.cakto_urls || {})[plano];
+    if (!u) { falha(`embaixador: sem checkout do ${plano}`); continue; }
+    const q = new URL(u).searchParams;
+    const esp = e ? e[plano] : null;
+    if ((q.get('affiliate') || null) !== esp) falha(`embaixador: affiliate do ${plano} = ${q.get('affiliate')} (esperado ${esp})`);
+    if (q.getAll('affiliate').length > 1) falha(`embaixador: affiliate repetido no ${plano}`);
+    if (!cen.resumeAnswers && !/^[0-9a-f-]{36}(\.[A-Za-z0-9-]+)?$/.test(q.get('callback') || '')) falha(`embaixador: callback do ${plano}: ${q.get('callback')}`);
+    if (!cen.resumeAnswers && q.get('utm_source') !== 'teste') falha(`embaixador: utm_source do ${plano}: ${q.get('utm_source')}`);
+    if (cen.embFbclid && q.get('fbclid') !== cen.embFbclid) falha(`embaixador: fbclid do ${plano}: ${q.get('fbclid')}`);
+    for (const k of ['emb', 'lp', 'publico']) if (q.has(k)) falha(`embaixador: ${k} foi para a Cakto (${plano})`);
+  }
+  if (eventos.some((x) => x.ev === 'caneta_lp_assigned')) falha('embaixador: entrou no sorteio (caneta_lp_assigned)');
+  if (eventos.some((x) => /^web_quiz_/.test(x.ev) && x.pr.lp)) falha('embaixador: eventos do quiz com lp');
+  res.emb_guardado = await p.evaluate(() => ({ tf_emb: localStorage.getItem('tf_emb'), tf_affiliate: localStorage.getItem('tf_affiliate') })).catch(() => null);
+  if (cen.affiliateCruGuardado && !(res.emb_guardado && (res.emb_guardado.tf_affiliate || '').includes(cen.affiliateCruGuardado))) falha('embaixador: affiliate cru nao ficou guardado');
 }
 res.tempo_s = Math.round((Date.now() - t0) / 1000);
 res.ok = res.falhas.length === 0;

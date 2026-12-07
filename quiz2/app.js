@@ -41,6 +41,44 @@
   // (como o quiz_variant) e no lead (answers.lp); nao e UTM. Sem lp (ou outro valor): nada muda.
   const LP = ['direto', 'pagina'].includes(URL_PARAMS.get('lp')) ? URL_PARAMS.get('lp') : null;
   delete TF.utm.lp;
+  // Embaixadores (07/12/2026, programa de afiliados da Cakto): link /quiz2/?publico=caneta&emb=APELIDO (ou /c/APELIDO/).
+  // A lista (apelido -> codigo do ?affiliate= da Cakto no mensal e no anual, que sao produtos diferentes) e /js/embaixadores.js,
+  // gerado de /embaixadores.json. Apelido fora da lista: ignorado. Valido: fica no navegador (localStorage tf_emb, com a hora)
+  // por 30 dias; um apelido novo valido substitui o anterior (ultimo clique, como o cookie da Cakto), inclusive se a pessoa
+  // voltar depois por um anuncio. No checkout: affiliate=codigo do mensal no 6fxjnt9 e affiliate=codigo do anual no anual,
+  // em todos os quizzes (codigoAfiliado). Vai no lead como answers.emb; na retomada (?retomar=), vale o do navegador e, sem
+  // ele, o answers.emb do lead (outro aparelho). ?affiliate= cru da Cakto: se o codigo e de alguem da lista, vira o
+  // embaixador dele; se nao, fica guardado (tf_affiliate) e NAO vai para checkout nenhum (vale o cookie da propria Cakto).
+  const EMBS = window.TF_EMBAIXADORES && typeof window.TF_EMBAIXADORES === 'object' ? window.TF_EMBAIXADORES : {};
+  const EMB_VALIDADE_MS = 30 * 24 * 60 * 60 * 1000;
+  const COD_AF = /^[A-Za-z0-9_-]{1,64}$/;
+  const embDaLista = (ap) => (typeof ap === 'string' && Object.prototype.hasOwnProperty.call(EMBS, ap.toLowerCase()) ? ap.toLowerCase() : null);
+  const embDoCodigo = (c) => { if (!COD_AF.test(c || '')) return null; for (const [ap, e] of Object.entries(EMBS)) if (e && (e.mensal === c || e.anual === c)) return ap; return null; };
+  const embUrl = (() => {
+    const apUrl = embDaLista(URL_PARAMS.get('emb')) || embDoCodigo(URL_PARAMS.get('affiliate'));
+    try {
+      if (apUrl) localStorage.setItem('tf_emb', JSON.stringify({ emb: apUrl, em: Date.now() }));
+      const cru = URL_PARAMS.get('affiliate');
+      if (cru && !apUrl && COD_AF.test(cru)) localStorage.setItem('tf_affiliate', JSON.stringify({ codigo: cru, em: Date.now() }));
+    } catch (e) { /* sem armazenamento: vale so nesta pagina (embUrl) */ }
+    return apUrl;
+  })();
+  // Apelido valendo agora: o desta abertura, o guardado (30 dias) ou o do lead retomado. null = sem embaixador.
+  function embAtual() {
+    if (embUrl) return embUrl;
+    try {
+      const g = JSON.parse(localStorage.getItem('tf_emb') || 'null');
+      if (g && embDaLista(g.emb) && typeof g.em === 'number' && Date.now() - g.em < EMB_VALIDADE_MS) return embDaLista(g.emb);
+    } catch (e) { /* segue */ }
+    return lead && lead.emb ? lead.emb : null;
+  }
+  // Codigo do affiliate para o produto do plano ('mensal' ou 'anual'), ou null.
+  function codigoAfiliado(plano) {
+    const ap = embAtual();
+    const c = ap && EMBS[ap] && EMBS[ap][plano];
+    return COD_AF.test(c || '') ? c : null;
+  }
+  for (const k of ['emb', 'affiliate']) delete TF.utm[k]; // nao sao UTM
   if (ENTRADA) TF.STEPS = TF.ordemEntradaObjetivo(TF.STEPS);
   // Quiz v3 (30/11/2026): a tela 1 e a capa, que ja pergunta o sexo. Ela entra na lista ja aqui (o v3.js chega depois).
   // Quiz V4 (so com ?quiz_v4=1): quem vem do anuncio de caneta abre direto na fase do tratamento (quiz2/caneta.js).
@@ -49,6 +87,7 @@
   const PRIMEIRA = ENTRADA ? (V4_CANETA ? 'caneta_momento' : window.TF_VARIANTE === 'v3' ? 'capa' : 'goal') : 'welcome';
   // Logo e "Voltar ao site" levam a /plano/ com site=1, que desliga o redirecionamento do anuncio (sem volta infinita).
   const PARAMS_SITE = new URLSearchParams(URL_PARAMS); PARAMS_SITE.delete('retomar'); PARAMS_SITE.delete('cupom'); PARAMS_SITE.delete('entrada');
+  PARAMS_SITE.delete('emb'); PARAMS_SITE.delete('affiliate'); // embaixador: ja guardado; a volta ao site nao conta como clique novo
   PARAMS_SITE.set('site', '1'); // sempre, inclusive no link ?retomar= (a /plano/ sem site=1 redireciona para o quiz)
   // Quiz da caneta (V4, 02/12/2026): o logo e o "Voltar ao site" levam a pagina da caneta (/caneta/?site=1), com os mesmos
   // parametros (utm, demo, ref). No funil geral nada muda (/plano/).
@@ -3368,6 +3407,8 @@
     if (cupom) q.set('coupon', cupom);
     // V4: codigo de indicacao (?ref= ou o campo do preco) como cupom da Cakto, se nao houver o cupom do suporte (caneta.js).
     else if (V4 && TF.refCaktoV4) { const r = TF.refCaktoV4(a); if (r) q.set(r.param, r.codigo); }
+    // Embaixador (07/12/2026): o codigo do affiliate do produto deste plano (mensal ou anual: codigos diferentes na Cakto).
+    { const af = codigoAfiliado(plano); if (af) q.set('affiliate', af); }
     // Voltar da Cakto: se o navegador recarregar o quiz, ele abre direto na revelacao do preco (web-lead-resume).
     // So troca o endereco da pagina atual; nada fica guardado no navegador. Sem lead, fica como esta.
     // Link curto: volta pelo proprio token curto (e o cupom da URL, que o servidor confere de novo).
@@ -3520,6 +3561,8 @@
       // 04/12/2026 (pedido do Roberto): ph_id, o distinct_id do PostHog desta pagina (js/medida.js, window.tribboMedidaId; o site
       // nao usa a posthog-js, entao nao ha posthog.get_distinct_id()). Liga o lead (e a venda) aos eventos do quiz. So medicao.
       if (typeof window.tribboMedidaId === 'string' && /^[A-Za-z0-9-]{8,64}$/.test(window.tribboMedidaId)) respostas.ph_id = window.tribboMedidaId;
+      // 07/12/2026: embaixador (apelido da lista) no lead. O web-lead descarta a chave ate o app aceitar answers.emb.
+      { const ap = embAtual(); if (ap) respostas.emb = ap; }
       // Quiz v3: quem chega com utm_source nao ve "Como conheceu"; a resposta vem da utm (TF.origemPorUtm, v3.js).
       if (V3() && respostas.acquisitionSource == null && TF.utm && TF.utm.utm_source) respostas.acquisitionSource = TF.origemPorUtm(TF.utm.utm_source);
       if (a.priceGuess != null) respostas.priceExpectationValue = a.priceGuess;
@@ -3639,7 +3682,8 @@
       // sem ele, o callback leva so o lead_id (a /obrigado/ entao avisa que o codigo chega por e-mail).
       lead = { id: curto ? d.lead_id.toLowerCase() : m[1].toLowerCase(), resumeSig: curto ? null : m[2].toLowerCase(),
         token: typeof d.handoff_token === 'string' && /^[0-9a-f]{16,64}$/i.test(d.handoff_token) ? d.handoff_token.toLowerCase() : null,
-        name: d.name || a.fullName || '', email: d.email, whatsapp: soDigitos(d.whatsapp || ''), curto, cupomUrl };
+        name: d.name || a.fullName || '', email: d.email, whatsapp: soDigitos(d.whatsapp || ''), curto, cupomUrl,
+        emb: embDaLista(d.answers && d.answers.emb) }; // embaixador do lead (outro aparelho), se o web-lead gravou
       // Cupom aceito pelo servidor: abre no Mensal. Sem cupom na resposta (mesmo com cupom na URL): preco normal, sem aviso.
       // Com cupomAtivo desligado (js/funil.js), o cupom e ignorado.
       if (F.cupomAtivo && curto && typeof d.coupon === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(d.coupon)) {

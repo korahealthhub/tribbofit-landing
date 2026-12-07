@@ -27,6 +27,16 @@
   try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
   // Volta do quiz: fora do sorteio (a pagina, com o lp da query).
   if (q && q.get('site') === '1' && q.get('publico') === 'caneta') return;
+  // Embaixadores (07/12/2026): quem chega com emb ou affiliate no proprio link fica fora do teste A/B: vai direto ao quiz da
+  // caneta, sem sorteio, sem lp e sem o evento caneta_lp_assigned (o quiz guarda o embaixador).
+  if (q && (q.get('emb') || q.get('affiliate'))) {
+    window.TF_REDIRECIONANDO = true;
+    document.documentElement.style.visibility = 'hidden';
+    q.delete('site'); q.delete('lp');
+    q.set('publico', 'caneta');
+    location.replace('/quiz2/?' + q.toString() + location.hash);
+    return;
+  }
 
   var lp = null;
   if (SORTEIO) {

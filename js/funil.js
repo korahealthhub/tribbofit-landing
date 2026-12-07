@@ -8,6 +8,16 @@
  */
 (function () {
   'use strict';
+  // Link com dois "?" (07/12/2026, embaixadores da Cakto): um link como ?publico=caneta?affiliate=X faria o quiz ler o publico
+  // como "caneta?affiliate=X" (quiz normal no lugar do da caneta, e o codigo perdido). Este e o 1o script das paginas: troca
+  // cada "?" seguinte por "&" (so antes de um nome=) no endereco, antes de qualquer outro script ler a query.
+  try {
+    var qs = location.search;
+    if (qs.indexOf('?', 1) > 0) {
+      var arrumada = qs.slice(1).replace(/\?(?=[A-Za-z_][A-Za-z0-9_]*=)/g, '&');
+      if (arrumada !== qs.slice(1)) history.replaceState(history.state, '', location.pathname + '?' + arrumada + location.hash);
+    }
+  } catch (e) { /* segue com o endereco como veio */ }
   // Demonstracao (?demo=1, 02/12/2026, para mostrar o quiz sem sujar dado nenhum): este e o 1o script da /plano/ e do /quiz2/.
   // Responde no lugar do PostHog e do Supabase (nenhum evento, nenhum lead e, sem lead, nada vai para a API de conversoes da
   // Meta), o /consent.js nao carrega o pixel, o quiz troca a ida a Cakto por um aviso, e uma faixa "Demonstracao" fica no topo.
