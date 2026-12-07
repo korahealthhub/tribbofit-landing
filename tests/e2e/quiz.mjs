@@ -171,7 +171,15 @@ if (cen.lp) await ctx.addInitScript((lado) => { try { if (location.pathname.star
 // Embaixadores (07/12/2026): cen.embUrl = caminho e query de entrada (ex.: '/c/teste/?utm_source=teste'), a partir da previa
 // local; cen.embEsperado = apelido que tem de ir para a Cakto (null = nenhum affiliate); cen.embGuardado = apelido ja guardado
 // no navegador (visita anterior), com cen.embIdadeDias de idade.
-const EMB_LISTA = JSON.parse(fs.readFileSync(new URL('../../embaixadores.json', import.meta.url), 'utf8')).embaixadores;
+// A lista do site fica de fora: o robo usa a sua (fixtures/embaixadores_teste.json, codigos falsos) no lugar do
+// /js/embaixadores.js e uma pagina /c/APELIDO/ montada aqui (a do site so existe para quem esta na lista).
+const EMB_TESTE = 'embaixadores' in cen || 'embEsperado' in cen;
+const EMB_LISTA = JSON.parse(fs.readFileSync(new URL('./fixtures/embaixadores_teste.json', import.meta.url), 'utf8')).embaixadores;
+if (EMB_TESTE) {
+  const mapa = Object.fromEntries(EMB_LISTA.map((e) => [e.apelido, { mensal: e.mensal, anual: e.anual }]));
+  await ctx.route(/\/js\/embaixadores\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: `window.TF_EMBAIXADORES = ${JSON.stringify(mapa)};` }));
+  await ctx.route(/\/c\/[a-z0-9-]+\/?(\?|$)/, (r) => { const ap = new URL(r.request().url()).pathname.split('/')[2]; if (!mapa[ap]) return r.fulfill({ status: 404, body: 'nao achei' }); r.fulfill({ status: 200, contentType: 'text/html', body: `<!DOCTYPE html><html><head><script src="/c/ir.js" data-emb="${ap}"></script></head><body></body></html>` }); });
+}
 const urlEmb = cen.embUrl ? `http://127.0.0.1:${process.env.PORTA || 8765}${cen.embUrl}` : null;
 if (cen.embGuardado) await ctx.addInitScript(([ap, dias]) => { try { if (!sessionStorage.getItem('__emb')) { sessionStorage.setItem('__emb', '1'); localStorage.setItem('tf_emb', JSON.stringify({ emb: ap, em: Date.now() - dias * 864e5 })); } } catch (e) { /* */ } }, [cen.embGuardado, cen.embIdadeDias || 0]);
 const url = urlEmb ? urlEmb : urlLp ? urlLp : DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
@@ -576,7 +584,11 @@ if (!cen.resumeAnswers) {
     // 04/12/2026: ph_id no lead = distinct_id dos eventos do quiz no PostHog.
     const ids = [...new Set(eventos.map((e) => e.pr.distinct_id).filter(Boolean))];
     res.ph_id = { lead: ans.ph_id, eventos: ids };
-    if (!DEMO && (!ans.ph_id || ids.length !== 1 || ans.ph_id !== ids[0])) falha(`lead: ph_id ${ans.ph_id} x eventos ${JSON.stringify(ids)}`);
+    // Recarregar ou reabrir o quiz cria outro distinct_id (cada pagina tem o seu): o lead leva o da pagina que mandou o
+    // cadastro, que e o dos eventos mais recentes. Sem recarregar, um id so.
+    const recarrega = /recarreg|reabrir/.test(String(cen.nav || ''));
+    const ultimoId = (eventos.filter((e) => e.pr.distinct_id).pop() || { pr: {} }).pr.distinct_id;
+    if (!DEMO && (!ans.ph_id || (recarrega ? ans.ph_id !== ultimoId : ids.length !== 1 || ans.ph_id !== ids[0]))) falha(`lead: ph_id ${ans.ph_id} x eventos ${JSON.stringify(ids)}`);
     if (cen.lp) {
       const u = leadCorpo.utm || {};
       res.lp_lead = { answers_lp: ans.lp, utm: u, fbclid: leadCorpo.fbclid };
@@ -631,6 +643,8 @@ if ('embEsperado' in cen) {
   res.emb_guardado = await p.evaluate(() => ({ tf_emb: localStorage.getItem('tf_emb'), tf_affiliate: localStorage.getItem('tf_affiliate') })).catch(() => null);
   if (cen.affiliateCruGuardado && !(res.emb_guardado && (res.emb_guardado.tf_affiliate || '').includes(cen.affiliateCruGuardado))) falha('embaixador: affiliate cru nao ficou guardado');
 }
+// Funil sem embaixador (07/12/2026): nenhum checkout leva affiliate.
+if (!EMB_TESTE && ofertas.some((u) => /[?&]affiliate=/.test(u))) falha('checkout com affiliate sem embaixador');
 res.tempo_s = Math.round((Date.now() - t0) / 1000);
 res.ok = res.falhas.length === 0;
 if (!cen.explore) delete res.passos;

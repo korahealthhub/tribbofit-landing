@@ -26,7 +26,8 @@ for (const e of lista) {
     if (codigos.has(e[k])) throw new Error(`${e.apelido}: codigo repetido na lista: ${e[k]}`);
     codigos.add(e[k]);
   }
-  mapa[e.apelido] = { mensal: e.mensal, anual: e.anual }; // o nome fica so no .json (o site nao usa)
+  if (Object.keys(e).some((k) => !['apelido', 'mensal', 'anual'].includes(k))) throw new Error(`${e.apelido}: so apelido, mensal e anual (o .json e publico no site)`);
+  mapa[e.apelido] = { mensal: e.mensal, anual: e.anual };
 }
 
 fs.writeFileSync(path.join(RAIZ, 'js', 'embaixadores.js'),

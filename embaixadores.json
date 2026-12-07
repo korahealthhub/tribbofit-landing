@@ -1,6 +1,4 @@
 {
-  "_leia": "Embaixadores do quiz da caneta. Depois de mudar: node ferramentas/embaixadores.mjs (gera js/embaixadores.js e c/APELIDO/). Apelido: letras minusculas, numeros e hifen. Codigos: o ?affiliate= de cada produto na Cakto (diferente no mensal e no anual).",
-  "embaixadores": [
-    { "apelido": "teste", "nome": "Embaixador de teste", "mensal": "TESTEmensal01", "anual": "TESTEanual01" }
-  ]
+  "_leia": "Embaixadores do quiz da caneta. Depois de mudar: node ferramentas/embaixadores.mjs (gera js/embaixadores.js e c/APELIDO/). Este arquivo fica publico no site: so apelido e codigos. Apelido: letras minusculas, numeros e hifen. Codigos: o ?affiliate= de cada produto na Cakto (diferente no mensal e no anual).",
+  "embaixadores": []
 }
