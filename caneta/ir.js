@@ -16,11 +16,20 @@
  * 04/12/2026: os anuncios apontam para /caneta/?site=1 (sem publico=caneta). Antes, todo site=1 pulava o sorteio, e
  * ninguem do anuncio entrava no teste (todos viam a pagina, sem lp). Agora site=1 sem publico=caneta e sorteado como /caneta/.
  * Para desligar o teste: SORTEIO = false (todo mundo vai direto, como antes, sem lp).
+ *
+ * 07/12/2026: TESTE ENCERRADO (pedido do Roberto; desde 04/12 19:33, direto 8 vendas, R$ 548, x pagina 3, R$ 120): 100% direto.
+ * CANETA_DIRETO_PCT = porcentagem que vai direto ao quiz. 100 (ou 0) = teste encerrado: ninguem e sorteado, o lado guardado no
+ * aparelho e ignorado (quem caiu na pagina antes tambem vai direto) e o evento caneta_lp_assigned sai com ab_status='encerrado'.
+ * Entre 1 e 99 o teste volta a valer como antes (sorteio com essa proporcao, lado guardado, ab_status='ativo').
+ * O link dos anuncios (/caneta/?site=1&utm...&fbclid) vai direto ao quiz com toda a query. A pagina so aparece com ?lp=pagina
+ * (uso organico e testes; ?site=1 sozinho NAO mostra a pagina) e na volta do quiz (site=1 com publico=caneta).
  * ?lp=direto ou ?lp=pagina na URL forca o lado (teste), sem mexer no sorteio guardado.
  */
 (function () {
   'use strict';
   var SORTEIO = true;
+  var CANETA_DIRETO_PCT = 100;
+  var ENCERRADO = CANETA_DIRETO_PCT >= 100 || CANETA_DIRETO_PCT <= 0;
   var CHAVE = 'tf_caneta_lp';
   var LADOS = ['direto', 'pagina'];
   var q;
@@ -42,14 +51,15 @@
   if (SORTEIO) {
     var forcado = q && q.get('lp');
     if (LADOS.indexOf(forcado) >= 0) lp = forcado;
+    else if (ENCERRADO) lp = CANETA_DIRETO_PCT >= 100 ? 'direto' : 'pagina'; // sem sorteio; o guardado nao vale
     else {
       try { lp = localStorage.getItem(CHAVE); } catch (e) { lp = null; }
       if (LADOS.indexOf(lp) < 0) {
-        lp = Math.random() < 0.5 ? 'direto' : 'pagina';
+        lp = Math.random() * 100 < CANETA_DIRETO_PCT ? 'direto' : 'pagina';
         try { localStorage.setItem(CHAVE, lp); } catch (e) { /* sem armazenamento: sorteia a cada visita */ }
       }
     }
-    if (window.tribboMedida) window.tribboMedida('caneta_lp_assigned', { lp: lp, page: 'caneta' });
+    if (window.tribboMedida) window.tribboMedida('caneta_lp_assigned', { lp: lp, page: 'caneta', ab_status: ENCERRADO ? 'encerrado' : 'ativo' });
   }
 
   if (lp === 'pagina') { window.TF_CANETA_LP = 'pagina'; return; }
