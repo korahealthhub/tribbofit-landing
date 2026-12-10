@@ -46,6 +46,18 @@ no ar sem mudança (`campaign = perfil`).
 - Teste de 26/11/2026: `utm_content` `teste_e2e_…` em `link_clicks`, `web_leads` (e-mail `delivered+bio…@resend.dev`)
   e PostHog. Não contar.
 
+### Links do orgânico para o quiz da caneta (desde 10/12/2026)
+
+| Link | Origem / mídia / campanha | Destino |
+|---|---|---|
+| `tribbofit.com.br/reels` | instagram / organic / tribbofitreels | `/quiz2/?publico=caneta&utm_…` |
+| `tribbofit.com.br/tiktok` | tiktok / organic / tiktok_caneta | `/quiz2/?publico=caneta&utm_…` |
+
+- Página própria com a prévia da caneta (como `/c/APELIDO/`) e redirecionamento em `js/curto-caneta.js`.
+  Origem, mídia e campanha da página vencem as da URL; o resto (`utm_content`, `fbclid`, `ttclid`) segue.
+- Vão direto ao quiz, fora do teste A/B do `/caneta/`. Não gravam em `link_clicks`: medir pelo PostHog e pelo lead.
+- Mídia `organic`, igual à dos links `/ig…` e `/tt…`: para somar o orgânico, um filtro só.
+
 Os links curtos aceitam `utm_content` para separar criativos:
 `tribbofit.com.br/ig-ads?utm_content=video-03`.
 

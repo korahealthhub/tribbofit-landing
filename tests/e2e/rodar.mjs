@@ -73,8 +73,12 @@ function percursos() {
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390, resumeAnswers: lead('v4') },
     { caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'and_fb', w: 360, resumeAnswers: lead('v4_sem_caneta') },
   ];
+  // Links curtos do organico (10/12/2026): da pagina /reels/ e /tiktok/ ate a Cakto, com as utm do link e fora do teste A/B.
+  // O /reels/ entra como a bio do Instagram (que acrescenta utm proprias) e com lp e site, que tem de sair.
+  V4.push({ caneta: 'ja', entrada: 'anuncio', perfil: 'P01', ua: 'ios_ig', w: 390, curto: { url: '/reels/?utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=IwTESTE&lp=pagina&site=1', utm: { utm_source: 'instagram', utm_medium: 'organic', utm_campaign: 'tribbofitreels', utm_content: 'link_in_bio', fbclid: 'IwTESTE' } } },
+    { caneta: 'ja', entrada: 'anuncio', perfil: 'P04', ua: 'and_chrome', w: 360, curto: { url: '/tiktok/', utm: { utm_source: 'tiktok', utm_medium: 'organic', utm_campaign: 'tiktok_caneta' } } });
   for (const c of V4) C.push({ grupo: 'v4', variant: 'v4', engine: eng(c.ua), net: 'normal', ...c });
-  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.semApp ? ' sem-telas-app' : ''}${c.desafio ? ' desafio=' + c.desafio : ''}${c.alem ? ' alem=' + c.alem : ''}${c.evento ? ' evento=' + c.evento : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
+  return C.map((c) => ({ rotulo: `${c.grupo} ${c.variant} ${c.perfil} ${c.ua} ${c.w} ${c.net}${c.fault ? ' ' + c.fault : ''}${c.nav ? ' ' + c.nav : ''}${c.grupo === 'v4' ? ` caneta=${c.caneta}${c.entrada ? ' ' + c.entrada : ''}${c.remedio ? ' ' + c.remedio : ''}${c.dose ? ' dose=' + c.dose : ''}${c.freqOutro ? ' freq=outro' : ''}${c.ref ? ' ref' : ''}${c.curto ? ' ' + c.curto.url.split('?')[0] : ''}${c.semApp ? ' sem-telas-app' : ''}${c.desafio ? ' desafio=' + c.desafio : ''}${c.alem ? ' alem=' + c.alem : ''}${c.evento ? ' evento=' + c.evento : ''}` : ''}`, args: ['quiz.mjs', JSON.stringify(c)], env: {}, avalia: (j) => (j.ok ? null : j.falhas.join(' | ')) }));
 }
 
 // ---- As 48 checagens da building ----

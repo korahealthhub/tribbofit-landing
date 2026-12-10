@@ -180,9 +180,11 @@ if (EMB_TESTE) {
   await ctx.route(/\/js\/embaixadores\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: `window.TF_EMBAIXADORES = ${JSON.stringify(mapa)};` }));
   await ctx.route(/\/c\/[a-z0-9-]+\/?(\?|$)/, (r) => { const ap = new URL(r.request().url()).pathname.split('/')[2]; if (!mapa[ap]) return r.fulfill({ status: 404, body: 'nao achei' }); r.fulfill({ status: 200, contentType: 'text/html', body: `<!DOCTYPE html><html><head><script src="/c/ir.js" data-emb="${ap}"></script></head><body></body></html>` }); });
 }
+// Links curtos do organico (10/12/2026, /reels/ e /tiktok/): cen.curto = { url, utm }; utm = o que tem de chegar ao lead e a Cakto.
+const urlCurto = cen.curto ? `http://127.0.0.1:${process.env.PORTA || 8765}${cen.curto.url}` : null;
 const urlEmb = cen.embUrl ? `http://127.0.0.1:${process.env.PORTA || 8765}${cen.embUrl}` : null;
 if (cen.embGuardado) await ctx.addInitScript(([ap, dias]) => { try { if (!sessionStorage.getItem('__emb')) { sessionStorage.setItem('__emb', '1'); localStorage.setItem('tf_emb', JSON.stringify({ emb: ap, em: Date.now() - dias * 864e5 })); } } catch (e) { /* */ } }, [cen.embGuardado, cen.embIdadeDias || 0]);
-const url = urlEmb ? urlEmb : urlLp ? urlLp : DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
+const url = urlCurto ? urlCurto : urlEmb ? urlEmb : urlLp ? urlLp : DEMO ? `${base}?demo=1${cen.demoCaneta ? '&publico=caneta' : ''}${tipoV3 && !cen.demoCaneta ? '&quiz_v3=1' : ''}` : urlBase;
 
 const atual = () => { const v = eventos.filter((e) => e.ev === 'web_quiz_step_viewed'); return v.length ? v[v.length - 1].pr.step_name : null; };
 const nViews = () => eventos.filter((e) => e.ev === 'web_quiz_step_viewed').length;
@@ -642,6 +644,25 @@ if ('embEsperado' in cen) {
   if (eventos.some((x) => /^web_quiz_/.test(x.ev) && x.pr.lp)) falha('embaixador: eventos do quiz com lp');
   res.emb_guardado = await p.evaluate(() => ({ tf_emb: localStorage.getItem('tf_emb'), tf_affiliate: localStorage.getItem('tf_affiliate') })).catch(() => null);
   if (cen.affiliateCruGuardado && !(res.emb_guardado && (res.emb_guardado.tf_affiliate || '').includes(cen.affiliateCruGuardado))) falha('embaixador: affiliate cru nao ficou guardado');
+}
+// Links curtos: as utm certas nos eventos, no lead e no checkout do mensal e do anual; fora do teste A/B.
+if (cen.curto) {
+  const bate = (onde, pega) => { for (const [k, v] of Object.entries(cen.curto.utm)) if (pega(k) !== v) falha(`link curto: ${k} ${onde} = ${pega(k)} (esperado ${v})`); };
+  for (const plano of ['mensal', 'anual']) {
+    const u = (res.cakto_urls || {})[plano];
+    if (!u) { falha(`link curto: sem checkout do ${plano}`); continue; }
+    const q = new URL(u).searchParams;
+    bate(`no checkout do ${plano}`, (k) => q.get(k));
+    for (const k of ['lp', 'publico', 'site']) if (q.has(k)) falha(`link curto: ${k} foi para a Cakto (${plano})`);
+  }
+  bate('no lead', (k) => (k === 'fbclid' ? (leadCorpo || {}).fbclid : ((leadCorpo || {}).utm || {})[k]) ?? null);
+  if (((leadCorpo || {}).answers || {}).lp) falha('link curto: lead com lp');
+  const doQuiz = eventos.filter((e) => /^web_quiz_/.test(e.ev));
+  if (!doQuiz.length) falha('link curto: sem eventos do quiz');
+  for (const e of doQuiz) for (const [k, v] of Object.entries(cen.curto.utm)) if (/^utm_/.test(k) && e.pr[k] !== v) { falha(`link curto: evento ${e.ev} com ${k}=${e.pr[k]}`); break; }
+  if (eventos.some((e) => e.ev === 'caneta_lp_assigned' || e.pr.lp)) falha('link curto: entrou no teste A/B');
+  if (vistos[0] !== 'caneta_momento') falha(`link curto: abriu em ${vistos[0]}`);
+  res.curto_eventos = doQuiz.length;
 }
 // Funil sem embaixador (07/12/2026): nenhum checkout leva affiliate.
 if (!EMB_TESTE && ofertas.some((u) => /[?&]affiliate=/.test(u))) falha('checkout com affiliate sem embaixador');
